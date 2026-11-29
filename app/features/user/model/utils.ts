@@ -5,6 +5,9 @@ import { sortBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
+  AUTH_ERROR_STATUS_TEXT,
+  AUTH_NETWORK_ERROR_TEXT,
+  AUTH_SERVER_ERROR_TEXT,
   GREETINGS,
   REWARD_PERK_LABELS,
   ROLE_LABELS,
@@ -38,14 +41,74 @@ export function getErrorStatus(error: unknown): number | undefined {
 }
 
 /**
+ * Достаёт `message` из тела ошибки. Бэкенд иногда отдаёт ответ сервиса
+ * авторизации как есть: JSON-строкой вместо объекта или JSON-строкой внутри
+ * `message`, поэтому строки разбираются ещё раз.
+ * @param value - тело ответа или вложенное в него сообщение
+ * @param depth - сколько раз ещё можно разобрать вложенный JSON
+ */
+function extractErrorMessage(value: unknown, depth = 2): string | undefined {
+  if (typeof value === 'string') {
+    if (depth === 0) {
+      return undefined;
+    }
+
+    try {
+      return extractErrorMessage(JSON.parse(value), depth - 1);
+    } catch {
+      return undefined;
+    }
+  }
+
+  const parsed = apiErrorSchema.shape.data.safeParse(value);
+
+  if (!parsed.success) {
+    return undefined;
+  }
+
+  const { message } = parsed.data;
+
+  // Вложенный JSON разбираем, обычный текст отдаём как есть
+  return message.trimStart().startsWith('{')
+    ? extractErrorMessage(message, depth)
+    : message;
+}
+
+/**
  * Текст ошибки бэкенда или запасной, если его нет.
  * @param error - пойманная ошибка `$fetch`
  * @param fallback - текст на случай ошибки без причины
  */
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  const parsed = apiErrorSchema.safeParse(error);
+  const data = z.object({ data: z.unknown() }).safeParse(error);
 
-  return parsed.success ? parsed.data.data.message : fallback;
+  return (data.success && extractErrorMessage(data.data.data)) || fallback;
+}
+
+/**
+ * Текст ошибки входа и пароля: причина от сервера, иначе — по HTTP-статусу,
+ * иначе — запасной текст с кодом ответа, чтобы ошибку можно было назвать.
+ * @param error - пойманная ошибка `$fetch`
+ * @param fallback - что не удалось сделать
+ */
+export function getAuthErrorMessage(error: unknown, fallback: string): string {
+  const message = getApiErrorMessage(error, '');
+
+  if (message) {
+    return message;
+  }
+
+  const status = getErrorStatus(error);
+
+  if (!status) {
+    return AUTH_NETWORK_ERROR_TEXT;
+  }
+
+  if (status >= 500) {
+    return AUTH_SERVER_ERROR_TEXT;
+  }
+
+  return AUTH_ERROR_STATUS_TEXT[status] ?? `${fallback} (код ${status})`;
 }
 
 /**
