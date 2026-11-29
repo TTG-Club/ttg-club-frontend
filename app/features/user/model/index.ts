@@ -40,6 +40,7 @@ export {
 export {
   formatSubscriptionDate,
   getApiErrorMessage,
+  getAuthErrorMessage,
   getErrorStatus,
   getGreeting,
   getPerkLabels,

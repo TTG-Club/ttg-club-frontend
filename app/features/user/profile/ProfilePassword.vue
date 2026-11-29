@@ -8,7 +8,7 @@
   import {
     AUTH_ICON,
     changePassword,
-    getApiErrorMessage,
+    getAuthErrorMessage,
     passwordChangeSchema,
     PROFILE_CARD_UI,
     PROFILE_ICON,
@@ -54,7 +54,7 @@
     } catch (error) {
       toast.add({
         title: PROFILE_TEXT.passwordFailed,
-        description: getApiErrorMessage(error, ''),
+        description: getAuthErrorMessage(error, PROFILE_TEXT.passwordFailed),
         color: 'error',
         icon: PROFILE_ICON.failed,
       });

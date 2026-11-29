@@ -3,6 +3,7 @@
 
   import {
     AUTH_ICON,
+    getAuthErrorMessage,
     getErrorStatus,
     SIGN_IN_FORM,
     SIGN_IN_TOASTS,
@@ -77,7 +78,7 @@
       showError(
         getErrorStatus(error) === WRONG_CREDENTIALS_STATUS
           ? SIGN_IN_TOASTS.wrongCredentials
-          : SIGN_IN_TOASTS.unknownError,
+          : getAuthErrorMessage(error, SIGN_IN_TOASTS.failed),
       );
     } finally {
       isSubmitting.value = false;

@@ -19,20 +19,30 @@ export const AUTH_EXIST_PATH = '/api/v1/auth/exist';
 /** Подтверждение почты по ссылке из письма. */
 export const AUTH_VERIFY_EMAIL_PATH = '/api/v1/auth/verify-email';
 
-/** Письмо со ссылкой на сброс пароля: сервис авторизации, без версии. */
-export const PASSWORD_RESET_REQUEST_PATH =
-  '/api/account/password/reset-request';
+/**
+ * Письмо со ссылкой на сброс пароля: `GET ?email=`. Бэкенд отвечает только
+ * статусом: неизвестная почта — тоже 200, кривая — 400 без тела.
+ */
+export const PASSWORD_RESET_REQUEST_PATH = '/api/v1/auth/change/password';
 
-/** Проверка ссылки сброса: годная — 204, просроченная — 400 с `message`. */
+/**
+ * Проверка ссылки сброса: годная — 200, просроченная — 400, а причина лежит
+ * JSON-строкой в `message`.
+ */
 export const PASSWORD_RESET_VALIDATE_PATH =
-  '/api/account/password/reset-token/validate';
+  '/api/v1/auth/password/reset-token/validate';
 
-/** Новый пароль по ссылке сброса. */
-export const PASSWORD_RESET_CONFIRM_PATH =
-  '/api/account/password/reset-confirm';
+/**
+ * Новый пароль по ссылке сброса: `POST { resetToken, password }`. Ошибку
+ * сервиса авторизации бэкенд отдаёт как есть, JSON-ом в `text/plain`.
+ */
+export const PASSWORD_RESET_CONFIRM_PATH = '/api/v1/auth/change/password';
 
-/** Смена пароля вошедшего пользователя: сервис авторизации, без версии. */
-export const ACCOUNT_CHANGE_PASSWORD_PATH = '/api/account/change-password';
+/**
+ * Смена пароля вошедшего пользователя: `POST { currentPassword, password }`,
+ * токен бэкенд берёт из куки сессии.
+ */
+export const ACCOUNT_CHANGE_PASSWORD_PATH = '/api/v1/auth/change/password';
 
 /**
  * Отображаемое имя. Бэкенд сам переименовывает автора в уже оставленных
