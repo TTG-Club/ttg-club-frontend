@@ -72,8 +72,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const api = useApi();
 
   await api(PASSWORD_RESET_REQUEST_PATH, {
-    method: 'POST',
-    body: { email: email.trim() },
+    query: { email: email.trim() },
   });
 }
 
@@ -100,7 +99,7 @@ export async function confirmPasswordReset(
 
   await api(PASSWORD_RESET_CONFIRM_PATH, {
     method: 'POST',
-    body: { token, newPassword: password.trim() },
+    body: { resetToken: token, password: password.trim() },
   });
 }
 
@@ -142,7 +141,7 @@ export async function changePassword(
     method: 'POST',
     body: {
       currentPassword: currentPassword.trim(),
-      newPassword: password.trim(),
+      password: password.trim(),
     },
   });
 }

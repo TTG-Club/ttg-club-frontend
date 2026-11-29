@@ -10,7 +10,7 @@
     AUTH_ICON,
     AUTH_ROUTE,
     confirmPasswordReset,
-    getApiErrorMessage,
+    getAuthErrorMessage,
     newPasswordSchema,
     PASSWORD_RESET_FORM,
     validatePasswordResetToken,
@@ -60,7 +60,7 @@
       return PASSWORD_RESET_FORM.noToken;
     }
 
-    return getApiErrorMessage(error.value, PASSWORD_RESET_FORM.invalidToken);
+    return getAuthErrorMessage(error.value, PASSWORD_RESET_FORM.invalidToken);
   });
 
   /**
@@ -81,7 +81,7 @@
       isSaved.value = true;
     } catch (submitError) {
       toast.add({
-        title: getApiErrorMessage(submitError, PASSWORD_RESET_FORM.failed),
+        title: getAuthErrorMessage(submitError, PASSWORD_RESET_FORM.failed),
         color: 'error',
         icon: AUTH_ICON.error,
       });

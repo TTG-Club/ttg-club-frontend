@@ -5,11 +5,10 @@
 
   import {
     AUTH_ICON,
-    getApiErrorMessage,
+    getAuthErrorMessage,
     PASSWORD_RESET_FORM,
     passwordResetRequestSchema,
     requestPasswordReset,
-    SIGN_IN_TOASTS,
   } from '../../model';
 
   /** Забытый пароль: письмо со ссылкой на новый. */
@@ -45,7 +44,7 @@
       emit('close');
     } catch (error) {
       toast.add({
-        title: getApiErrorMessage(error, SIGN_IN_TOASTS.unknownError),
+        title: getAuthErrorMessage(error, PASSWORD_RESET_FORM.sendFailed),
         color: 'error',
         icon: AUTH_ICON.error,
       });
