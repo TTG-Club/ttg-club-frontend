@@ -4,6 +4,7 @@
   import {
     getMechanicsFilledCount,
     MECHANICS_BLOCK,
+    MECHANICS_CATALOG,
     MECHANICS_KIND_BLOCKS,
     MECHANICS_TEXT,
   } from '../model';
@@ -97,6 +98,8 @@
       <MechanicsEntityRefs
         v-model="mechanics.feats"
         :label="MECHANICS_TEXT.feats"
+        :source="MECHANICS_CATALOG.feats"
+        :add-label="MECHANICS_TEXT.addFeat"
       />
     </MechanicsSection>
   </DefineBlocks>

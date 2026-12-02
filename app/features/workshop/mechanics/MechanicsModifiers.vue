@@ -198,7 +198,7 @@
 
           <UButton
             :icon="MECHANICS_ICON.add"
-            :label="MECHANICS_TEXT.add"
+            :label="MECHANICS_TEXT.addSense"
             color="neutral"
             variant="soft"
             size="xs"
@@ -308,7 +308,7 @@
 
           <UButton
             :icon="MECHANICS_ICON.add"
-            :label="MECHANICS_TEXT.add"
+            :label="MECHANICS_TEXT.addDefenseChoice"
             color="neutral"
             variant="soft"
             size="xs"
