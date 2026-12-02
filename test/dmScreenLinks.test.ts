@@ -22,6 +22,7 @@ import {
   getDmScreenAnchors,
   getDmScreenLinkArrow,
   getDmScreenLinkCurve,
+  getDmScreenPointStyle,
   hasDmScreenLink,
   isDmScreenCard,
   isDmScreenLink,
@@ -35,7 +36,6 @@ import {
   toDmScreenAnchorDots,
   toDmScreenCanvasPoint,
   toDmScreenLinkStroke,
-  toDmScreenPointStyle,
 } from '~dm-screen/model';
 
 const LEFT_ID = 'left-window';
@@ -333,7 +333,7 @@ describe('соединения ширмы', () => {
   });
 
   it('ставит точку на холст', () => {
-    expect(toDmScreenPointStyle({ x: 12, y: 34 })).toEqual({
+    expect(getDmScreenPointStyle({ x: 12, y: 34 })).toEqual({
       left: '12px',
       top: '34px',
     });

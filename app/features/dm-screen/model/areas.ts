@@ -32,14 +32,14 @@ export function getDmScreenDrawnRect(
   from: DmScreenPoint,
   to: DmScreenPoint,
 ): DmScreenRect {
-  const x = Math.round(Math.min(from.x, to.x));
-  const y = Math.round(Math.min(from.y, to.y));
+  const left = Math.round(Math.min(from.x, to.x));
+  const top = Math.round(Math.min(from.y, to.y));
 
   return {
-    x,
-    y,
-    width: Math.round(Math.max(from.x, to.x)) - x,
-    height: Math.round(Math.max(from.y, to.y)) - y,
+    x: left,
+    y: top,
+    width: Math.round(Math.max(from.x, to.x)) - left,
+    height: Math.round(Math.max(from.y, to.y)) - top,
   };
 }
 
@@ -175,7 +175,7 @@ export function sortDmScreenAreas<Area extends DmScreenRect>(
  * поле.
  * @param zoom - масштаб поля
  */
-export function toDmScreenAreaFrameStyle(
+export function getDmScreenAreaFrameStyle(
   zoom: number,
 ): Record<'borderWidth', string> {
   return { borderWidth: `${DM_SCREEN_AREA_BORDER / zoom}px` };
@@ -215,7 +215,7 @@ export function selectDmScreenInputText(event: FocusEvent): void {
  * @param width - ширина области на поле, px
  * @param zoom - масштаб поля
  */
-export function toDmScreenAreaLabelStyle(
+export function getDmScreenAreaLabelStyle(
   width: number,
   zoom: number,
 ): Record<'transform' | 'maxWidth', string> {

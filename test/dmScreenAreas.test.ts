@@ -7,13 +7,13 @@ import {
   DM_SCREEN_AREA_SIZE,
   DM_SCREEN_FIELD,
   dmScreenWindowListSchema,
+  getDmScreenAreaFrameStyle,
+  getDmScreenAreaLabelStyle,
   getDmScreenAreaMembers,
   getDmScreenDrawnRect,
   isDmScreenArea,
   moveDmScreenArea,
   sortDmScreenAreas,
-  toDmScreenAreaFrameStyle,
-  toDmScreenAreaLabelStyle,
   toDmScreenAreaRect,
   toDmScreenAreaTitle,
 } from '~dm-screen/model';
@@ -204,14 +204,14 @@ describe('области ширмы', () => {
   });
 
   it('подпись на отдалённом поле увеличена обратно масштабу', () => {
-    expect(toDmScreenAreaLabelStyle(1000, 0.5)).toEqual({
+    expect(getDmScreenAreaLabelStyle(1000, 0.5)).toEqual({
       transform: 'scale(2)',
       maxWidth: '500px',
     });
   });
 
   it('рамка на отдалённом поле остаётся той же толщины на экране', () => {
-    expect(toDmScreenAreaFrameStyle(0.5)).toEqual({ borderWidth: '4px' });
+    expect(getDmScreenAreaFrameStyle(0.5)).toEqual({ borderWidth: '4px' });
   });
 
   it('записывает только новое непустое название', () => {

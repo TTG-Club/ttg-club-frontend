@@ -17,6 +17,8 @@
     DM_SCREEN_RESIZE_HANDLES,
     DM_SCREEN_TEXT,
     DM_SCREEN_TITLE_MAX_LENGTH,
+    getDmScreenAreaFrameStyle,
+    getDmScreenAreaLabelStyle,
     getDmScreenAreaMembers,
     getDmScreenRectStyle,
     isOutsideDmScreenControl,
@@ -25,8 +27,6 @@
     moveDmScreenArea,
     resizeDmScreenWindow,
     selectDmScreenInputText,
-    toDmScreenAreaFrameStyle,
-    toDmScreenAreaLabelStyle,
     toDmScreenAreaTitle,
   } from '../model';
 
@@ -96,10 +96,10 @@
 
   const areaStyle = computed(() => getDmScreenRectStyle(rect.value));
 
-  const frameStyle = computed(() => toDmScreenAreaFrameStyle(view.value.zoom));
+  const frameStyle = computed(() => getDmScreenAreaFrameStyle(view.value.zoom));
 
   const labelStyle = computed(() =>
-    toDmScreenAreaLabelStyle(rect.value.width, view.value.zoom),
+    getDmScreenAreaLabelStyle(rect.value.width, view.value.zoom),
   );
 
   const isRenaming = computed(() => renamingId.value === area.id);

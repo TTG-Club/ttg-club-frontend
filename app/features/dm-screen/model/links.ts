@@ -522,7 +522,7 @@ export function toDmScreenAnchorDots(
     return {
       key: anchorKey,
       anchor,
-      style: toDmScreenPointStyle(toDmScreenCanvasPoint(anchor.point, view)),
+      style: getDmScreenPointStyle(toDmScreenCanvasPoint(anchor.point, view)),
       stateClass:
         anchorKey === targetKey
           ? DM_SCREEN_ANCHOR_CLASS.target
@@ -553,7 +553,7 @@ export function getDmScreenAnchorKey(anchor: DmScreenLinkEnd): string {
  * Место точки на холсте для привязки `style`.
  * @param point - точка, px
  */
-export function toDmScreenPointStyle(
+export function getDmScreenPointStyle(
   point: DmScreenPoint,
 ): Record<'left' | 'top', string> {
   return { left: `${point.x}px`, top: `${point.y}px` };

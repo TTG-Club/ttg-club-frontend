@@ -6,9 +6,9 @@
     DM_SCREEN_LINK_END_NAMES,
     DM_SCREEN_LINK_MARK,
     DM_SCREEN_TEXT,
+    getDmScreenPointStyle,
     toDmScreenAnchorDots,
     toDmScreenCanvasPoint,
-    toDmScreenPointStyle,
   } from '../model';
 
   /**
@@ -39,7 +39,7 @@
     return ends
       ? DM_SCREEN_LINK_END_NAMES.map((endName) => ({
           endName,
-          style: toDmScreenPointStyle(
+          style: getDmScreenPointStyle(
             toDmScreenCanvasPoint(ends[endName].point, view.value),
           ),
         }))
