@@ -19,12 +19,15 @@
     formatDice,
     formatModifier,
     getItemKind,
+    getItemPreviewType,
     isWeaponProficient,
     ITEM_FORM_TEXT,
     ITEM_KIND_LABELS,
     ITEM_KINDS,
     parseDice,
     RECHARGE_EVENT_LABELS,
+    RECHARGE_EVENT_MANUAL_LABEL,
+    RECHARGE_EVENT_MANUAL_OPTION,
     RECHARGE_EVENTS,
     SHEET_ICON,
     SHEET_LABELS,
@@ -73,6 +76,17 @@
 
   const isCustom = computed(() => !draft.value?.url);
 
+  /**
+   * Характеристики оружия и доспеха можно править у своего предмета и у
+   * магического из справочника: у «Оружия +1» нет кости урона, её вписывает
+   * игрок.
+   */
+  const canEditStats = computed(
+    () =>
+      isCustom.value
+      || getItemPreviewType(draft.value?.url ?? null) === 'magic-item',
+  );
+
   const title = computed(() =>
     isCustom.value ? ITEM_FORM_TEXT.customTitle : ITEM_FORM_TEXT.title,
   );
@@ -113,9 +127,13 @@
     ...faceItems,
   ];
 
-  const rechargeItems = Object.entries(RECHARGE_EVENT_LABELS).map(
-    ([value, label]) => ({ value, label }),
-  );
+  const rechargeItems = [
+    ...Object.entries(RECHARGE_EVENT_LABELS).map(([value, label]) => ({
+      value,
+      label,
+    })),
+    { value: RECHARGE_EVENT_MANUAL_OPTION, label: RECHARGE_EVENT_MANUAL_LABEL },
+  ];
 
   /** Типы урона; чужой тип из справочника остаётся в списке. */
   const damageTypeItems = computed(() => {
@@ -550,7 +568,12 @@
     const charges = draft.value?.charges;
 
     if (charges) {
-      patchDraft({ charges: { ...charges, rechargeEvent: value } });
+      patchDraft({
+        charges: {
+          ...charges,
+          rechargeEvent: value === RECHARGE_EVENT_MANUAL_OPTION ? '' : value,
+        },
+      });
     }
   }
 
@@ -649,7 +672,7 @@
             </div>
 
             <div
-              v-if="draft.weapon && isCustom"
+              v-if="draft.weapon && canEditStats"
               class="flex flex-col gap-3 rounded-lg border border-default/50 p-3"
             >
               <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -735,7 +758,7 @@
             </UFormField>
 
             <div
-              v-if="draft.armor && isCustom"
+              v-if="draft.armor && canEditStats"
               class="grid grid-cols-3 gap-2 rounded-lg border border-default/50 p-3"
             >
               <UFormField :label="SHEET_LABELS.armorCategory">
@@ -885,7 +908,10 @@
                   />
 
                   <USelect
-                    :model-value="draft.charges.rechargeEvent"
+                    :model-value="
+                      draft.charges.rechargeEvent
+                      || RECHARGE_EVENT_MANUAL_OPTION
+                    "
                     :items="rechargeItems"
                     class="w-48"
                     @update:model-value="setRechargeEvent"

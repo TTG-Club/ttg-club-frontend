@@ -7,6 +7,7 @@ import {
   CHOICE_TYPE_OPTION,
   CLASS_FEATURE_SCALING_SEPARATOR,
   FEATURE_OPTIONS_CHOICE_PREFIX,
+  MAGIC_ITEM_BASE_KINDS,
 } from './constants';
 
 /*
@@ -492,8 +493,35 @@ export const featMechanicsDetailSchema = z.object({
 
 export type FeatMechanicsDetail = z.infer<typeof featMechanicsDetailSchema>;
 
-/** Механика карточки магического предмета: заряды, эффекты и настройка. */
+/** Обычное оружие или доспех, на котором основан магический предмет. */
+const magicItemBaseSchema = z.object({
+  name: z.string().catch(''),
+  type: z.enum(MAGIC_ITEM_BASE_KINDS),
+  url: z.string().min(1),
+});
+
+export type MagicItemBase = z.infer<typeof magicItemBaseSchema>;
+
+/** Основы предмета списком: битые и незнакомые элементы отбрасываются. */
+const magicItemBaseListSchema = z
+  .array(z.unknown())
+  .nullish()
+  .catch(null)
+  .transform((values) =>
+    (values ?? []).flatMap((value) => {
+      const parsed = magicItemBaseSchema.safeParse(value);
+
+      return parsed.success ? [parsed.data] : [];
+    }),
+  );
+
+/**
+ * Механика карточки магического предмета: заряды, эффекты, настройка и
+ * магический бонус +N с основой — оружием или доспехом (`detailType`).
+ */
 export const magicItemMechanicsDetailSchema = z.object({
+  typeRaw: nullableStringSchema,
+  detailType: magicItemBaseListSchema,
   customization: nullableBooleanSchema,
   detailCustamization: stringListSchema,
   charge: nullableNumberSchema,
