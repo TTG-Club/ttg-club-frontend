@@ -1,13 +1,13 @@
 <script setup lang="ts">
   import type { WeaponProperty } from '../model';
 
-  import { ContentLink } from '~content/render';
+  import { DetailTooltip } from '~content/detail-tooltip';
 
   import { WEAPON_TEXT } from '../model';
 
   /**
-   * Свойства оружия через запятую. Свойство ведёт на своё описание в
-   * ширме, а само описание показывается в подсказке.
+   * Свойства оружия через запятую. Клик по свойству открывает его описание
+   * из ширмы в дровере, как ссылки в тексте.
    */
   const { properties } = defineProps<{
     properties: Array<WeaponProperty>;
@@ -20,21 +20,21 @@
       v-for="(property, index) in properties"
       :key="property.name"
     >
-      <UTooltip
-        :text="property.description ?? undefined"
-        :disabled="!property.description"
+      <DetailTooltip
+        v-if="property.url"
+        type="screen"
+        :url="property.url"
+        :title="property.name"
       >
-        <ContentLink
-          v-if="property.url"
+        <NuxtLink
           class="text-link hover:text-link-hover"
-          :href="property.url"
-          :attributes="{}"
+          :to="property.url"
         >
           {{ property.name }}
-        </ContentLink>
+        </NuxtLink>
+      </DetailTooltip>
 
-        <span v-else>{{ property.name }}</span>
-      </UTooltip>
+      <span v-else>{{ property.name }}</span>
 
       <UTooltip
         v-if="property.twoHandDice"
