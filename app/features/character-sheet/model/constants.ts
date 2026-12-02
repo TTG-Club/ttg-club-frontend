@@ -2295,8 +2295,42 @@ export const RECHARGE_EVENTS = {
   long: 'LONG_REST',
 } as const;
 
+/**
+ * Пункт «вручную» в списке событий восстановления: в листе это пустое
+ * событие, а у списка пустого значения быть не может.
+ */
+export const RECHARGE_EVENT_MANUAL_OPTION = 'MANUAL';
+
+/** Подпись пункта «вручную»: отдых заряды не возвращает. */
+export const RECHARGE_EVENT_MANUAL_LABEL = 'Вручную';
+
 /** Восстановление «все заряды» в формуле предмета. */
 export const RECHARGE_ALL = 'все';
+
+/** Типы магических предметов справочника (`typeRaw`), важные листу. */
+export const MAGIC_ITEM_TYPES = {
+  weapon: 'WEAPON',
+  melee: 'MELE_WEAPON',
+  ranged: 'RANGED_WEAPON',
+  armor: 'ARMOR',
+  shield: 'SHIELD',
+} as const;
+
+/** Типы магического оружия: у такого предмета есть атака и бонус +N. */
+export const MAGIC_ITEM_WEAPON_TYPES: ReadonlyArray<string> = [
+  MAGIC_ITEM_TYPES.weapon,
+  MAGIC_ITEM_TYPES.melee,
+  MAGIC_ITEM_TYPES.ranged,
+];
+
+/** Разделы, из которых магический предмет берёт основу. */
+export const MAGIC_ITEM_BASE_KINDS = ['weapon', 'armor'] as const;
+
+/** Обычный щит: основа магического щита, у которого основа не указана. */
+export const SHIELD_ARMOR_URL = '/armors/shield';
+
+/** Ключ эффекта «бонус к КД» доспеха +N без указанной основы. */
+export const MAGIC_ITEM_ARMOR_BONUS_EFFECT_ID = 'item-armor-bonus';
 
 /** Подписи окна грузоподъёмности. */
 export const CARRYING_TEXT = {

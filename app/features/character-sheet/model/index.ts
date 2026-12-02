@@ -18,6 +18,7 @@ export * from './import';
 export * from './inventory';
 export * from './levelUp';
 export * from './loaders';
+export * from './magicItems';
 export * from './mechanics';
 export * from './merge';
 export * from './picker';
