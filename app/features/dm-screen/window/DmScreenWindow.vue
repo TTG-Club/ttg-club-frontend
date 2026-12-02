@@ -78,6 +78,7 @@
     toBoardPoint,
     highlightedId,
     previewRects,
+    setPreviewRects,
   } = useDmScreen();
 
   const { view } = useDmScreenView();
@@ -121,6 +122,19 @@
 
   /** Где окно стоит, пока его двигают или растягивают. */
   const liveRect = shallowRef<DmScreenRect>();
+
+  /**
+   * Показывает всей ширме, где окно стоит, пока его тянут: за ним идут
+   * линии соединений. Отпустили — показывать больше нечего.
+   * @param draggedRect - где окно сейчас; без него жест закончился
+   */
+  function publishLiveRect(draggedRect: DmScreenRect | undefined): void {
+    setPreviewRects(
+      draggedRect ? [{ id: screenWindow.id, ...draggedRect }] : [],
+    );
+  }
+
+  watch(liveRect, publishLiveRect);
 
   // Место окна на поле: под указателем, в предпросмотре общей границы с
   // соседом или сохранённое

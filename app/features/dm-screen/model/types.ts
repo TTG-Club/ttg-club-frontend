@@ -1,4 +1,9 @@
-import type { DmScreenSnapPickerPosition } from './schema';
+import type {
+  DmScreenLinkColor,
+  DmScreenLinkStyle,
+  DmScreenSide,
+  DmScreenSnapPickerPosition,
+} from './schema';
 
 /**
  * Точка в px: на поле ширмы (место окон), на холсте — его видимой части, от
@@ -149,4 +154,103 @@ export interface DmScreenRequest {
   title: string;
   /** Точка поля, рядом с которой встаёт окно; без неё — по центру холста. */
   origin?: DmScreenPoint;
+}
+
+/** Конец линии соединения: окно или область и её сторона. */
+export interface DmScreenLinkEnd {
+  /** Идентификатор окна или области. */
+  id: string;
+  side: DmScreenSide;
+}
+
+/** Соединение: линия между сторонами двух окон или областей. */
+export interface DmScreenLink {
+  id: string;
+  from: DmScreenLinkEnd;
+  to: DmScreenLinkEnd;
+  style: DmScreenLinkStyle;
+  color: DmScreenLinkColor;
+}
+
+/** Что меняют во внешности линии: стиль, цвет или оба сразу. */
+export interface DmScreenLinkLook {
+  style?: DmScreenLinkStyle;
+  color?: DmScreenLinkColor;
+}
+
+/** Точка крепления линии: середина стороны окна или области. */
+export interface DmScreenAnchor extends DmScreenLinkEnd {
+  /** Где точка стоит на поле. */
+  point: DmScreenPoint;
+}
+
+/**
+ * Конец кривой: точка на поле и сторона, из которой линия выходит. Без
+ * стороны конец свободный — его тянут, и он просто идёт за указателем.
+ */
+export interface DmScreenCurveEnd {
+  point: DmScreenPoint;
+  side?: DmScreenSide;
+}
+
+/** Оба конца линии на поле. */
+export interface DmScreenLinkEnds {
+  from: DmScreenCurveEnd;
+  to: DmScreenCurveEnd;
+}
+
+/** Какой из концов линии: начало или тот, куда она приходит. */
+export type DmScreenLinkEndName = 'from' | 'to';
+
+/** Конец линии переставляют: какой и где сейчас указатель на поле. */
+export interface DmScreenLinkReroute {
+  linkId: string;
+  endName: DmScreenLinkEndName;
+  pointer: DmScreenPoint;
+}
+
+/** Точка крепления на холсте: где её рисовать и как она выглядит. */
+export interface DmScreenAnchorDot {
+  key: string;
+  anchor: DmScreenAnchor;
+  style: Record<'left' | 'top', string>;
+  /** Класс вида: обычная точка или та, на которую линия сейчас сядет. */
+  stateClass: string;
+}
+
+/**
+ * Опора всплывающего окна без своего элемента на странице: окно спрашивает
+ * у неё, где встать.
+ */
+export interface DmScreenPointReference {
+  getBoundingClientRect: () => DOMRect;
+}
+
+/** Обводка линии соединения для SVG. */
+export interface DmScreenLinkStroke {
+  /** Толщина линии на поле. */
+  width: number;
+  /** Толщина подсветки под выделенной линией. */
+  selectedWidth: number;
+  /** Длина усов стрелки на конце линии. */
+  arrowSize: number;
+  /** Толщина невидимой полосы вокруг линии: по ней линию ловит указатель. */
+  hitWidth: number;
+  /** Длины штрихов и промежутков через пробел; у сплошной линии — пусто. */
+  dashes: string;
+}
+
+/** Вариант стиля линии в окне её настройки. */
+export interface DmScreenLinkStyleOption {
+  style: DmScreenLinkStyle;
+  label: string;
+  icon: string;
+}
+
+/** Вариант цвета линии в окне её настройки. */
+export interface DmScreenLinkColorOption {
+  color: DmScreenLinkColor;
+  label: string;
+  /** Класс заливки кружка-образца. */
+  swatchClass: string;
 }
