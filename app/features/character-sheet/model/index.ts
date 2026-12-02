@@ -27,6 +27,7 @@ export * from './saveQueue';
 export * from './schema';
 export * from './settings';
 export * from './skills';
+export * from './sourceEffects';
 export * from './sources';
 export * from './spells';
 export * from './stats';
