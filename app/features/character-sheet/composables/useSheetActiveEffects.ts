@@ -7,18 +7,25 @@ import {
   EFFECT_ORIGIN,
 } from '~active-effects/model';
 
-import { isItemMechanicsActive, toggleSourceEffect } from '../model';
+import {
+  EFFECTS_TAB_TEXT,
+  getSourceEffectCost,
+  isItemMechanicsActive,
+  isSourceEffectActive,
+  toggleSourceEffect,
+} from '../model';
 import { useCharacterSheet } from './useCharacterSheet';
 
 /**
  * Активные эффекты листа — порт `useSheetActiveEffects` core-app: свои
  * эффекты и состояния игрока (состояние — свой эффект с `conditionKey`,
  * собранный из шаблона PHB 2014), эффекты умений и черт (правке не подлежат,
- * но выключаются) и эффекты надетого и настроенного снаряжения (только
- * показ).
+ * но выключаются; «Ярость» и прочее с применением включается и тратит свой
+ * счётчик) и эффекты надетого и настроенного снаряжения (только показ).
  */
 export function useSheetActiveEffects() {
   const { document, update } = useCharacterSheet();
+  const toast = useToast();
 
   const customEffects = computed(() =>
     document.value.activeEffects.filter((effect) => !effect.conditionKey),
@@ -45,7 +52,8 @@ export function useSheetActiveEffects() {
         effect,
         sourceId: source.id,
         sourceName: source.name,
-        isDisabled: source.disabledEffects.includes(effect.id),
+        isDisabled: !isSourceEffectActive(source, effect),
+        cost: getSourceEffectCost(document.value, source.id, effect),
       })),
     ),
   );
@@ -117,12 +125,30 @@ export function useSheetActiveEffects() {
   }
 
   /**
-   * Выключает или включает эффект умения.
+   * Выключает или включает эффект умения. Включение эффекта с применением
+   * тратит его счётчик; не хватает — эффект не включается.
    * @param sourceId - источник
    * @param effectId - эффект
    */
   function toggleFeatureEffect(sourceId: string, effectId: string): void {
-    update((current) => toggleSourceEffect(current, sourceId, effectId));
+    const { document: toggled, shortage } = toggleSourceEffect(
+      document.value,
+      sourceId,
+      effectId,
+    );
+
+    if (shortage) {
+      toast.add({
+        title: EFFECTS_TAB_TEXT.shortageTitle,
+        description: `${shortage.resource.name}: ${EFFECTS_TAB_TEXT.remaining} ${shortage.remaining}, ${EFFECTS_TAB_TEXT.needed} ${shortage.amount}`,
+        icon: 'tabler:battery-off',
+        color: 'warning',
+      });
+
+      return;
+    }
+
+    update(() => toggled);
   }
 
   /**

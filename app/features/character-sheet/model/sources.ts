@@ -64,6 +64,7 @@ export function createSource(draft: SourceDraft): SheetSource {
     mechanics: draft.mechanics ?? null,
     activeEffects: draft.activeEffects ?? [],
     disabledEffects: [],
+    enabledEffects: [],
     choiceAnswers: draft.choiceAnswers ?? {},
     abilityIncreases: {},
   };
@@ -347,25 +348,6 @@ export function replaceSourceSpells(
     ...document,
     spells: [...kept, ...fresh.map((spell) => ({ ...spell, sourceId }))],
   };
-}
-
-/**
- * Включает или выключает эффект источника.
- * @param document - лист персонажа
- * @param sourceId - идентификатор источника
- * @param effectId - идентификатор эффекта
- */
-export function toggleSourceEffect(
-  document: SheetDocument,
-  sourceId: string,
-  effectId: string,
-): SheetDocument {
-  return patchSource(document, sourceId, (source) => ({
-    ...source,
-    disabledEffects: source.disabledEffects.includes(effectId)
-      ? source.disabledEffects.filter((id) => id !== effectId)
-      : [...source.disabledEffects, effectId],
-  }));
 }
 
 /**

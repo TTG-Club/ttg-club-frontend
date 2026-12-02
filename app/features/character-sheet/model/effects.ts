@@ -25,6 +25,7 @@ import {
   STEALTH_DISADVANTAGE_FLAG,
 } from './constants';
 import { evaluateFormula, getContextClassLevel } from './counters';
+import { getActiveSourceEffects } from './sourceEffects';
 
 /*
  * Движок активных эффектов листа — порт `effect-engine.ts` и `effects.ts`
@@ -124,9 +125,7 @@ export function collectEffectCarriers(
     ...document.sources.map((source): EffectCarrier => ({
       kind: 'source',
       name: source.name,
-      effects: source.activeEffects.filter(
-        (effect) => !source.disabledEffects.includes(effect.id),
-      ),
+      effects: getActiveSourceEffects(source),
       classId: source.classId,
     })),
     ...document.inventory

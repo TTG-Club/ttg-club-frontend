@@ -1,6 +1,8 @@
 <script setup lang="ts">
   import type { ActiveEffect } from '~active-effects/model';
 
+  import type { SourceEffectCost } from '../model';
+
   import {
     describeActiveEffect,
     EFFECT_CONDITION_TEMPLATES,
@@ -39,6 +41,21 @@
 
   /** Значок эффекта без своего. */
   const FALLBACK_ICON = 'tabler:sparkles';
+
+  /**
+   * Подпись источника эффекта умения: со счётчиком, который тратит
+   * включение («Ярость · Тратит: Ярость, осталось 2»).
+   * @param sourceName - название источника
+   * @param cost - цена включения; null — бесплатно
+   */
+  function getFeatureSourceLabel(
+    sourceName: string,
+    cost: SourceEffectCost | null,
+  ): string {
+    return cost
+      ? `${sourceName} · ${EFFECTS_TAB_TEXT.spends}: ${cost.resource.name}, ${EFFECTS_TAB_TEXT.remaining} ${cost.remaining}`
+      : sourceName;
+  }
 
   /**
    * Эффекты, как на new.ttg.club: общий список — наложенные состояния и
@@ -93,7 +110,7 @@
       key: `feature:${entry.sourceId}:${entry.effect.id}`,
       filter: 'features' as const,
       effect: entry.effect,
-      source: entry.sourceName,
+      source: getFeatureSourceLabel(entry.sourceName, entry.cost),
       isDisabled: entry.isDisabled,
       canToggle: true,
       canEdit: false,
