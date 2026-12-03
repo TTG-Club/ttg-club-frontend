@@ -59,6 +59,16 @@ export const abilityBonusFormSchema = z.object({
 
 export type AbilityBonusForm = z.infer<typeof abilityBonusFormSchema>;
 
+/** Вариант повышения характеристик расы: игрок выбирает один из вариантов. */
+export const abilityBonusVariantFormSchema = z.object({
+  name: z.string(),
+  abilityBonuses: z.array(abilityBonusFormSchema),
+});
+
+export type AbilityBonusVariantForm = z.infer<
+  typeof abilityBonusVariantFormSchema
+>;
+
 /** Вариант выбора: значение (код, url или ключ) и подпись. */
 export const choiceOptionFormSchema = z.object({
   value: z.string(),
@@ -259,6 +269,7 @@ export type SpellListForm = z.infer<typeof spellListFormSchema>;
  */
 export const mechanicsFormSchema = z.object({
   abilityBonuses: z.array(abilityBonusFormSchema),
+  abilityBonusVariants: z.array(abilityBonusVariantFormSchema),
   proficiencies: proficienciesFormSchema,
   choices: z.array(choiceFormSchema),
   modifiers: modifiersFormSchema,
@@ -430,6 +441,12 @@ export const abilityBonusLoadSchema = loadBlock({
   upto: loadNumber,
   count: loadNumber,
   fromChoiceKey: loadText,
+});
+
+/** Вариант повышения характеристик расы из ответа сервера или новый. */
+export const abilityBonusVariantLoadSchema = loadBlock({
+  name: loadText,
+  abilityBonuses: loadList(abilityBonusLoadSchema),
 });
 
 /** Вариант выбора из ответа сервера. */
@@ -678,6 +695,7 @@ const spellListLoadSchema = loadBlock({
 
 const mechanicsLoadSchema = loadBlock({
   abilityBonuses: loadList(abilityBonusLoadSchema),
+  abilityBonusVariants: loadList(abilityBonusVariantLoadSchema),
   proficiencies: proficienciesLoadSchema,
   choices: loadList(choiceLoadSchema),
   modifiers: modifiersLoadSchema,

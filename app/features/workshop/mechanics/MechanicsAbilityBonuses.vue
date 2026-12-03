@@ -1,12 +1,8 @@
 <script setup lang="ts">
   import type { AbilityBonusForm } from '../model';
 
-  import {
-    createAbilityBonusForm,
-    MECHANICS_TEXT,
-    WORKSHOP_ABILITY_OPTIONS,
-    WORKSHOP_FIELD_TEXT,
-  } from '../model';
+  import { createAbilityBonusForm, MECHANICS_TEXT } from '../model';
+  import MechanicsAbilityBonusFields from './MechanicsAbilityBonusFields.vue';
   import MechanicsRow from './MechanicsRow.vue';
   import MechanicsSection from './MechanicsSection.vue';
 
@@ -17,10 +13,19 @@
    */
   const bonuses = defineModel<Array<AbilityBonusForm>>({ required: true });
 
-  const abilityItems = [...WORKSHOP_ABILITY_OPTIONS];
-
   function add(): void {
     bonuses.value = [...bonuses.value, createAbilityBonusForm()];
+  }
+
+  /**
+   * Заменяет повышение.
+   * @param index - номер строки
+   * @param bonus - новое повышение
+   */
+  function replace(index: number, bonus: AbilityBonusForm): void {
+    bonuses.value = bonuses.value.map((current, position) =>
+      position === index ? bonus : current,
+    );
   }
 
   /**
@@ -45,50 +50,10 @@
       :key="index"
       @remove="remove(index)"
     >
-      <UFormField
-        :label="MECHANICS_TEXT.abilities"
-        class="sm:col-span-2"
-      >
-        <USelectMenu
-          v-model="bonus.abilities"
-          :items="abilityItems"
-          :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-          :search-input="false"
-          value-key="value"
-          class="w-full"
-          multiple
-        />
-      </UFormField>
-
-      <UFormField :label="MECHANICS_TEXT.bonus">
-        <UInputNumber
-          v-model="bonus.bonus"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField :label="MECHANICS_TEXT.upto">
-        <UInputNumber
-          v-model="bonus.upto"
-          :min="1"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField :label="MECHANICS_TEXT.count">
-        <UInputNumber
-          v-model="bonus.count"
-          :min="1"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField :label="MECHANICS_TEXT.fromChoiceKey">
-        <UInput
-          v-model="bonus.fromChoiceKey"
-          class="w-full"
-        />
-      </UFormField>
+      <MechanicsAbilityBonusFields
+        :model-value="bonus"
+        @update:model-value="replace(index, $event)"
+      />
     </MechanicsRow>
   </MechanicsSection>
 </template>

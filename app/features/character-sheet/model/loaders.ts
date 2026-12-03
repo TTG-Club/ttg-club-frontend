@@ -144,12 +144,15 @@ export async function loadRaceSources(
 
   const mechanics = catalogMechanicsSchema.parse({
     ...own,
-    abilityBonuses: own?.abilityBonuses?.length
-      ? own.abilityBonuses
-      : Object.entries(fixed).map(([ability, bonus]) => ({
-          abilities: [ability],
-          bonus,
-        })),
+    // С вариантами повышения прежние фиксированные прибавки карточки не
+    // подставляются: правило расы целиком описано механикой
+    abilityBonuses:
+      own?.abilityBonuses?.length || own?.abilityBonusVariants?.length
+        ? own?.abilityBonuses
+        : Object.entries(fixed).map(([ability, bonus]) => ({
+            abilities: [ability],
+            bonus,
+          })),
     modifiers: own?.modifiers ?? {
       senses: detail.darkvision
         ? [{ type: 'DARKVISION', range: detail.darkvision }]
