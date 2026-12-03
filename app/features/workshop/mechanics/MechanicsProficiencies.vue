@@ -3,6 +3,7 @@
 
   import {
     ARMOR_TYPE_OPTIONS,
+    MECHANICS_CATALOG,
     MECHANICS_LANGUAGE_OPTIONS,
     MECHANICS_TEXT,
     WEAPON_TYPE_OPTIONS,
@@ -107,11 +108,15 @@
       <MechanicsEntityRefs
         v-model="proficiencies.weapons"
         :label="MECHANICS_TEXT.weapons"
+        :source="MECHANICS_CATALOG.weapons"
+        :add-label="MECHANICS_TEXT.addWeapon"
       />
 
       <MechanicsEntityRefs
         v-model="proficiencies.tools"
         :label="MECHANICS_TEXT.tools"
+        :source="MECHANICS_CATALOG.tools"
+        :add-label="MECHANICS_TEXT.addTool"
       />
     </div>
   </MechanicsSection>

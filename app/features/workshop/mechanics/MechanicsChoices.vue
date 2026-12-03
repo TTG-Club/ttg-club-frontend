@@ -78,7 +78,7 @@
     :title="MECHANICS_TEXT.choices"
     :hint="MECHANICS_TEXT.choicesHint"
     :count="choices.length"
-    :add-label="MECHANICS_TEXT.add"
+    :add-label="MECHANICS_TEXT.addChoice"
     @add="add"
   >
     <WorkshopCollapsibleItem

@@ -37,7 +37,7 @@
     :title="MECHANICS_TEXT.abilityBonuses"
     :hint="MECHANICS_TEXT.abilityBonusesHint"
     :count="bonuses.length"
-    :add-label="MECHANICS_TEXT.add"
+    :add-label="MECHANICS_TEXT.addAbilityBonus"
     @add="add"
   >
     <MechanicsRow
