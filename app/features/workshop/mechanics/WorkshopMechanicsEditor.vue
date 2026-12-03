@@ -9,6 +9,7 @@
     MECHANICS_TEXT,
   } from '../model';
   import MechanicsAbilityBonuses from './MechanicsAbilityBonuses.vue';
+  import MechanicsAbilityBonusVariants from './MechanicsAbilityBonusVariants.vue';
   import MechanicsChoices from './MechanicsChoices.vue';
   import MechanicsCounters from './MechanicsCounters.vue';
   import MechanicsEntityRefs from './MechanicsEntityRefs.vue';
@@ -58,6 +59,11 @@
     <MechanicsAbilityBonuses
       v-if="blocks.has(MECHANICS_BLOCK.abilityBonuses)"
       v-model="mechanics.abilityBonuses"
+    />
+
+    <MechanicsAbilityBonusVariants
+      v-if="blocks.has(MECHANICS_BLOCK.abilityBonusVariants)"
+      v-model="mechanics.abilityBonusVariants"
     />
 
     <MechanicsProficiencies

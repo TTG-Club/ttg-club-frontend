@@ -1113,6 +1113,24 @@ export const ABILITY_BONUS_CHOICE_PREFIX = 'ability-bonus:';
 /** Разделитель варианта и характеристики в значении выбора повышения черты. */
 export const ABILITY_VARIANT_SEPARATOR = ':';
 
+/** Ключ выбора варианта повышения характеристик расы. */
+export const RACE_ABILITY_VARIANT_CHOICE_KEY = `${ABILITY_BONUS_CHOICE_PREFIX}race-variant`;
+
+/**
+ * Ключи выборов внутри варианта расы:
+ * `ability-bonus:race-variant:<вариант>:<повышение>`.
+ */
+export const RACE_ABILITY_VARIANT_ITEM_PREFIX = `${RACE_ABILITY_VARIANT_CHOICE_KEY}:`;
+
+/** Значение ответа на выбор варианта расы: `variant:<номер>`. */
+export const RACE_ABILITY_VARIANT_VALUE_PREFIX = 'variant:';
+
+/** Подписи выбора варианта повышения расы. */
+export const RACE_ABILITY_VARIANT_TEXT = {
+  label: 'Вариант повышения характеристик',
+  fallbackSeparator: ', ',
+} as const;
+
 /** Предел характеристики при повышении чертой и умением 5e 2014. */
 export const ABILITY_IMPROVEMENT_LIMIT = 20;
 

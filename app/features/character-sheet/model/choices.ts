@@ -1,6 +1,7 @@
 import type {
   CatalogMechanics,
   MechanicsAbilityBonus,
+  MechanicsAbilityBonusVariant,
   MechanicsChoice,
 } from './mechanics';
 import type { AbilityBonuses, SheetDocument, SheetSource } from './schema';
@@ -33,6 +34,10 @@ import {
   DAMAGE_TYPE_CHOICE_KEYS,
   DAMAGE_TYPE_INFO,
   LANGUAGE_CHOICE_KEYS,
+  RACE_ABILITY_VARIANT_CHOICE_KEY,
+  RACE_ABILITY_VARIANT_ITEM_PREFIX,
+  RACE_ABILITY_VARIANT_TEXT,
+  RACE_ABILITY_VARIANT_VALUE_PREFIX,
   SKILL_INFO,
   SKILL_KEYS,
 } from './constants';
@@ -229,6 +234,52 @@ function getAbilityBonusLabel(ability: AbilityKey, bonus: number): string {
   return `${ABILITY_LABELS[ability].name} +${bonus}`;
 }
 
+/** Поля выбора повышения, общие для всех его видов. */
+const ABILITY_BONUS_CHOICE_BASE = {
+  requiredLevel: null,
+  onlyIfNotProficient: false,
+  onlyIfProficient: false,
+  expertiseIfProficient: false,
+  spellFilter: null,
+  alwaysPrepared: false,
+} as const;
+
+/**
+ * Выборы складывающихся повышений: каждый нефиксированный элемент — свой
+ * выбор с ключом по номеру.
+ * @param bonuses - повышения
+ * @param keyPrefix - начало ключа выбора; к нему добавляется номер элемента
+ * @param defaultUpto - предел, если повышение его не задаёт
+ */
+function getSummedAbilityBonusChoices(
+  bonuses: ReadonlyArray<MechanicsAbilityBonus>,
+  keyPrefix: string,
+  defaultUpto: number,
+): Array<SheetChoice> {
+  return bonuses.flatMap((bonus, index) => {
+    if (isFixedAbilityBonus(bonus) || bonus.fromChoiceKey) {
+      return [];
+    }
+
+    const amount = bonus.bonus ?? 1;
+
+    return [
+      {
+        ...ABILITY_BONUS_CHOICE_BASE,
+        key: `${keyPrefix}${index}`,
+        kind: 'abilityBonus' as const,
+        label: `${CHOICE_KIND_LABELS.abilityBonus} +${amount}`,
+        count: Math.max(1, bonus.count ?? 1),
+        options: getBonusAbilities(bonus).map((ability) => ({
+          value: ability,
+          label: getAbilityBonusLabel(ability, amount),
+        })),
+        abilityBonus: { bonus: amount, upto: bonus.upto ?? defaultUpto },
+      },
+    ];
+  });
+}
+
 /**
  * Выборы повышения характеристик. У расы элементы складываются: каждый
  * нефиксированный — свой выбор. У черты элементы — варианты «или»: один
@@ -246,48 +297,17 @@ export function getAbilityBonusChoices(
     return [];
   }
 
-  const baseChoice = {
-    requiredLevel: null,
-    onlyIfNotProficient: false,
-    onlyIfProficient: false,
-    expertiseIfProficient: false,
-    spellFilter: null,
-    alwaysPrepared: false,
-  };
-
   if (isSummed || bonuses.length === 1) {
-    return bonuses.flatMap((bonus, index) => {
-      if (isFixedAbilityBonus(bonus) || bonus.fromChoiceKey) {
-        return [];
-      }
-
-      const amount = bonus.bonus ?? 1;
-
-      return [
-        {
-          ...baseChoice,
-          key: `${ABILITY_BONUS_CHOICE_PREFIX}${index}`,
-          kind: 'abilityBonus' as const,
-          label: `${CHOICE_KIND_LABELS.abilityBonus} +${amount}`,
-          count: Math.max(1, bonus.count ?? 1),
-          options: getBonusAbilities(bonus).map((ability) => ({
-            value: ability,
-            label: getAbilityBonusLabel(ability, amount),
-          })),
-          abilityBonus: {
-            bonus: amount,
-            upto:
-              bonus.upto
-              ?? (isSummed ? ABILITY_SCORE.max : ABILITY_IMPROVEMENT_LIMIT),
-          },
-        },
-      ];
-    });
+    return getSummedAbilityBonusChoices(
+      bonuses,
+      ABILITY_BONUS_CHOICE_PREFIX,
+      isSummed ? ABILITY_SCORE.max : ABILITY_IMPROVEMENT_LIMIT,
+    );
   }
 
   return [
     {
-      ...baseChoice,
+      ...ABILITY_BONUS_CHOICE_BASE,
       key: `${ABILITY_BONUS_CHOICE_PREFIX}variant`,
       kind: 'abilityBonus',
       label: CHOICE_KIND_LABELS.abilityBonus,
@@ -300,6 +320,94 @@ export function getAbilityBonusChoices(
       ),
       abilityBonus: { bonus: 1, upto: ABILITY_IMPROVEMENT_LIMIT },
     },
+  ];
+}
+
+/**
+ * Подпись варианта повышения расы без своего названия: «+2, +1» или «+1 ×3».
+ * @param variant - вариант
+ */
+function getAbilityVariantFallbackLabel(
+  variant: MechanicsAbilityBonusVariant,
+): string {
+  return (variant.abilityBonuses ?? [])
+    .map((bonus) => {
+      const count = Math.max(1, bonus.count ?? 1);
+
+      return `+${bonus.bonus ?? 1}${count > 1 ? ` ×${count}` : ''}`;
+    })
+    .join(RACE_ABILITY_VARIANT_TEXT.fallbackSeparator);
+}
+
+/**
+ * Номер выбранного игроком варианта повышения расы; null — не выбран или
+ * такого варианта нет.
+ * @param source - источник механики
+ */
+function getChosenAbilityVariantIndex(source: SheetSource): number | null {
+  const answer = source.choiceAnswers[RACE_ABILITY_VARIANT_CHOICE_KEY]?.[0];
+
+  if (!answer?.startsWith(RACE_ABILITY_VARIANT_VALUE_PREFIX)) {
+    return null;
+  }
+
+  const index = Number(answer.slice(RACE_ABILITY_VARIANT_VALUE_PREFIX.length));
+  const variants = source.mechanics?.abilityBonusVariants ?? [];
+
+  return Number.isInteger(index) && variants[index] ? index : null;
+}
+
+/**
+ * Начало ключа выборов внутри варианта расы.
+ * @param index - номер варианта
+ */
+function getAbilityVariantItemPrefix(index: number): string {
+  return `${RACE_ABILITY_VARIANT_ITEM_PREFIX}${index}${ABILITY_VARIANT_SEPARATOR}`;
+}
+
+/**
+ * Выборы вариантов повышения расы («Выберите одно из: (а) +2 и +1;
+ * (б) +1 к трём различным»): сначала сам вариант, после ответа — выборы его
+ * повышений. Характеристики внутри варианта различны: взятое соседним
+ * выбором источника помечается «уже взято».
+ * @param source - источник механики
+ */
+export function getAbilityBonusVariantChoices(
+  source: SheetSource,
+): Array<SheetChoice> {
+  const variants = source.mechanics?.abilityBonusVariants ?? [];
+
+  if (!variants.length || !SUMMED_ABILITY_BONUS_KINDS.has(source.kind)) {
+    return [];
+  }
+
+  const pick: SheetChoice = {
+    ...ABILITY_BONUS_CHOICE_BASE,
+    key: RACE_ABILITY_VARIANT_CHOICE_KEY,
+    kind: 'abilityBonus',
+    label: RACE_ABILITY_VARIANT_TEXT.label,
+    count: 1,
+    options: variants.map((variant, index) => ({
+      value: `${RACE_ABILITY_VARIANT_VALUE_PREFIX}${index}`,
+      label: variant.name || getAbilityVariantFallbackLabel(variant),
+    })),
+    abilityBonus: null,
+  };
+
+  const index = getChosenAbilityVariantIndex(source);
+  const chosen = index === null ? undefined : variants[index];
+
+  if (index === null || !chosen) {
+    return [pick];
+  }
+
+  return [
+    pick,
+    ...getSummedAbilityBonusChoices(
+      chosen.abilityBonuses ?? [],
+      getAbilityVariantItemPrefix(index),
+      ABILITY_SCORE.max,
+    ),
   ];
 }
 
@@ -341,6 +449,7 @@ export function getSourceChoices(
       source.mechanics,
       SUMMED_ABILITY_BONUS_KINDS.has(source.kind),
     ),
+    ...getAbilityBonusVariantChoices(source),
     ...choices,
   ];
 }
@@ -715,6 +824,44 @@ export function getSourceAbilityIncreases(source: SheetSource): AbilityBonuses {
     }, {});
   }
 
+  const own = sumAbilityBonusIncreases(
+    {},
+    bonuses,
+    ABILITY_BONUS_CHOICE_PREFIX,
+    answersOf,
+  );
+
+  const variantIndex = isSummed ? getChosenAbilityVariantIndex(source) : null;
+
+  const variant =
+    variantIndex === null
+      ? undefined
+      : source.mechanics?.abilityBonusVariants?.[variantIndex];
+
+  return variantIndex === null || !variant
+    ? own
+    : sumAbilityBonusIncreases(
+        own,
+        variant.abilityBonuses ?? [],
+        getAbilityVariantItemPrefix(variantIndex),
+        answersOf,
+      );
+}
+
+/**
+ * Складывает прибавки повышений: привязанные к выбору, фиксированные и
+ * выбранные игроком по ключу `<начало><номер>`.
+ * @param target - накопленные прибавки
+ * @param bonuses - повышения
+ * @param keyPrefix - начало ключа выбора повышения
+ * @param answersOf - ответы игрока по ключу выбора
+ */
+function sumAbilityBonusIncreases(
+  target: AbilityBonuses,
+  bonuses: ReadonlyArray<MechanicsAbilityBonus>,
+  keyPrefix: string,
+  answersOf: (key: string) => Array<AbilityKey>,
+): AbilityBonuses {
   return bonuses.reduce<AbilityBonuses>((result, bonus, index) => {
     const amount = bonus.bonus ?? 1;
 
@@ -728,13 +875,13 @@ export function getSourceAbilityIncreases(source: SheetSource): AbilityBonuses {
 
     return addAbilityBonus(
       result,
-      uniq(answersOf(`${ABILITY_BONUS_CHOICE_PREFIX}${index}`)).slice(
+      uniq(answersOf(`${keyPrefix}${index}`)).slice(
         0,
         Math.max(1, bonus.count ?? 1),
       ),
       amount,
     );
-  }, {});
+  }, target);
 }
 
 /**
