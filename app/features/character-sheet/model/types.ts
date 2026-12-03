@@ -549,11 +549,33 @@ export interface SpellSlotOption {
   label: string;
 }
 
+/**
+ * Время накладывания заклинания в разрезе боевого хода: действие, бонусное
+ * действие, реакция либо дольше хода (минуты, часы, особое).
+ */
+export type SpellCastingKind = 'action' | 'bonus' | 'reaction' | 'long';
+
+/** Оформление времени накладывания в чипе отбора. */
+export interface SpellCastingKindMeta {
+  label: string;
+  icon: string;
+  /** Цвет значка: у каждого времени свой. */
+  iconClass: string;
+}
+
+/** Слово, по которому время накладывания узнаётся в тексте. */
+export interface SpellCastingTextPattern {
+  kind: SpellCastingKind;
+  pattern: RegExp;
+}
+
 /** Отбор списка заклинаний. */
 export interface SpellTabFilter {
   preparedOnly: boolean;
   /** Отмеченные круги; пусто — круги не сужаются. */
   levels: ReadonlyArray<number>;
+  /** Отмеченное время накладывания; пусто — по нему список не сужается. */
+  castingKinds: ReadonlyArray<SpellCastingKind>;
 }
 
 /** Умение уровня класса для мастера повышения. */

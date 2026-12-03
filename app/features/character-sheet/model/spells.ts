@@ -8,6 +8,7 @@ import type {
   PreparedBreakdown,
   PreparedKind,
   PreparedLimitClass,
+  SpellCastingKind,
   SpellDamageTile,
   SpellOrigin,
   SpellSlotOption,
@@ -22,6 +23,9 @@ import {
   INNATE_SPELL_SOURCE_KINDS,
   PREPARED_CASTER_PROGRESSION,
   SPELL_CAST_TEXT,
+  SPELL_CASTING_BEYOND_TURN_KIND,
+  SPELL_CASTING_KIND_ORDER,
+  SPELL_CASTING_TEXT_PATTERNS,
 } from './constants';
 import { formatDice, parseDice } from './inventory';
 import { getClassSlug } from './levelUp';
@@ -394,21 +398,66 @@ export function spendSpellSlot(
 }
 
 /**
- * Подходит ли заклинание под отбор вкладки.
+ * Подходит ли заклинание под отбор вкладки: подготовленное — только
+ * помеченное, круг — любой из отобранных, время накладывания — любое из
+ * отобранных.
  * @param spell - заклинание
  * @param filter - отбор
  * @param isPrepared - заклинание подготовлено (с учётом «всегда»)
+ * @param castingKinds - время накладывания заклинания; пусто — неизвестно
  */
 export function matchesSpellFilter(
   spell: Pick<SheetSpell, 'level'>,
   filter: SpellTabFilter,
   isPrepared: boolean,
+  castingKinds: ReadonlyArray<SpellCastingKind>,
 ): boolean {
   if (filter.preparedOnly && !isPrepared) {
     return false;
   }
 
+  if (
+    filter.castingKinds.length
+    && !castingKinds.some((kind) => filter.castingKinds.includes(kind))
+  ) {
+    return false;
+  }
+
   return !filter.levels.length || filter.levels.includes(spell.level);
+}
+
+/**
+ * Время накладывания без повторов и по порядку чипов: действие, бонусное
+ * действие, реакция, дольше хода.
+ * @param kinds - время накладывания в любом порядке, с повторами
+ */
+export function getOrderedSpellCastingKinds(
+  kinds: ReadonlyArray<SpellCastingKind>,
+): Array<SpellCastingKind> {
+  return SPELL_CASTING_KIND_ORDER.filter((kind) => kinds.includes(kind));
+}
+
+/**
+ * Время накладывания по тексту: и справочник 2014 года, и своё заклинание
+ * хранят его строкой («1 бонусное действие», «10 минут»), поэтому оно
+ * распознаётся по словам. Текст без знакомого слова — время дольше хода.
+ * @param castingTime - текст времени накладывания; нет — неизвестно
+ * @returns время накладывания; пусто — текст не заполнен
+ */
+export function getSpellCastingKinds(
+  castingTime: string | null | undefined,
+): Array<SpellCastingKind> {
+  const castingTimeText = castingTime?.trim();
+
+  if (!castingTimeText) {
+    return [];
+  }
+
+  const matchedPattern = SPELL_CASTING_TEXT_PATTERNS.find(({ pattern }) =>
+    pattern.test(castingTimeText),
+  );
+
+  return [matchedPattern?.kind ?? SPELL_CASTING_BEYOND_TURN_KIND];
 }
 
 /**
