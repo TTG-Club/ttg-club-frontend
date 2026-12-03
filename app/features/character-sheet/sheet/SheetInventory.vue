@@ -14,6 +14,7 @@
     useCharacterSheet,
     useRemoveConfirm,
     useSheetRoll,
+    useSheetRollDialogs,
     useSheetStats,
   } from '../composables';
   import {
@@ -37,6 +38,7 @@
     getInventoryGroupKey,
     getItemPreviewType,
     getWeaponAttack,
+    getWeaponDamageSource,
     INVENTORY_GROUPS,
     isHeavyWeaponHindered,
     isWeaponProficient,
@@ -45,6 +47,7 @@
     loadCatalogItem,
     loadMagicItem,
     PROFICIENCY_MODAL_TEXT,
+    ROLL_ACTION_LABELS,
     SHEET_BODY_LABELS,
     SHEET_GROUP_LABEL_CLASS,
     SHEET_HEADER_STAT_CLASS,
@@ -74,7 +77,8 @@
   } = useRemoveConfirm();
 
   const { stats } = useSheetStats();
-  const { rollD20, rollDamage, rollFormula } = useSheetRoll();
+  const { rollFormula } = useSheetRoll();
+  const { openCheckDialog, openDamageDialog } = useSheetRollDialogs();
 
   const pickerKind = ref<ItemSearchKind>('item');
   const isPickerOpen = ref(false);
@@ -473,11 +477,12 @@
   }
 
   /**
-   * Бросок атаки оружием.
+   * Окно броска атаки оружием.
    * @param entry - предмет и его атака
    * @param entry.item - оружие
    * @param entry.attack - атака
-   * @param event - клик
+   * @param entry.isHindered - тяжёлое оружие у Маленького: атака с помехой
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
    */
   function rollAttack(
     entry: {
@@ -487,34 +492,43 @@
     },
     event: MouseEvent,
   ): void {
-    if (entry.attack) {
-      rollD20(
-        `${SHEET_LABELS.attack}: ${entry.attack.name}`,
-        entry.attack.attackBonus,
-        event,
-        {
-          kind: 'attack',
-          attackType: entry.item.weapon?.isRanged ? 'ranged' : 'melee',
-          isHindered: entry.isHindered,
-        },
-      );
+    if (!entry.attack) {
+      return;
     }
+
+    const label = `${SHEET_LABELS.attack}: ${entry.attack.name}`;
+
+    void openCheckDialog({
+      title: label,
+      rollLabel: label,
+      modifier: entry.attack.attackBonus,
+      ability: entry.attack.ability,
+      actionLabel: ROLL_ACTION_LABELS.attack,
+      context: {
+        kind: 'attack',
+        attackType: entry.item.weapon?.isRanged ? 'ranged' : 'melee',
+        isHindered: entry.isHindered,
+      },
+      event,
+    });
   }
 
   /**
-   * Бросок урона оружием.
+   * Окно броска урона оружием.
    * @param entry - предмет и его атака
    * @param entry.attack - атака
    */
   function rollAttackDamage(entry: { attack: WeaponAttack | null }): void {
-    if (entry.attack) {
-      rollDamage(
-        `${SHEET_LABELS.damage}: ${entry.attack.name}`,
-        entry.attack.extraDamage
-          ? `${entry.attack.damage} + ${entry.attack.extraDamage}`
-          : entry.attack.damage,
-      );
+    const damage = entry.attack ? getWeaponDamageSource(entry.attack) : null;
+
+    if (!entry.attack || !damage) {
+      return;
     }
+
+    void openDamageDialog({
+      title: `${SHEET_LABELS.damage}: ${entry.attack.name}`,
+      damage,
+    });
   }
 
   /**

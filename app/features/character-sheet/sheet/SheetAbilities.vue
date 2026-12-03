@@ -5,7 +5,7 @@
 
   import {
     useCharacterSheet,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetStats,
   } from '../composables';
   import { SheetAbilityModal } from '../dialogs';
@@ -15,6 +15,7 @@
     ABILITY_LABELS,
     ABILITY_SCORE,
     getAbilityModifier,
+    ROLL_MODAL_TITLES,
   } from '../model';
   import SheetAbilityTile from './SheetAbilityTile.vue';
 
@@ -26,7 +27,7 @@
    */
   const { document, update, ensureEditable } = useCharacterSheet();
   const { stats } = useSheetStats();
-  const { rollD20 } = useSheetRoll();
+  const { openCheckDialog } = useSheetRollDialogs();
 
   const editedAbility = ref<AbilityKey | null>(null);
 
@@ -85,17 +86,21 @@
   }
 
   /**
-   * Проверка характеристики.
+   * Окно проверки характеристики.
    * @param key - характеристика
-   * @param event - клик
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
    */
   function rollCheck(key: AbilityKey, event: MouseEvent): void {
-    rollD20(
-      ABILITY_LABELS[key].name,
-      getAbilityModifier(stats.value.abilities[key]),
+    const { name } = ABILITY_LABELS[key];
+
+    void openCheckDialog({
+      title: `${ROLL_MODAL_TITLES.check}: ${name}`,
+      rollLabel: name,
+      modifier: getAbilityModifier(stats.value.abilities[key]),
+      ability: key,
+      context: { kind: 'abilityCheck', ability: ABILITY_EFFECT_KEYS[key] },
       event,
-      { kind: 'abilityCheck', ability: ABILITY_EFFECT_KEYS[key] },
-    );
+    });
   }
 
   /**

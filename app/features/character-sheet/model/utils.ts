@@ -367,20 +367,19 @@ export function getWeaponAttack(
     return null;
   }
 
-  const base = getModifierOf(
-    document.abilities,
-    document.weaponAttackAbility ?? DEFAULT_WEAPON_ATTACK_ABILITY,
-  );
+  const baseAbility: AbilityKey =
+    document.weaponAttackAbility ?? DEFAULT_WEAPON_ATTACK_ABILITY;
 
+  const base = getModifierOf(document.abilities, baseAbility);
   const dexterity = getModifierOf(document.abilities, 'DEXTERITY');
 
-  let abilityModifier = base;
+  let ability = baseAbility;
 
-  if (weapon.isRanged) {
-    abilityModifier = dexterity;
-  } else if (weapon.isFinesse) {
-    abilityModifier = Math.max(base, dexterity);
+  if (weapon.isRanged || (weapon.isFinesse && dexterity > base)) {
+    ability = 'DEXTERITY';
   }
+
+  const abilityModifier = getModifierOf(document.abilities, ability);
 
   const damageBonus = abilityModifier + weapon.bonus;
 
@@ -402,9 +401,11 @@ export function getWeaponAttack(
     url: item.url,
     attackBonus: abilityModifier + weapon.bonus + proficiency,
     damage: dice ? `${dice}${damageModifier}` : '',
+    damageDice: dice,
     damageType: weapon.damageType,
     extraDamage: weapon.extraDamage,
     extraDamageType: weapon.extraDamageType,
+    ability,
     abilityModifier,
     proficiency,
     magicBonus: weapon.bonus,

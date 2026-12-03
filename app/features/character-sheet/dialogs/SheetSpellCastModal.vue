@@ -3,7 +3,7 @@
 
   import {
     useCharacterSheet,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetSpellcasting,
     useSheetStats,
     useSpellDetails,
@@ -31,7 +31,7 @@
 
   const { document, update } = useCharacterSheet();
   const { stats } = useSheetStats();
-  const { rollDamage } = useSheetRoll();
+  const { openSpellDamageDialog } = useSheetRollDialogs();
   const { primaryAbility, getSlotOptions } = useSheetSpellcasting();
   const spellDetails = useSpellDetails();
 
@@ -121,15 +121,17 @@
   }
 
   /**
-   * Бросок плитки и трата ячейки.
+   * Окно броска плитки; ячейка тратится только после броска — окно урона
+   * можно закрыть, ничего не бросив, и выбрать другую ячейку.
    * @param tile - плитка урона
    */
-  function rollTile(tile: SpellDamageTile): void {
-    const label = tile.isHealing
-      ? SPELL_TAB_TEXT.healing
-      : SPELL_TAB_TEXT.damage;
+  async function rollTile(tile: SpellDamageTile): Promise<void> {
+    const isRolled = await openSpellDamageDialog(spell.value?.name ?? '', tile);
 
-    rollDamage(`${label}: ${spell.value?.name ?? ''}`, tile.formula);
+    if (!isRolled) {
+      return;
+    }
+
     spendSelected();
     isOpen.value = false;
   }

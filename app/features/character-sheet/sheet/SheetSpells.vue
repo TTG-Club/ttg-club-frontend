@@ -15,7 +15,7 @@
   import {
     useCharacterSheet,
     useRemoveConfirm,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetSpellcasting,
     useSheetStats,
     useSpellDetails,
@@ -81,7 +81,7 @@
     () => stats.value.unproficientArmor.length > 0,
   );
 
-  const { rollDamage } = useSheetRoll();
+  const { openSpellDamageDialog } = useSheetRollDialogs();
   const spellDetails = useSpellDetails();
 
   const {
@@ -616,8 +616,8 @@
   }
 
   /**
-   * Бросок плитки: заговор катится сразу, заклинание круга — через выбор
-   * ячейки.
+   * Бросок плитки: заговор открывает окно урона сразу, заклинание круга —
+   * через выбор ячейки.
    * @param spell - заклинание
    * @param tile - плитка урона
    */
@@ -628,11 +628,7 @@
       return;
     }
 
-    const label = tile.isHealing
-      ? SPELL_TAB_TEXT.healing
-      : SPELL_TAB_TEXT.damage;
-
-    rollDamage(`${label}: ${spell.name}`, tile.formula);
+    void openSpellDamageDialog(spell.name, tile);
   }
 
   /**
