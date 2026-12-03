@@ -23,7 +23,7 @@
     class="flex items-start gap-2 rounded-lg border border-default bg-elevated/20 p-2"
   >
     <div
-      class="grid min-w-0 flex-1 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      class="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4"
     >
       <slot />
     </div>
