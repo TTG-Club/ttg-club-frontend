@@ -2,12 +2,16 @@
   import type { WorkshopImageType } from '../model';
 
   import { WorkshopImages } from '../images';
+  import { WORKSHOP_FRAME_EXTRAS_KEY } from '../model';
   import { WorkshopRevisions } from '../revisions';
   import WorkshopEntryState from './WorkshopEntryState.vue';
 
   /**
    * Правка записи: загрузка, форма из слота, картинки записи и история
-   * изменений под ней. Форма и история пересоздаются при смене версии записи.
+   * изменений. Картинки и история выводятся внутри формы над её кнопками —
+   * их забирает панель кнопок, чтобы «Сохранить», «Предпросмотр» и «Отмена»
+   * стояли в самом низу. Форма и история пересоздаются при смене версии
+   * записи.
    */
   const {
     apiSection,
@@ -37,12 +41,32 @@
     reload: [];
   }>();
 
+  const [DefineExtras, ReuseExtras] = createReusableTemplate();
+
+  provide(WORKSHOP_FRAME_EXTRAS_KEY, ReuseExtras);
+
   function handleReload(): void {
     emit('reload');
   }
 </script>
 
 <template>
+  <DefineExtras>
+    <WorkshopImages
+      v-if="imageType && typeof entryId === 'number'"
+      :type="imageType"
+      :entry-id="entryId"
+    />
+
+    <WorkshopRevisions
+      v-if="hasRevisions && typeof entryId === 'number'"
+      :key="version"
+      :api-section="apiSection"
+      :entry-id="entryId"
+      @restored="handleReload"
+    />
+  </DefineExtras>
+
   <WorkshopEntryState
     :is-loading="isLoading"
     :is-not-found="isNotFound"
@@ -54,20 +78,6 @@
       class="flex max-w-5xl flex-col gap-8"
     >
       <slot />
-
-      <WorkshopImages
-        v-if="imageType && typeof entryId === 'number'"
-        :type="imageType"
-        :entry-id="entryId"
-      />
-
-      <WorkshopRevisions
-        v-if="hasRevisions && typeof entryId === 'number'"
-        :key="version"
-        :api-section="apiSection"
-        :entry-id="entryId"
-        @restored="handleReload"
-      />
     </div>
   </WorkshopEntryState>
 </template>
