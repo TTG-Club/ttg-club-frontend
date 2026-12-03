@@ -1,5 +1,16 @@
-import type { DmScreenSnapPickerPosition, DmScreenView } from './schema';
 import type {
+  DmScreenLinkColor,
+  DmScreenLinkStyle,
+  DmScreenSide,
+  DmScreenSnapPickerPosition,
+  DmScreenView,
+} from './schema';
+import type {
+  DmScreenLinkColorOption,
+  DmScreenLinkEndName,
+  DmScreenLinkLook,
+  DmScreenLinkStyleOption,
+  DmScreenPoint,
   DmScreenRect,
   DmScreenResizeHandle,
   DmScreenSection,
@@ -101,6 +112,250 @@ export const DM_SCREEN_SAVE_DELAY = 800;
  * отличает её от записей.
  */
 export const DM_SCREEN_NOTE_PATH_PREFIX = 'note:';
+
+/**
+ * Сколько записей помещается на ширму: окна, области и соединения вместе.
+ * Столько же принимает сервер.
+ */
+export const DM_SCREEN_WINDOW_LIMIT = 100;
+
+/** Сколько символов в названии окна или области принимает сервер. */
+export const DM_SCREEN_TITLE_MAX_LENGTH = 256;
+
+/**
+ * Начало пути области — рамки с подписью, которая собирает окна в группу.
+ * Страницы на сайте у области нет; путь начинается с «/», потому что другие
+ * пути, кроме заметок, сервер не принимает.
+ */
+export const DM_SCREEN_AREA_PATH_PREFIX = '/dm-screen-area/';
+
+/** Размер области, если её не растянули, а просто щёлкнули по полю, px. */
+export const DM_SCREEN_AREA_SIZE = { width: 640, height: 480 } as const;
+
+/**
+ * Меньше этого по любой стороне область не рисуют, px: такой жест — щелчок,
+ * и область встаёт обычного размера.
+ */
+export const DM_SCREEN_AREA_MIN_DRAW = 24;
+
+/** Слой области: она лежит под окнами, в их порядке слоёв не участвует. */
+export const DM_SCREEN_AREA_LAYER = 0;
+
+/** Толщина рамки области на экране, px: от отдаления поля не зависит. */
+export const DM_SCREEN_AREA_BORDER = 2;
+
+/** Уже этого подпись области не сжимается, px на экране. */
+export const DM_SCREEN_AREA_LABEL_MIN_WIDTH = 140;
+
+/** Клавиша, которая отменяет рисование области. */
+export const DM_SCREEN_AREA_CANCEL_KEY = 'Escape';
+
+/** Клавиша, которая выключает режим соединения: та же, что у области. */
+export const DM_SCREEN_LINK_CANCEL_KEY = DM_SCREEN_AREA_CANCEL_KEY;
+
+/**
+ * Кнопки «Нарисовать область» и «Соединить линией» в шапке: нажаты, пока
+ * мастер рисует область или тянет линии.
+ */
+export const DM_SCREEN_TOOL_TOGGLE = {
+  active: { color: 'primary', variant: 'soft' },
+  idle: { color: 'neutral', variant: 'outline' },
+} as const;
+
+/**
+ * Начало пути соединения — линии между сторонами двух окон или областей.
+ * Дальше в пути записаны концы линии, её стиль и цвет; начинается он с «/»
+ * по той же причине, что путь области.
+ */
+export const DM_SCREEN_LINK_PATH_PREFIX = '/dm-screen-link/';
+
+/** Чем разделены части пути соединения. */
+export const DM_SCREEN_LINK_PATH_SEPARATOR = '/';
+
+/** Стороны окна и области по часовой стрелке: у каждой своя точка крепления. */
+export const DM_SCREEN_SIDES: ReadonlyArray<DmScreenSide> = [
+  'top',
+  'right',
+  'bottom',
+  'left',
+];
+
+/** Куда смотрит каждая сторона: единичный шаг наружу от окна. */
+export const DM_SCREEN_SIDE_NORMALS: Readonly<
+  Record<DmScreenSide, DmScreenPoint>
+> = {
+  top: { x: 0, y: -1 },
+  right: { x: 1, y: 0 },
+  bottom: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+};
+
+/** Вид новой линии, пока мастер его не поменял. */
+export const DM_SCREEN_LINK_DEFAULT: Required<DmScreenLinkLook> = {
+  style: 'solid',
+  color: 'neutral',
+};
+
+/**
+ * Условные место и размер записи соединения: линия тянется за своими
+ * концами, но сервер ждёт у записи положение и размер больше нуля.
+ */
+export const DM_SCREEN_LINK_RECT: DmScreenRect = {
+  x: 0,
+  y: 0,
+  width: 1,
+  height: 1,
+};
+
+/** Толщина линии соединения на экране, px. */
+export const DM_SCREEN_LINK_WIDTH = 2;
+
+/** Толщина подсветки под выделенной линией на экране, px. */
+export const DM_SCREEN_LINK_SELECTED_WIDTH = 8;
+
+/**
+ * Стрелка на конце, куда линия приходит: длина усов на экране, px, и на
+ * какую долю этой длины они расходятся в стороны.
+ */
+export const DM_SCREEN_LINK_ARROW = { size: 11, spread: 0.55 } as const;
+
+/** Путь стрелки, когда направления у линии нет: рисовать нечего. */
+export const DM_SCREEN_LINK_NO_ARROW = '';
+
+/** Концы линии по порядку: начало и тот, куда она приходит. */
+export const DM_SCREEN_LINK_END_NAMES: ReadonlyArray<DmScreenLinkEndName> = [
+  'from',
+  'to',
+];
+
+/** Противоположный конец линии. */
+export const DM_SCREEN_LINK_OPPOSITE_END: Readonly<
+  Record<DmScreenLinkEndName, DmScreenLinkEndName>
+> = { from: 'to', to: 'from' };
+
+/** Атрибут, которым отмечены линии и ручки на их концах. */
+const LINK_MARK_ATTRIBUTE = 'data-dm-screen-link';
+
+/**
+ * Отметка линии и ручек на её концах: нажатие на них выделение не снимает,
+ * нажатие мимо — снимает.
+ */
+export const DM_SCREEN_LINK_MARK = { [LINK_MARK_ATTRIBUTE]: '' } as const;
+
+/** По чему находят линию и её ручки под указателем. */
+export const DM_SCREEN_LINK_MARK_SELECTOR = `[${LINK_MARK_ATTRIBUTE}]`;
+
+/**
+ * Название записи соединения: у линии названия нет, но сервер ждёт у записи
+ * строку.
+ */
+export const DM_SCREEN_LINK_TITLE = '';
+
+/** Клавиши, которые убирают выделенную линию. */
+export const DM_SCREEN_LINK_REMOVE_KEYS = ['Delete', 'Backspace'];
+
+/** Ширина полосы вокруг линии, в которой её ловит указатель, px на экране. */
+export const DM_SCREEN_LINK_HIT_WIDTH = 16;
+
+/**
+ * Штрихи линии в долях её толщины: длина штриха и промежутка. Концы штрихов
+ * скруглены, поэтому штрих нулевой длины рисуется точкой.
+ */
+export const DM_SCREEN_LINK_DASHES: Readonly<
+  Record<DmScreenLinkStyle, ReadonlyArray<number>>
+> = {
+  solid: [],
+  dashed: [5, 4],
+  dotted: [0, 3],
+};
+
+/**
+ * Изгиб линии: как далеко она идёт от стороны наружу, прежде чем повернуть
+ * к другому концу, — доля расстояния между концами, но не меньше заданного.
+ */
+export const DM_SCREEN_LINK_CURVE = { minReach: 40, reachRatio: 0.4 } as const;
+
+/** С какого расстояния точка крепления притягивает линию, px на экране. */
+export const DM_SCREEN_LINK_SNAP_DISTANCE = 28;
+
+/** Вид точки крепления: обычная и та, на которую линия сейчас сядет. */
+export const DM_SCREEN_ANCHOR_CLASS = {
+  idle: 'bg-default',
+  target: 'scale-150 bg-primary',
+} as const;
+
+/** Вид кнопки стиля и кружка цвета в настройке линии: выбранные и нет. */
+export const DM_SCREEN_LINK_PICK_CLASS = {
+  picked: 'ring-2 ring-primary ring-offset-2 ring-offset-default',
+  idle: '',
+} as const;
+
+/** Кнопка стиля линии: у выбранного стиля она подсвечена. */
+export const DM_SCREEN_LINK_STYLE_VARIANT = {
+  picked: 'soft',
+  idle: 'ghost',
+} as const;
+
+/** Стили линии в окне её настройки. */
+export const DM_SCREEN_LINK_STYLE_OPTIONS: ReadonlyArray<DmScreenLinkStyleOption> =
+  [
+    { style: 'solid', label: 'Сплошная', icon: 'tabler:line' },
+    { style: 'dashed', label: 'Штрихами', icon: 'tabler:line-dashed' },
+    { style: 'dotted', label: 'Точками', icon: 'tabler:line-dotted' },
+  ];
+
+/** Цвета линии в окне её настройки: цвета темы сайта. */
+export const DM_SCREEN_LINK_COLOR_OPTIONS: ReadonlyArray<DmScreenLinkColorOption> =
+  [
+    {
+      color: 'neutral',
+      label: 'Серый',
+      swatchClass: 'bg-inverted/50',
+    },
+    {
+      color: 'primary',
+      label: 'Основной',
+      swatchClass: 'bg-primary',
+    },
+    {
+      color: 'secondary',
+      label: 'Дополнительный',
+      swatchClass: 'bg-secondary',
+    },
+    {
+      color: 'success',
+      label: 'Зелёный',
+      swatchClass: 'bg-success',
+    },
+    {
+      color: 'info',
+      label: 'Синий',
+      swatchClass: 'bg-info',
+    },
+    {
+      color: 'warning',
+      label: 'Жёлтый',
+      swatchClass: 'bg-warning',
+    },
+    {
+      color: 'error',
+      label: 'Красный',
+      swatchClass: 'bg-error',
+    },
+  ];
+
+/** Класс цвета линии по её цвету. */
+export const DM_SCREEN_LINK_LINE_CLASS: Readonly<
+  Record<DmScreenLinkColor, string>
+> = {
+  neutral: 'text-muted',
+  primary: 'text-primary',
+  secondary: 'text-secondary',
+  success: 'text-success',
+  info: 'text-info',
+  warning: 'text-warning',
+  error: 'text-error',
+};
 
 /** Сколько символов разметки помещается в заметку. */
 export const DM_SCREEN_NOTE_MAX_LENGTH = 20000;
@@ -537,6 +792,23 @@ export const DM_SCREEN_TEXT = {
   minimapHide: 'Скрыть миникарту',
   minimap: 'Миникарта ширмы',
   navigator: 'Обзор ширмы',
+  limitReached: 'На ширме слишком много окон: закройте лишние',
+  addArea: 'Нарисовать область',
+  areaTitle: 'Область',
+  areaDrawHint: 'Растяните область на поле. Esc — отмена',
+  areaLabelHint:
+    'Потяните, чтобы передвинуть область с окнами. Двойной клик — переименовать',
+  areaNamePlaceholder: 'Название области',
+  areaRemove: 'Убрать область (окна останутся)',
+  addLink: 'Соединить линией',
+  linkHint: 'Тяните линию от точки к точке. Esc — выйти',
+  linkEditor: 'Настройка линии',
+  linkStyle: 'Стиль',
+  linkColor: 'Цвет',
+  linkRemove: 'Убрать линию',
+  linkAnchor: 'Точка для линии',
+  linkLineHint: 'Клик — выделить, двойной клик — стиль и цвет',
+  linkHandle: 'Потяните, чтобы переставить конец линии',
 } as const;
 
 export const DM_SCREEN_ICON = {
@@ -560,4 +832,7 @@ export const DM_SCREEN_ICON = {
   zoomOut: 'tabler:minus',
   fit: 'tabler:focus-centered',
   minimap: 'tabler:map-2',
+  area: 'tabler:browser',
+  link: 'tabler:vector-spline',
+  linkRemove: 'tabler:trash',
 } as const;

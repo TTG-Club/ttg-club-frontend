@@ -4,10 +4,12 @@
   import {
     getMechanicsFilledCount,
     MECHANICS_BLOCK,
+    MECHANICS_CATALOG,
     MECHANICS_KIND_BLOCKS,
     MECHANICS_TEXT,
   } from '../model';
   import MechanicsAbilityBonuses from './MechanicsAbilityBonuses.vue';
+  import MechanicsAbilityBonusVariants from './MechanicsAbilityBonusVariants.vue';
   import MechanicsChoices from './MechanicsChoices.vue';
   import MechanicsCounters from './MechanicsCounters.vue';
   import MechanicsEntityRefs from './MechanicsEntityRefs.vue';
@@ -59,6 +61,11 @@
       v-model="mechanics.abilityBonuses"
     />
 
+    <MechanicsAbilityBonusVariants
+      v-if="blocks.has(MECHANICS_BLOCK.abilityBonusVariants)"
+      v-model="mechanics.abilityBonusVariants"
+    />
+
     <MechanicsProficiencies
       v-if="blocks.has(MECHANICS_BLOCK.proficiencies)"
       v-model="mechanics.proficiencies"
@@ -97,6 +104,8 @@
       <MechanicsEntityRefs
         v-model="mechanics.feats"
         :label="MECHANICS_TEXT.feats"
+        :source="MECHANICS_CATALOG.feats"
+        :add-label="MECHANICS_TEXT.addFeat"
       />
     </MechanicsSection>
   </DefineBlocks>

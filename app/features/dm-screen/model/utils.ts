@@ -20,13 +20,16 @@ import type {
 import { range, sortBy, uniq } from 'es-toolkit';
 
 import {
+  DM_SCREEN_AREA_PATH_PREFIX,
   DM_SCREEN_CASCADE_LENGTH,
   DM_SCREEN_CASCADE_STEP,
   DM_SCREEN_CLICK_OFFSET,
   DM_SCREEN_CONTROL_SELECTOR,
   DM_SCREEN_DIVIDER_TOLERANCE,
+  DM_SCREEN_EDITABLE_SELECTOR,
   DM_SCREEN_GRID_GAP,
   DM_SCREEN_ICON,
+  DM_SCREEN_LINK_PATH_PREFIX,
   DM_SCREEN_NOTE_PATH_PREFIX,
   DM_SCREEN_PATH,
   DM_SCREEN_SECTIONS,
@@ -110,7 +113,13 @@ export function appendDmScreenWindow(
     board,
     size,
     request.origin,
-    windows.filter((screenWindow) => !screenWindow.isMinimized).length,
+    // Области и соединения окнами не считаются: лесенку они не сдвигают
+    windows.filter(
+      (screenWindow) =>
+        !screenWindow.isMinimized
+        && !isDmScreenAreaPath(screenWindow.path)
+        && !isDmScreenLinkPath(screenWindow.path),
+    ).length,
   );
 
   return {
@@ -999,4 +1008,52 @@ export function getDmScreenWindowIcon(path: string): string {
   }
 
   return resolveDmScreenSection(path)?.icon ?? DM_SCREEN_ICON.unknown;
+}
+
+/**
+ * Запись ширмы — область (рамка с подписью), а не окно.
+ * @param path - путь записи ширмы
+ */
+export function isDmScreenAreaPath(path: string): boolean {
+  return path.startsWith(DM_SCREEN_AREA_PATH_PREFIX);
+}
+
+/**
+ * Путь новой области.
+ * @param id - идентификатор области
+ */
+export function createDmScreenAreaPath(id: string): string {
+  return `${DM_SCREEN_AREA_PATH_PREFIX}${id}`;
+}
+
+/**
+ * Запись ширмы — соединение (линия между окнами), а не окно.
+ * @param path - путь записи ширмы
+ */
+export function isDmScreenLinkPath(path: string): boolean {
+  return path.startsWith(DM_SCREEN_LINK_PATH_PREFIX);
+}
+
+/**
+ * Нажали мимо элемента: не на него и не на то, что в нём лежит.
+ * @param target - на что пришлось нажатие
+ * @param element - элемент, мимо которого должны были нажать
+ */
+export function isOutsideDmScreenElement(
+  target: EventTarget | null,
+  element: HTMLElement | null,
+): boolean {
+  return !(target instanceof Node && element?.contains(target));
+}
+
+/**
+ * Событие пришло из поля ввода или редактора: там клавиши набирают и
+ * стирают текст, а не управляют ширмой.
+ * @param target - откуда пришло событие
+ */
+export function isDmScreenEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element
+    && target.closest(DM_SCREEN_EDITABLE_SELECTOR) !== null
+  );
 }

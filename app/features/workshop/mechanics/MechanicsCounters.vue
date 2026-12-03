@@ -88,7 +88,7 @@
     :title="MECHANICS_TEXT.counters"
     :hint="MECHANICS_TEXT.countersHint"
     :count="counters.length"
-    :add-label="MECHANICS_TEXT.add"
+    :add-label="MECHANICS_TEXT.addCounter"
     @add="add"
   >
     <WorkshopCollapsibleItem
@@ -212,7 +212,7 @@
 
             <UButton
               :icon="MECHANICS_ICON.add"
-              :label="MECHANICS_TEXT.add"
+              :label="MECHANICS_TEXT.addScalingStep"
               color="neutral"
               variant="soft"
               size="xs"

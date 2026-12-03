@@ -63,6 +63,7 @@ function makeSource(id: string, kind: SheetSource['kind']): SheetSource {
     mechanics: null,
     activeEffects: [],
     disabledEffects: [],
+    enabledEffects: [],
     choiceAnswers: {},
   };
 }

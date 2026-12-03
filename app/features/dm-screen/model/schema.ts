@@ -51,6 +51,42 @@ export const dmScreenViewSchema = z.object({
 
 export type DmScreenView = z.infer<typeof dmScreenViewSchema>;
 
+/** Сторона окна или области: к её середине крепится линия соединения. */
+export const dmScreenSideSchema = z.enum(['top', 'right', 'bottom', 'left']);
+
+export type DmScreenSide = z.infer<typeof dmScreenSideSchema>;
+
+/** Стиль линии соединения: сплошная, штрихи или точки. */
+export const dmScreenLinkStyleSchema = z.enum(['solid', 'dashed', 'dotted']);
+
+export type DmScreenLinkStyle = z.infer<typeof dmScreenLinkStyleSchema>;
+
+/** Цвет линии соединения: один из цветов темы сайта. */
+export const dmScreenLinkColorSchema = z.enum([
+  'neutral',
+  'primary',
+  'secondary',
+  'success',
+  'info',
+  'warning',
+  'error',
+]);
+
+export type DmScreenLinkColor = z.infer<typeof dmScreenLinkColorSchema>;
+
+/**
+ * Части пути соединения по порядку: откуда (запись и сторона), куда (запись
+ * и сторона), стиль и цвет линии.
+ */
+export const dmScreenLinkPartsSchema = z.tuple([
+  z.string().min(1),
+  dmScreenSideSchema,
+  z.string().min(1),
+  dmScreenSideSchema,
+  dmScreenLinkStyleSchema,
+  dmScreenLinkColorSchema,
+]);
+
 /** Ширма в списке пользователя. */
 export const dmScreenSummarySchema = z.object({
   id: z.coerce.string().min(1),

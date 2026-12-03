@@ -7,7 +7,7 @@
     useSheetEditors,
     useSheetEditRequests,
     useSheetPresence,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetStats,
   } from '../composables';
   import {
@@ -23,6 +23,7 @@
     fetchSavedSheets,
     formatModifier,
     getSharedSheetRoute,
+    ROLL_ACTION_LABELS,
     SHEET_BODY_LABELS,
     SHEET_DEFAULT_TAB,
     SHEET_EDIT_ACCESS_TEXT,
@@ -183,7 +184,7 @@
   );
 
   const { stats } = useSheetStats();
-  const { rollD20 } = useSheetRoll();
+  const { openCheckDialog } = useSheetRollDialogs();
 
   // Механика классов грузится вместе с листом и живёт, пока он открыт
   useSheetClassData();
@@ -300,12 +301,18 @@
   }
 
   /**
-   * Бросок инициативы.
-   * @param event - клик
+   * Окно броска инициативы: по правилам она идёт от Ловкости.
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
    */
   function rollInitiative(event: MouseEvent): void {
-    rollD20(SHEET_LABELS.initiative, stats.value.initiative, event, {
-      kind: 'initiative',
+    void openCheckDialog({
+      title: SHEET_LABELS.initiative,
+      rollLabel: SHEET_LABELS.initiative,
+      modifier: stats.value.initiative,
+      ability: 'DEXTERITY',
+      actionLabel: ROLL_ACTION_LABELS.initiative,
+      context: { kind: 'initiative' },
+      event,
     });
   }
 </script>

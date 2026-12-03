@@ -54,6 +54,10 @@
     })),
   );
 
+  // Палитра по умолчанию режет каждую группу до 12 пунктов, а подклассов
+  // в одной книге бывает больше: показываем все.
+  const fuse = computed(() => ({ resultLimit: links.length }));
+
   /**
    * Закрывает список и отдаёт выбранный вариант.
    * @param url - адрес варианта
@@ -95,6 +99,7 @@
       <UCommandPalette
         v-model:search-term="search"
         :groups="groups"
+        :fuse="fuse"
         :placeholder="placeholder"
         :autofocus="false"
         :ui="{

@@ -8,6 +8,7 @@ import type {
 import type { MechanicsBlock, MechanicsKind } from './constants';
 import type {
   AbilityBonusForm,
+  AbilityBonusVariantForm,
   ChoiceForm,
   ClassSpellListForm,
   CounterForm,
@@ -44,6 +45,7 @@ import {
 } from './constants';
 import {
   abilityBonusLoadSchema,
+  abilityBonusVariantLoadSchema,
   activeEffectsFormSchema,
   choiceLoadSchema,
   classSpellListLoadSchema,
@@ -112,6 +114,11 @@ export function createCounterForm(
 /** Новое повышение характеристик. */
 export function createAbilityBonusForm(): AbilityBonusForm {
   return abilityBonusLoadSchema.parse({});
+}
+
+/** Новый вариант повышения характеристик с одной пустой строкой. */
+export function createAbilityBonusVariantForm(): AbilityBonusVariantForm {
+  return abilityBonusVariantLoadSchema.parse({ abilityBonuses: [{}] });
 }
 
 /** Новая ссылка на запись справочника. */
@@ -235,6 +242,23 @@ function getAbilityBonusPayload(
     count: toOptionalAmount(bonus.count),
     fromChoiceKey: toOptionalText(bonus.fromChoiceKey),
   });
+}
+
+/**
+ * Вариант повышения характеристик: без повышений не отправляется — выбрать
+ * в нём было бы нечего.
+ * @param variant - вариант из формы
+ */
+function getAbilityBonusVariantPayload(
+  variant: AbilityBonusVariantForm,
+): MechanicsPayload | undefined {
+  const abilityBonuses = toOptionalList(
+    variant.abilityBonuses.map(getAbilityBonusPayload),
+  );
+
+  return abilityBonuses
+    ? compact({ name: toOptionalText(variant.name), abilityBonuses })
+    : undefined;
 }
 
 /**
@@ -528,6 +552,10 @@ const BLOCK_PAYLOADS: Readonly<
 > = {
   abilityBonuses: (form) =>
     toOptionalList(form.abilityBonuses.map(getAbilityBonusPayload)),
+  abilityBonusVariants: (form) =>
+    toOptionalList(
+      form.abilityBonusVariants.map(getAbilityBonusVariantPayload),
+    ),
   proficiencies: (form) => getProficienciesPayload(form.proficiencies),
   choices: (form) => toOptionalList(form.choices.map(getChoicePayload)),
   modifiers: (form) => getModifiersPayload(form.modifiers),

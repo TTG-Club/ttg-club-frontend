@@ -18,7 +18,12 @@ import {
   getSourceGrantedProficiencies,
   getSourceLevel,
 } from './choices';
-import { ABILITY_KEYS, ABILITY_SCORE } from './constants';
+import {
+  ABILITY_KEYS,
+  ABILITY_SCORE,
+  RACE_ABILITY_VARIANT_CHOICE_KEY,
+  RACE_ABILITY_VARIANT_ITEM_PREFIX,
+} from './constants';
 import { syncSourceResources } from './counters';
 import { applyProficiencyGrant, removeProficiencyGrant } from './grants';
 import { createSheetElementId, toAbilityKey } from './utils';
@@ -64,6 +69,7 @@ export function createSource(draft: SourceDraft): SheetSource {
     mechanics: draft.mechanics ?? null,
     activeEffects: draft.activeEffects ?? [],
     disabledEffects: [],
+    enabledEffects: [],
     choiceAnswers: draft.choiceAnswers ?? {},
     abilityIncreases: {},
   };
@@ -282,6 +288,37 @@ export function removeSources(
 }
 
 /**
+ * Ответы без выборов прежнего варианта повышения расы, если сменился сам
+ * вариант: иначе взятые там характеристики помечались бы «уже взято» в
+ * новом варианте.
+ * @param answers - ответы источника
+ * @param key - ключ меняемого выбора
+ * @param values - новые значения
+ */
+function withoutStaleVariantAnswers(
+  answers: SheetSource['choiceAnswers'],
+  key: string,
+  values: ReadonlyArray<string>,
+): SheetSource['choiceAnswers'] {
+  const previous = answers[key] ?? [];
+
+  const isVariantChange =
+    key === RACE_ABILITY_VARIANT_CHOICE_KEY
+    && (previous.length !== values.length
+      || previous.some((value, index) => value !== values[index]));
+
+  if (!isVariantChange) {
+    return answers;
+  }
+
+  return Object.fromEntries(
+    Object.entries(answers).filter(
+      ([answerKey]) => !answerKey.startsWith(RACE_ABILITY_VARIANT_ITEM_PREFIX),
+    ),
+  );
+}
+
+/**
  * Меняет ответ на выбор источника и применяет источник заново. Источники,
  * появившиеся из прежнего ответа и не названные в новом, снимаются.
  * @param document - лист персонажа
@@ -309,7 +346,10 @@ export function setSourceAnswers(
     sourceId,
     (source) => ({
       ...source,
-      choiceAnswers: { ...source.choiceAnswers, [key]: [...values] },
+      choiceAnswers: {
+        ...withoutStaleVariantAnswers(source.choiceAnswers, key, values),
+        [key]: [...values],
+      },
     }),
   );
 
@@ -347,25 +387,6 @@ export function replaceSourceSpells(
     ...document,
     spells: [...kept, ...fresh.map((spell) => ({ ...spell, sourceId }))],
   };
-}
-
-/**
- * Включает или выключает эффект источника.
- * @param document - лист персонажа
- * @param sourceId - идентификатор источника
- * @param effectId - идентификатор эффекта
- */
-export function toggleSourceEffect(
-  document: SheetDocument,
-  sourceId: string,
-  effectId: string,
-): SheetDocument {
-  return patchSource(document, sourceId, (source) => ({
-    ...source,
-    disabledEffects: source.disabledEffects.includes(effectId)
-      ? source.disabledEffects.filter((id) => id !== effectId)
-      : [...source.disabledEffects, effectId],
-  }));
 }
 
 /**

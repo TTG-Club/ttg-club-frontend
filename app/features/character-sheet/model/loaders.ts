@@ -24,7 +24,11 @@ import {
 
 import { fetchCatalogRaw } from './api';
 import { createSheetSpell, loadCatalogItem } from './catalog';
-import { RECHARGE_EVENTS } from './constants';
+import {
+  applyMagicItemBase,
+  getMagicItemBase,
+  getMagicItemCharges,
+} from './magicItems';
 import {
   catalogMechanicsSchema,
   classMechanicsDetailSchema,
@@ -140,12 +144,15 @@ export async function loadRaceSources(
 
   const mechanics = catalogMechanicsSchema.parse({
     ...own,
-    abilityBonuses: own?.abilityBonuses?.length
-      ? own.abilityBonuses
-      : Object.entries(fixed).map(([ability, bonus]) => ({
-          abilities: [ability],
-          bonus,
-        })),
+    // С вариантами повышения прежние фиксированные прибавки карточки не
+    // подставляются: правило расы целиком описано механикой
+    abilityBonuses:
+      own?.abilityBonuses?.length || own?.abilityBonusVariants?.length
+        ? own?.abilityBonuses
+        : Object.entries(fixed).map(([ability, bonus]) => ({
+            abilities: [ability],
+            bonus,
+          })),
     modifiers: own?.modifiers ?? {
       senses: detail.darkvision
         ? [{ type: 'DARKVISION', range: detail.darkvision }]
@@ -304,7 +311,8 @@ export async function loadSpellByUrl(
 }
 
 /**
- * Магический предмет с механикой: настройка, заряды и эффекты.
+ * Магический предмет с механикой: настройка, заряды, эффекты и магический
+ * бонус +N вместе с оружием или доспехом основы.
  * @param option - выбранная запись
  */
 export async function loadMagicItem(option: CatalogOption): Promise<SheetItem> {
@@ -319,24 +327,25 @@ export async function loadMagicItem(option: CatalogOption): Promise<SheetItem> {
     return item;
   }
 
-  const { customization, charge, mechanics } = parsed.data;
-  const maxCharges = mechanics?.resource?.maxCharges ?? charge ?? 0;
+  const detail = parsed.data;
+  const baseRef = getMagicItemBase(detail);
 
-  return {
-    ...item,
-    requiresAttunement: Boolean(customization),
-    activeEffects: mechanics?.activeEffects ?? [],
-    passive: mechanics?.passive ?? '',
-    charges: maxCharges
-      ? {
-          max: maxCharges,
-          used: 0,
-          recharge: mechanics?.resource?.recharge ?? '',
-          rechargeEvent:
-            mechanics?.resource?.rechargeEvent ?? RECHARGE_EVENTS.dawn,
-        }
-      : null,
-  };
+  // Основа не загрузилась — предмет всё равно добавляется, без её характеристик.
+  const base = baseRef
+    ? await loadCatalogItem(baseRef.kind, baseRef.option).catch(() => null)
+    : null;
+
+  return applyMagicItemBase(
+    {
+      ...item,
+      requiresAttunement: Boolean(detail.customization),
+      activeEffects: detail.mechanics?.activeEffects ?? [],
+      passive: detail.mechanics?.passive ?? '',
+      charges: getMagicItemCharges(detail),
+    },
+    detail,
+    base,
+  );
 }
 
 /**

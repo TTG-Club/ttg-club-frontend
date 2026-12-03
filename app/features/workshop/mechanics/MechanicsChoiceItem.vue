@@ -1,9 +1,11 @@
 <script setup lang="ts">
-  import type { ChoiceForm } from '../model';
+  import type { ChoiceForm, EntityRefForm, SelectOption } from '../model';
 
   import {
     hasSpellFilter,
     MECHANICS_CASTING_UNIT_OPTIONS,
+    MECHANICS_CATALOG,
+    MECHANICS_CHOICE_CATALOG,
     MECHANICS_CHOICE_GRANT_OPTIONS,
     MECHANICS_CHOICE_PRESETS,
     MECHANICS_CHOICE_TYPE_OPTIONS,
@@ -30,32 +32,78 @@
 
   const isSpellChoice = computed(() => hasSpellFilter(choice.value));
 
-  /**
-   * Готовые варианты по основному виду выбора, кроме уже добавленных: из них
-   * вариант добавляется одним выбором вместо ручного ввода кода.
-   */
-  const presetItems = computed(() => {
-    const [type] = choice.value.types;
-    const presets = type ? (MECHANICS_CHOICE_PRESETS[type] ?? []) : [];
-    const used = new Set(choice.value.options.map((option) => option.value));
+  /** Основной вид выбора: по нему подбирается способ задать варианты. */
+  const mainType = computed(() => choice.value.types[0]);
 
-    return presets.filter((preset) => !used.has(preset.value));
+  /**
+   * Раздел справочника, если варианты — его записи (заклинания, черты,
+   * особенности, инструменты): тогда они выбираются поиском.
+   */
+  const catalogSource = computed(() =>
+    mainType.value ? MECHANICS_CHOICE_CATALOG[mainType.value] : undefined,
+  );
+
+  /** Готовые варианты основного вида: навыки, характеристики, языки. */
+  const presets = computed<ReadonlyArray<SelectOption>>(() =>
+    mainType.value && !catalogSource.value
+      ? (MECHANICS_CHOICE_PRESETS[mainType.value] ?? [])
+      : [],
+  );
+
+  const presetValues = computed(
+    () => new Set(presets.value.map((preset) => preset.value)),
+  );
+
+  /** Пункты списка готовых вариантов. */
+  const presetItems = computed(() => [...presets.value]);
+
+  /** Отмеченные готовые варианты; подпись берётся из списка. */
+  const selectedPresets = computed<Array<string>>({
+    get: () =>
+      choice.value.options
+        .map((option) => option.value)
+        .filter((value) => presetValues.value.has(value)),
+    set: (values) => {
+      const own = choice.value.options.filter(
+        (option) => !presetValues.value.has(option.value),
+      );
+
+      choice.value.options = [
+        ...values.map(
+          (value) =>
+            choice.value.options.find((option) => option.value === value) ?? {
+              value,
+              name:
+                presets.value.find((preset) => preset.value === value)?.label
+                ?? value,
+            },
+        ),
+        ...own,
+      ];
+    },
   });
 
-  /**
-   * Добавляет готовый вариант: код и подпись из списка.
-   * @param value - код варианта
-   */
-  function addPreset(value: string | undefined): void {
-    const preset = presetItems.value.find((item) => item.value === value);
+  /** Номера вариантов, которые набирают вручную: всё, чего нет в готовых. */
+  const ownIndexes = computed(() =>
+    choice.value.options.flatMap((option, index) =>
+      presetValues.value.has(option.value) ? [] : [index],
+    ),
+  );
 
-    if (preset) {
-      choice.value.options = [
-        ...choice.value.options,
-        { value: preset.value, name: preset.label },
-      ];
-    }
-  }
+  /** Варианты-записи справочника: значение — url записи. */
+  const catalogOptions = computed<Array<EntityRefForm>>({
+    get: () =>
+      choice.value.options.map((option) => ({
+        url: option.value,
+        name: option.name,
+      })),
+    set: (references) => {
+      choice.value.options = references.map((reference) => ({
+        value: reference.url,
+        name: reference.name,
+      }));
+    },
+  });
 
   function addOption(): void {
     choice.value.options = [...choice.value.options, { value: '', name: '' }];
@@ -217,54 +265,65 @@
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <USelectMenu
-            v-if="presetItems.length"
-            :model-value="undefined"
-            :items="presetItems"
-            :placeholder="MECHANICS_TEXT.addPreset"
-            value-key="value"
-            size="xs"
-            class="w-48"
-            @update:model-value="addPreset"
-          />
-
-          <UButton
-            :icon="MECHANICS_ICON.add"
-            :label="MECHANICS_TEXT.add"
-            color="neutral"
-            variant="soft"
-            size="xs"
-            @click.left.exact.prevent="addOption"
-          />
-        </div>
+        <UButton
+          v-if="!catalogSource"
+          :icon="MECHANICS_ICON.add"
+          :label="MECHANICS_TEXT.addOption"
+          color="neutral"
+          variant="soft"
+          size="xs"
+          @click.left.exact.prevent="addOption"
+        />
       </div>
 
-      <MechanicsRow
-        v-for="(option, index) in choice.options"
-        :key="index"
-        @remove="removeOption(index)"
-      >
-        <UFormField
-          :label="MECHANICS_TEXT.optionValue"
-          class="lg:col-span-2"
-        >
-          <UInput
-            v-model="option.value"
-            class="w-full"
-          />
-        </UFormField>
+      <MechanicsEntityRefs
+        v-if="catalogSource"
+        v-model="catalogOptions"
+        :source="catalogSource"
+        :add-label="MECHANICS_TEXT.addCatalogOption"
+      />
 
-        <UFormField
-          :label="MECHANICS_TEXT.name"
-          class="lg:col-span-2"
+      <template v-else>
+        <USelectMenu
+          v-if="presetItems.length"
+          v-model="selectedPresets"
+          :items="presetItems"
+          :placeholder="MECHANICS_TEXT.addPreset"
+          value-key="value"
+          class="w-full"
+          multiple
+        />
+
+        <template
+          v-for="index in ownIndexes"
+          :key="index"
         >
-          <UInput
-            v-model="option.name"
-            class="w-full"
-          />
-        </UFormField>
-      </MechanicsRow>
+          <MechanicsRow
+            v-if="choice.options[index]"
+            @remove="removeOption(index)"
+          >
+            <UFormField
+              :label="MECHANICS_TEXT.optionValue"
+              class="lg:col-span-2"
+            >
+              <UInput
+                v-model="choice.options[index].value"
+                class="w-full"
+              />
+            </UFormField>
+
+            <UFormField
+              :label="MECHANICS_TEXT.name"
+              class="lg:col-span-2"
+            >
+              <UInput
+                v-model="choice.options[index].name"
+                class="w-full"
+              />
+            </UFormField>
+          </MechanicsRow>
+        </template>
+      </template>
     </div>
 
     <!-- Ступени количества -->
@@ -274,7 +333,7 @@
 
         <UButton
           :icon="MECHANICS_ICON.add"
-          :label="MECHANICS_TEXT.add"
+          :label="MECHANICS_TEXT.addScalingStep"
           color="neutral"
           variant="soft"
           size="xs"
@@ -370,6 +429,8 @@
       <MechanicsEntityRefs
         v-model="choice.spellFilter.classes"
         :label="MECHANICS_TEXT.classes"
+        :source="MECHANICS_CATALOG.classes"
+        :add-label="MECHANICS_TEXT.addClass"
       />
     </div>
   </div>

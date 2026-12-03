@@ -25,7 +25,7 @@
 
   const toast = useToast();
 
-  const { attach, detach, saveOnLeave, screenId, windows, cachedScreen } =
+  const { attach, detach, saveOnLeave, screenId, storedWindows, cachedScreen } =
     useDmScreen();
 
   // Копия этой ширмы из браузера: с ней ширма видна сразу после обновления
@@ -43,12 +43,12 @@
 
   // Копия в браузере повторяет открытую ширму; пока ширма не подключена,
   // окна на странице гостевые, и в копию они не попадают
-  watch([name, windows], () => {
+  watch([name, storedWindows], () => {
     if (screenId.value === id) {
       cachedScreen.value = {
         id,
         name: name.value,
-        windows: [...windows.value],
+        windows: [...storedWindows.value],
       };
     }
   });

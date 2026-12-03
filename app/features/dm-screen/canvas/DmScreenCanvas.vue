@@ -3,12 +3,21 @@
 
   import type { DmScreenPoint, DmScreenView } from '../model';
 
+  import { DmScreenArea, DmScreenAreaDraft } from '../area';
   import {
     useDmScreen,
+    useDmScreenAreas,
+    useDmScreenLinks,
     useDmScreenSnap,
     useDmScreenView,
   } from '../composables';
   import { DmScreenClearModal } from '../dialogs';
+  import {
+    DmScreenLinkAnchors,
+    DmScreenLinkEditor,
+    DmScreenLinkHandles,
+    DmScreenLinks,
+  } from '../link';
   import {
     DM_SCREEN_BACKDROP,
     DM_SCREEN_CANVAS_CLASS,
@@ -18,6 +27,7 @@
     DM_SCREEN_SNAP_PICKER_POSITIONS,
     DM_SCREEN_TEXT,
     DM_SCREEN_TITLE,
+    DM_SCREEN_TOOL_TOGGLE,
     DM_SCREEN_ZOOM,
     getDmScreenBackdropStep,
     getDmScreenFieldOffset,
@@ -49,6 +59,10 @@
    * Поле двигают, потянув за пустое место или средней кнопкой мыши где
    * угодно, и отдаляют колёсиком: над пустым местом — сразу, над окном — с
    * зажатым Ctrl (без него колёсико листает запись в окне).
+   *
+   * Кнопка «Нарисовать область» даёт нарисовать на поле рамку с подписью:
+   * окна в ней двигаются вместе с ней. Кнопка «Соединить линией» показывает
+   * точки на сторонах окон и областей: от точки к точке тянут линию.
    */
   defineSlots<{
     /** Заголовок ширмы; без него — «Ширма Мастера». */
@@ -64,6 +78,7 @@
 
   const {
     windows,
+    areas,
     visibleWindows,
     isWindowed,
     toBoardPoint,
@@ -74,6 +89,40 @@
   } = useDmScreen();
 
   const { pickerPosition, setPickerPosition } = useDmScreenSnap();
+
+  const { orderedAreas, isDrawing, toggleDrawing, stopDrawing } =
+    useDmScreenAreas();
+
+  const { isLinking, toggleLinking, stopLinking } = useDmScreenLinks();
+
+  /** Выключает рисование области и режим соединения. */
+  function stopFieldTools(): void {
+    stopDrawing();
+    stopLinking();
+  }
+
+  // На телефоне поля нет: рисовать области и тянуть линии негде
+  whenever(() => !isWindowed.value, stopFieldTools);
+
+  /** Начинает рисовать область; линии в это время не тянут. */
+  function toggleAreaDrawing(): void {
+    stopLinking();
+    toggleDrawing();
+  }
+
+  /** Включает режим соединения; область в это время не рисуют. */
+  function toggleLinkMode(): void {
+    stopDrawing();
+    toggleLinking();
+  }
+
+  const areaToggle = computed(() =>
+    isDrawing.value ? DM_SCREEN_TOOL_TOGGLE.active : DM_SCREEN_TOOL_TOGGLE.idle,
+  );
+
+  const linkToggle = computed(() =>
+    isLinking.value ? DM_SCREEN_TOOL_TOGGLE.active : DM_SCREEN_TOOL_TOGGLE.idle,
+  );
 
   const { view, board, setCanvas, toCanvasPoint, pan, zoomTo, fit } =
     useDmScreenView();
@@ -256,6 +305,9 @@
 
   const isEmpty = computed(() => !windows.value.length);
 
+  // На поле, кроме окон, стоят области: с ними оно уже не пустое
+  const isFieldEmpty = computed(() => isEmpty.value && !areas.value.length);
+
   // Кнопки раскладки видны, пока на ширме есть записи, в том числе когда
   // все окна свёрнуты: «Выровнять» их и развернёт
   const isLayoutControlsVisible = computed(
@@ -321,6 +373,34 @@
           @click.left.exact.prevent="createNote"
         />
 
+        <UTooltip
+          v-if="isWindowed"
+          :text="DM_SCREEN_TEXT.addArea"
+        >
+          <UButton
+            :icon="DM_SCREEN_ICON.area"
+            :aria-label="DM_SCREEN_TEXT.addArea"
+            :aria-pressed="isDrawing"
+            :color="areaToggle.color"
+            :variant="areaToggle.variant"
+            @click.left.exact.prevent="toggleAreaDrawing"
+          />
+        </UTooltip>
+
+        <UTooltip
+          v-if="isWindowed"
+          :text="DM_SCREEN_TEXT.addLink"
+        >
+          <UButton
+            :icon="DM_SCREEN_ICON.link"
+            :aria-label="DM_SCREEN_TEXT.addLink"
+            :aria-pressed="isLinking"
+            :color="linkToggle.color"
+            :variant="linkToggle.variant"
+            @click.left.exact.prevent="toggleLinkMode"
+          />
+        </UTooltip>
+
         <DmScreenArrangePicker v-if="isLayoutControlsVisible" />
 
         <UTooltip
@@ -349,7 +429,7 @@
         </UDropdownMenu>
 
         <UButton
-          v-if="!isEmpty"
+          v-if="!isFieldEmpty"
           :icon="DM_SCREEN_ICON.delete"
           :label="DM_SCREEN_TEXT.clear"
           color="error"
@@ -380,7 +460,7 @@
       />
 
       <div
-        v-if="isEmpty"
+        v-if="isFieldEmpty"
         class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4"
       >
         <div
@@ -394,6 +474,29 @@
 
           <slot name="emptyNote" />
         </div>
+      </div>
+
+      <!--
+        Области лежат под окнами. Середина области указатель не ловит,
+        поэтому за пустое место в ней поле по-прежнему тянут
+      -->
+      <div
+        :style="fieldStyle"
+        class="pointer-events-none absolute top-0 left-0 origin-top-left"
+      >
+        <DmScreenArea
+          v-for="area in orderedAreas"
+          :key="area.id"
+          :area
+        />
+      </div>
+
+      <!-- Линии соединений: над областями, но под окнами -->
+      <div
+        :style="fieldStyle"
+        class="pointer-events-none absolute top-0 left-0 origin-top-left"
+      >
+        <DmScreenLinks />
       </div>
 
       <!--
@@ -425,6 +528,17 @@
       <DmScreenDock />
 
       <DmScreenNavigator />
+
+      <!-- Поверх всего холста: пока область рисуют, окна под ним не тянутся -->
+      <DmScreenAreaDraft />
+
+      <!-- Точки на сторонах окон и областей, пока тянут линии -->
+      <DmScreenLinkAnchors />
+
+      <!-- Ручки на концах выделенной линии: за них конец переставляют -->
+      <DmScreenLinkHandles />
+
+      <DmScreenLinkEditor />
     </div>
 
     <div

@@ -96,10 +96,14 @@ export interface WeaponAttack {
   attackBonus: number;
   /** Урон с модификатором: «1к8 + 3»; у двуручного хвата — по второй кости. */
   damage: string;
+  /** Кость урона без модификатора: «1к8»; у двуручного хвата — вторая. */
+  damageDice: string;
   damageType: string;
   /** Дополнительный урон магического оружия: «1к6». */
   extraDamage: string;
   extraDamageType: string;
+  /** Характеристика, чей модификатор входит в атаку и урон. */
+  ability: AbilityKey;
   /** Части бонуса атаки для разбора. */
   abilityModifier: number;
   proficiency: number;
@@ -454,6 +458,26 @@ export interface SheetRollContext {
 
 /** Режим броска по флагам: обычный, с преимуществом или помехой. */
 export type SheetRollMode = 'normal' | 'advantage' | 'disadvantage';
+
+/** Группа костей урона в окне броска: «2к6». */
+export interface DamageDiceGroup {
+  count: number;
+  faces: number;
+}
+
+/** Разбор броска урона для окна: кости, бонусы и характеристика отдельно. */
+export interface DamageRollSource {
+  /** Урон без модификатора характеристики и бонуса оружия: «1к8», «3к6+2». */
+  notation: string;
+  /** Магический бонус оружия; 0 — бонуса нет. */
+  weaponBonus: number;
+  /** Характеристика, чей модификатор входит в урон; null — не входит. */
+  ability: AbilityKey | null;
+  /** Модификатор этой характеристики по правилам; 0 — не входит. */
+  abilityModifier: number;
+  /** Тип урона для подписи под формулой; '' — тип не указан. */
+  typeLabel: string;
+}
 
 /** Класс листа для предела подготовленных заклинаний. */
 export interface PreparedLimitClass {

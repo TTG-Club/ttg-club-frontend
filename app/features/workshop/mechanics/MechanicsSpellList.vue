@@ -3,6 +3,7 @@
 
   import {
     createSpellListGroupForm,
+    MECHANICS_CATALOG,
     MECHANICS_LIMIT,
     MECHANICS_TEXT,
   } from '../model';
@@ -39,7 +40,7 @@
     :title="MECHANICS_TEXT.spellList"
     :hint="MECHANICS_TEXT.spellListHint"
     :count="spellList.groups.length"
-    :add-label="MECHANICS_TEXT.add"
+    :add-label="MECHANICS_TEXT.addSpellGroup"
     @add="addGroup"
   >
     <UCheckbox
@@ -74,6 +75,8 @@
       <MechanicsEntityRefs
         v-model="group.spells"
         :label="MECHANICS_TEXT.spells"
+        :source="MECHANICS_CATALOG.spells"
+        :add-label="MECHANICS_TEXT.addSpell"
       />
     </MechanicsRow>
   </MechanicsSection>

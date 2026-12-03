@@ -8,7 +8,7 @@
 
   import {
     useCharacterSheet,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetStats,
   } from '../composables';
   import { SheetSkillsSettingsModal } from '../dialogs';
@@ -23,6 +23,7 @@
     getSkillProficiencyBonus,
     getSkillRowGroups,
     PROFICIENCY_DOT_ICONS,
+    ROLL_MODAL_TITLES,
     SHEET_BODY_LABELS,
     SHEET_GROUP_LABEL_CLASS,
     SHEET_SKILL_SETTINGS_LABELS,
@@ -74,7 +75,7 @@
     'bg-primary/10 ring-1 ring-primary/50 ring-inset';
 
   const { stats } = useSheetStats();
-  const { rollD20 } = useSheetRoll();
+  const { openCheckDialog } = useSheetRollDialogs();
 
   const isSettingsOpen = ref(false);
 
@@ -231,15 +232,22 @@
   }
 
   /**
-   * Проверка навыка.
+   * Окно проверки навыка.
    * @param row - строка навыка
-   * @param event - клик
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
    */
   function roll(row: SkillPanelRow, event: MouseEvent): void {
-    rollD20(row.name, row.bonus, event, {
-      kind: 'skill',
-      skill: row.skillKey ? SKILL_EFFECT_KEYS[row.skillKey] : undefined,
-      ability: row.ability.toLowerCase(),
+    void openCheckDialog({
+      title: `${ROLL_MODAL_TITLES.check}: ${row.name}`,
+      rollLabel: row.name,
+      modifier: row.bonus,
+      ability: row.ability,
+      context: {
+        kind: 'skill',
+        skill: row.skillKey ? SKILL_EFFECT_KEYS[row.skillKey] : undefined,
+        ability: row.ability.toLowerCase(),
+      },
+      event,
     });
   }
 </script>

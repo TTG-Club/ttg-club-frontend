@@ -1,6 +1,7 @@
 import type {
   DmScreenCache,
   DmScreenGrid,
+  DmScreenLinkEnd,
   DmScreenPoint,
   DmScreenRect,
   DmScreenRequest,
@@ -16,16 +17,25 @@ import { getApiErrorMessage } from '~user/model';
 import {
   appendDmScreenWindow,
   arrangeDmScreenWindows,
+  createDmScreenAreaPath,
+  createDmScreenLinkRecord,
   createDmScreenNotePath,
+  DM_SCREEN_AREA_LAYER,
   DM_SCREEN_CACHE_STORAGE_KEY,
   DM_SCREEN_HIGHLIGHT_DURATION,
+  DM_SCREEN_ICON,
   DM_SCREEN_SAVE_DELAY,
   DM_SCREEN_STORAGE_KEY,
   DM_SCREEN_TEXT,
+  DM_SCREEN_WINDOW_LIMIT,
   dmScreenCacheSchema,
   dmScreenWindowListSchema,
   getDmScreenTopLayer,
+  isDmScreenArea,
+  isDmScreenCard,
+  isDmScreenLink,
   isDmScreenNotePath,
+  removeDmScreenRecord,
   saveDmScreenWindows,
   saveDmScreenWindowsOnLeave,
 } from '../model';
@@ -71,6 +81,11 @@ function readCache(raw: string): DmScreenCache | null {
  * контентом; на телефоне ширма — список записей. Окна стоят на большом
  * поле, а холст показывает его часть (`useDmScreenView`): новые окна и
  * раскладки встают в видимой части поля.
+ *
+ * Кроме окон, на ширме лежат области — рамки с подписью, которые собирают
+ * окна в группы, — и соединения, линии между окнами и областями. Они
+ * хранятся там же, где окна, особыми видами записи (сервер о них не знает),
+ * но наружу отдаются отдельно: окнам они не соседи и в раскладки не встают.
  */
 export const useDmScreen = createSharedComposable(() => {
   const toast = useToast();
@@ -140,7 +155,8 @@ export const useDmScreen = createSharedComposable(() => {
 
   const saveLater = useDebounceFn(() => save(), DM_SCREEN_SAVE_DELAY);
 
-  const windows = computed<Array<DmScreenWindow>>({
+  /** Всё, что лежит на ширме: окна, области и соединения. */
+  const stored = computed<Array<DmScreenWindow>>({
     get: () => (screenId.value ? remoteWindows.value : localWindows.value),
     set: (value) => {
       if (!screenId.value) {
@@ -155,6 +171,15 @@ export const useDmScreen = createSharedComposable(() => {
       void saveLater();
     },
   });
+
+  /** Окна ширмы: записи сайта и заметки. */
+  const windows = computed(() => stored.value.filter(isDmScreenCard));
+
+  /** Области ширмы. */
+  const areas = computed(() => stored.value.filter(isDmScreenArea));
+
+  /** Соединения ширмы: записи, в чьём пути лежат концы и вид линии. */
+  const links = computed(() => stored.value.filter(isDmScreenLink));
 
   /**
    * Подключает ширму с сервера: дальше окна читаются и пишутся в неё.
@@ -232,7 +257,7 @@ export const useDmScreen = createSharedComposable(() => {
    * @param patch - новые значения полей
    */
   function update(id: string, patch: DmScreenWindowPatch): void {
-    windows.value = windows.value.map((screenWindow) =>
+    stored.value = stored.value.map((screenWindow) =>
       screenWindow.id === id ? { ...screenWindow, ...patch } : screenWindow,
     );
   }
@@ -263,7 +288,7 @@ export const useDmScreen = createSharedComposable(() => {
   ): void {
     const rects = new Map(tiles.map((tile) => [tile.id, tile]));
 
-    windows.value = windows.value.map((screenWindow) => {
+    stored.value = stored.value.map((screenWindow) => {
       const rect = rects.get(screenWindow.id);
 
       return rect
@@ -299,7 +324,7 @@ export const useDmScreen = createSharedComposable(() => {
    * @param id - окно
    */
   function reveal(id: string): void {
-    const target = windows.value.find((screenWindow) => screenWindow.id === id);
+    const target = stored.value.find((screenWindow) => screenWindow.id === id);
 
     if (target) {
       revealRect(target);
@@ -321,7 +346,7 @@ export const useDmScreen = createSharedComposable(() => {
       crypto.randomUUID(),
     );
 
-    windows.value = result.windows;
+    stored.value = [...areas.value, ...result.windows, ...links.value];
 
     if (!result.isAdded) {
       highlightedId.value = result.windowId;
@@ -360,6 +385,67 @@ export const useDmScreen = createSharedComposable(() => {
     });
   }
 
+  /** Сообщает, что на ширме больше нет места. */
+  function notifyLimit(): void {
+    toast.add({
+      title: DM_SCREEN_TEXT.limitReached,
+      color: 'warning',
+      icon: DM_SCREEN_ICON.screen,
+    });
+  }
+
+  /**
+   * Ставит на поле новую область с обычным названием.
+   * @param rect - место и размер области на поле
+   * @returns идентификатор области; если на ширме нет места — ничего
+   */
+  function addArea(rect: DmScreenRect): string | undefined {
+    if (stored.value.length >= DM_SCREEN_WINDOW_LIMIT) {
+      notifyLimit();
+
+      return undefined;
+    }
+
+    const id = crypto.randomUUID();
+
+    stored.value = [
+      ...stored.value,
+      {
+        id,
+        path: createDmScreenAreaPath(id),
+        title: DM_SCREEN_TEXT.areaTitle,
+        ...rect,
+        layer: DM_SCREEN_AREA_LAYER,
+        isMinimized: false,
+      },
+    ];
+
+    return id;
+  }
+
+  /**
+   * Проводит линию между сторонами двух окон или областей.
+   * @param from - откуда идёт линия
+   * @param to - куда она приходит
+   * @returns идентификатор соединения; если на ширме нет места — ничего
+   */
+  function addLink(
+    from: DmScreenLinkEnd,
+    to: DmScreenLinkEnd,
+  ): string | undefined {
+    if (stored.value.length >= DM_SCREEN_WINDOW_LIMIT) {
+      notifyLimit();
+
+      return undefined;
+    }
+
+    const id = crypto.randomUUID();
+
+    stored.value = [...stored.value, createDmScreenLinkRecord(id, from, to)];
+
+    return id;
+  }
+
   /**
    * Открывает в окне другую запись: вкладку класса, подрасу и т. п.
    * @param id - окно
@@ -370,18 +456,17 @@ export const useDmScreen = createSharedComposable(() => {
   }
 
   /**
-   * Убирает запись из ширмы.
-   * @param id - окно
+   * Убирает с ширмы окно, область или соединение. Окна убранной области
+   * остаются, а линии, которые шли к убранному, пропадают вместе с ним.
+   * @param id - окно, область или соединение
    */
   function close(id: string): void {
-    windows.value = windows.value.filter(
-      (screenWindow) => screenWindow.id !== id,
-    );
+    stored.value = removeDmScreenRecord(stored.value, id);
   }
 
-  /** Убирает с ширмы все окна и заметки. */
+  /** Убирает с ширмы все окна, заметки, области и соединения. */
   function clear(): void {
-    windows.value = [];
+    stored.value = [];
   }
 
   /**
@@ -392,20 +477,27 @@ export const useDmScreen = createSharedComposable(() => {
     update(id, { isMinimized: true });
   }
 
+  /**
+   * Сворачивает или разворачивает все окна разом; области и соединения не
+   * сворачиваются.
+   * @param isMinimized - свернуть окна или развернуть
+   */
+  function setAllMinimized(isMinimized: boolean): void {
+    stored.value = stored.value.map((screenWindow) =>
+      isDmScreenCard(screenWindow)
+        ? { ...screenWindow, isMinimized }
+        : screenWindow,
+    );
+  }
+
   /** Сворачивает все окна в плашки: холст освобождается целиком. */
   function minimizeAll(): void {
-    windows.value = windows.value.map((screenWindow) => ({
-      ...screenWindow,
-      isMinimized: true,
-    }));
+    setAllMinimized(true);
   }
 
   /** Разворачивает все свёрнутые окна на их прежних местах. */
   function restoreAll(): void {
-    windows.value = windows.value.map((screenWindow) => ({
-      ...screenWindow,
-      isMinimized: false,
-    }));
+    setAllMinimized(false);
   }
 
   /**
@@ -453,7 +545,12 @@ export const useDmScreen = createSharedComposable(() => {
     localWindows: computed<ReadonlyArray<DmScreenWindow>>(
       () => localWindows.value,
     ),
-    windows,
+    // Наружу только чтение: записи меняют действия ширмы
+    windows: computed<ReadonlyArray<DmScreenWindow>>(() => windows.value),
+    areas: computed<ReadonlyArray<DmScreenWindow>>(() => areas.value),
+    links: computed<ReadonlyArray<DmScreenWindow>>(() => links.value),
+    /** Всё содержимое ширмы, как оно хранится: окна, области, соединения. */
+    storedWindows: computed<ReadonlyArray<DmScreenWindow>>(() => stored.value),
     cachedScreen,
     attach,
     detach,
@@ -466,6 +563,8 @@ export const useDmScreen = createSharedComposable(() => {
     minimizedWindows,
     add,
     addNote,
+    addArea,
+    addLink,
     arrange,
     navigate,
     close,

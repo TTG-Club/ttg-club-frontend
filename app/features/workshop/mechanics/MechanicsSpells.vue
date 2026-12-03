@@ -1,15 +1,19 @@
 <script setup lang="ts">
+  import type { CatalogOption } from '~character-sheet/model';
+
   import type { SpellGrantForm } from '../model';
 
   import {
     createClassSpellListForm,
     createGrantedSpellForm,
+    MECHANICS_CATALOG,
     MECHANICS_ICON,
     MECHANICS_LIMIT,
     MECHANICS_TEXT,
     WORKSHOP_ABILITY_OPTIONS,
     WORKSHOP_FIELD_TEXT,
   } from '../model';
+  import MechanicsCatalogPicker from './MechanicsCatalogPicker.vue';
   import MechanicsEntityRefs from './MechanicsEntityRefs.vue';
   import MechanicsRow from './MechanicsRow.vue';
   import MechanicsSection from './MechanicsSection.vue';
@@ -25,6 +29,20 @@
   const filledCount = computed(
     () => spells.value.spells.length + spells.value.classLists.length,
   );
+
+  /**
+   * Ставит в строку выбранное заклинание справочника.
+   * @param index - номер строки
+   * @param option - запись справочника
+   */
+  function pickSpell(index: number, option: CatalogOption): void {
+    const spell = spells.value.spells[index];
+
+    if (spell) {
+      spell.url = option.url;
+      spell.name = option.name;
+    }
+  }
 
   function addSpell(): void {
     spells.value.spells = [...spells.value.spells, createGrantedSpellForm()];
@@ -90,7 +108,7 @@
 
         <UButton
           :icon="MECHANICS_ICON.add"
-          :label="MECHANICS_TEXT.add"
+          :label="MECHANICS_TEXT.addSpell"
           color="neutral"
           variant="soft"
           size="xs"
@@ -103,18 +121,16 @@
         :key="index"
         @remove="removeSpell(index)"
       >
-        <UFormField :label="MECHANICS_TEXT.url">
-          <UInput
-            v-model="spell.url"
-            :placeholder="MECHANICS_TEXT.urlPlaceholder"
-            class="w-full"
-          />
-        </UFormField>
-
-        <UFormField :label="MECHANICS_TEXT.name">
-          <UInput
-            v-model="spell.name"
-            class="w-full"
+        <UFormField
+          :label="MECHANICS_TEXT.spell"
+          class="sm:col-span-2"
+        >
+          <MechanicsCatalogPicker
+            :source="MECHANICS_CATALOG.spells"
+            :url="spell.url || null"
+            :name="spell.name"
+            :placeholder="MECHANICS_TEXT.pickSpell"
+            @pick="pickSpell(index, $event)"
           />
         </UFormField>
 
@@ -161,7 +177,7 @@
 
         <UButton
           :icon="MECHANICS_ICON.add"
-          :label="MECHANICS_TEXT.add"
+          :label="MECHANICS_TEXT.addClassList"
           color="neutral"
           variant="soft"
           size="xs"
@@ -228,6 +244,8 @@
         <MechanicsEntityRefs
           v-model="classList.classes"
           :label="MECHANICS_TEXT.classes"
+          :source="MECHANICS_CATALOG.classes"
+          :add-label="MECHANICS_TEXT.addClass"
         />
       </MechanicsRow>
     </div>

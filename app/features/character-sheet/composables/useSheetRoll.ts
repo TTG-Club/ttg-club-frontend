@@ -3,6 +3,7 @@ import type { RollMode } from '~dice-roller/model';
 import type { SheetRollContext, SheetRollMode } from '../model';
 
 import { useDiceRoll } from '~dice-roller/composables';
+import { D20_MODE_SUFFIX } from '~dice-roller/model';
 
 import {
   combineRollModes,
@@ -70,6 +71,39 @@ export function useSheetRoll() {
   }
 
   /**
+   * Режим броска к20 по флагам эффектов и модификаторам клика.
+   * @param context - вид броска для флагов эффектов
+   * @param event - клик: Shift — преимущество, Ctrl/Cmd — помеха
+   * @returns режим, которым открывается окно броска
+   */
+  function getRollMode(
+    context: SheetRollContext,
+    event?: MouseEvent,
+  ): SheetRollMode {
+    return combineRollModes(
+      getSheetRollMode(stats.value.flags, context),
+      getClickMode(event),
+    );
+  }
+
+  /**
+   * Бросок проверки из окна: режим уже вписан в формулу («2к20вл1+4»), в
+   * историю уходит только пометка преимущества или помехи.
+   * @param label - что бросаем: «Атлетика», «Спасбросок: Сила»
+   * @param formula - формула проверки
+   * @param mode - режим броска для пометки в истории
+   */
+  function rollCheck(
+    label: string,
+    formula: string,
+    mode: SheetRollMode,
+  ): void {
+    const suffix = mode === 'normal' ? '' : D20_MODE_SUFFIX[mode];
+
+    roll({ formula, label: `${label}${suffix}`, source: name.value });
+  }
+
+  /**
    * Бросок урона.
    * @param label - что бросаем
    * @param damage - урон с модификатором из листа
@@ -93,5 +127,5 @@ export function useSheetRoll() {
     return roll({ formula, label, source: name.value, isQuiet })?.value ?? 0;
   }
 
-  return { rollD20, rollDamage, rollFormula };
+  return { getRollMode, rollD20, rollCheck, rollDamage, rollFormula };
 }

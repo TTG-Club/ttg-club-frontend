@@ -1,5 +1,7 @@
 import type { StartingEquipmentCategory } from '~character/model';
 
+import type { SheetRollMode } from './types';
+
 /** Адреса и названия раздела. */
 export const CHARACTER_SHEET_ROUTE = '/tools/character-sheet';
 
@@ -834,6 +836,7 @@ export const SHEET_ICON = {
   speed: 'tabler:shoe',
   heart: 'tabler:heart',
   dice: 'tabler:dice-5',
+  rollD20: 'ttg:dice-d20',
   rest: 'tabler:moon',
   shortRest: 'tabler:coffee',
   inspiration: 'tabler:star',
@@ -963,6 +966,11 @@ export const EFFECTS_TAB_TEXT = {
   edit: 'Изменить',
   remove: 'Убрать',
   conditions: 'Состояния',
+  /** Подпись счётчика, который тратит включение эффекта умения. */
+  spends: 'Тратит',
+  remaining: 'осталось',
+  needed: 'нужно',
+  shortageTitle: 'Не хватает на включение',
 } as const;
 
 /** Виды источника эффекта для отбора. */
@@ -1107,6 +1115,24 @@ export const ABILITY_BONUS_CHOICE_PREFIX = 'ability-bonus:';
 
 /** Разделитель варианта и характеристики в значении выбора повышения черты. */
 export const ABILITY_VARIANT_SEPARATOR = ':';
+
+/** Ключ выбора варианта повышения характеристик расы. */
+export const RACE_ABILITY_VARIANT_CHOICE_KEY = `${ABILITY_BONUS_CHOICE_PREFIX}race-variant`;
+
+/**
+ * Ключи выборов внутри варианта расы:
+ * `ability-bonus:race-variant:<вариант>:<повышение>`.
+ */
+export const RACE_ABILITY_VARIANT_ITEM_PREFIX = `${RACE_ABILITY_VARIANT_CHOICE_KEY}:`;
+
+/** Значение ответа на выбор варианта расы: `variant:<номер>`. */
+export const RACE_ABILITY_VARIANT_VALUE_PREFIX = 'variant:';
+
+/** Подписи выбора варианта повышения расы. */
+export const RACE_ABILITY_VARIANT_TEXT = {
+  label: 'Вариант повышения характеристик',
+  fallbackSeparator: ', ',
+} as const;
 
 /** Предел характеристики при повышении чертой и умением 5e 2014. */
 export const ABILITY_IMPROVEMENT_LIMIT = 20;
@@ -2295,8 +2321,42 @@ export const RECHARGE_EVENTS = {
   long: 'LONG_REST',
 } as const;
 
+/**
+ * Пункт «вручную» в списке событий восстановления: в листе это пустое
+ * событие, а у списка пустого значения быть не может.
+ */
+export const RECHARGE_EVENT_MANUAL_OPTION = 'MANUAL';
+
+/** Подпись пункта «вручную»: отдых заряды не возвращает. */
+export const RECHARGE_EVENT_MANUAL_LABEL = 'Вручную';
+
 /** Восстановление «все заряды» в формуле предмета. */
 export const RECHARGE_ALL = 'все';
+
+/** Типы магических предметов справочника (`typeRaw`), важные листу. */
+export const MAGIC_ITEM_TYPES = {
+  weapon: 'WEAPON',
+  melee: 'MELE_WEAPON',
+  ranged: 'RANGED_WEAPON',
+  armor: 'ARMOR',
+  shield: 'SHIELD',
+} as const;
+
+/** Типы магического оружия: у такого предмета есть атака и бонус +N. */
+export const MAGIC_ITEM_WEAPON_TYPES: ReadonlyArray<string> = [
+  MAGIC_ITEM_TYPES.weapon,
+  MAGIC_ITEM_TYPES.melee,
+  MAGIC_ITEM_TYPES.ranged,
+];
+
+/** Разделы, из которых магический предмет берёт основу. */
+export const MAGIC_ITEM_BASE_KINDS = ['weapon', 'armor'] as const;
+
+/** Обычный щит: основа магического щита, у которого основа не указана. */
+export const SHIELD_ARMOR_URL = '/armors/shield';
+
+/** Ключ эффекта «бонус к КД» доспеха +N без указанной основы. */
+export const MAGIC_ITEM_ARMOR_BONUS_EFFECT_ID = 'item-armor-bonus';
 
 /** Подписи окна грузоподъёмности. */
 export const CARRYING_TEXT = {
@@ -3502,4 +3562,142 @@ export const SHEET_HISTORY_DATE_FORMAT: Intl.DateTimeFormatOptions = {
 export const SHEET_HISTORY_ICON = {
   item: 'tabler:history',
   restore: 'tabler:restore',
+} as const;
+
+/* --- Окна броска проверки и урона --------------------------------------- */
+
+/** Обозначение кости в формуле броска (русская нотация бросателя кубиков). */
+export const DICE_NOTATION_LETTER = 'к';
+
+/** Значки преимущества и помехи на кнопках режима броска. */
+export const ROLL_MODE_ICONS = {
+  advantage: 'tabler:arrow-big-up-filled',
+  disadvantage: 'tabler:arrow-big-down-filled',
+} as const;
+
+/** Варианты режима броска к20. */
+export const ROLL_MODE_OPTIONS: Array<{
+  value: SheetRollMode;
+  label: string;
+  icon?: string;
+}> = [
+  { value: 'normal', label: 'Обычный' },
+  { value: 'advantage', label: 'Преим.', icon: ROLL_MODE_ICONS.advantage },
+  {
+    value: 'disadvantage',
+    label: 'Помеха',
+    icon: ROLL_MODE_ICONS.disadvantage,
+  },
+];
+
+/** Количество костей в броске по его режиму: преимущество и помеха катят две. */
+export const ROLL_MODE_DICE_COUNT: Record<SheetRollMode, number> = {
+  normal: 1,
+  advantage: 2,
+  disadvantage: 2,
+};
+
+/**
+ * Отбор кости по режиму броска в нотации бросателя: «вл1» — взять лучшую,
+ * «вх1» — худшую. Пустая строка — обычный бросок, отбирать нечего.
+ */
+export const ROLL_MODE_DICE_SUFFIX: Record<SheetRollMode, string> = {
+  normal: '',
+  advantage: 'вл1',
+  disadvantage: 'вх1',
+};
+
+/** Значение «Авто» в селекте характеристики броска. */
+export const ROLL_ABILITY_AUTO = 'auto';
+
+/** Варианты характеристики, чей модификатор идёт в бросок. */
+export const ROLL_ABILITY_OPTIONS: Array<{
+  label: string;
+  value: (typeof ABILITY_KEYS)[number] | typeof ROLL_ABILITY_AUTO;
+}> = [
+  { label: 'Авто', value: ROLL_ABILITY_AUTO },
+  ...ABILITY_KEYS.map((key) => ({
+    label: ABILITY_LABELS[key].name,
+    value: key,
+  })),
+];
+
+/** Надписи кнопки броска в окне проверки по виду броска. */
+export const ROLL_ACTION_LABELS = {
+  check: 'Бросить проверку',
+  savingThrow: 'Бросить спасбросок',
+  initiative: 'Бросить инициативу',
+  attack: 'Бросить атаку',
+  damage: 'Бросить урон',
+  healing: 'Бросить лечение',
+} as const;
+
+/** Заголовки окна проверки: «Проверка: Сила». */
+export const ROLL_MODAL_TITLES = {
+  check: 'Проверка',
+  savingThrow: 'Спасбросок',
+} as const;
+
+/** Минимальный дополнительный бонус броска. */
+export const ROLL_BONUS_MIN = -99;
+
+/** Максимальный дополнительный бонус броска. */
+export const ROLL_BONUS_MAX = 99;
+
+/** Номиналы костей, доступные в окнах броска. */
+export const ROLL_DICE_FACES = [4, 6, 8, 10, 12, 20, 100];
+
+/** Варианты номинала кости для селекта в окнах броска. */
+export const ROLL_DICE_FACES_OPTIONS: Array<{
+  label: string;
+  value: number;
+}> = ROLL_DICE_FACES.map((faces) => ({
+  label: `${DICE_NOTATION_LETTER}${faces}`,
+  value: faces,
+}));
+
+/** Номинал кости проверки по умолчанию. */
+export const DEFAULT_ROLL_DICE_FACES = 20;
+
+/** Номинал кости, с которым добавляется новая кость урона. */
+export const DEFAULT_DAMAGE_DICE_FACES = 6;
+
+/** Пределы количества костей в одной группе броска урона. */
+export const DAMAGE_ROLL_DICE_COUNT = { min: 1, max: 20 } as const;
+
+/**
+ * Максимум групп костей в окне урона: больше в бросок не набирают, а список
+ * перестал бы помещаться в окно.
+ */
+export const DAMAGE_DICE_GROUPS_MAX = 6;
+
+/** Подписи окна броска проверки и спасброска. */
+export const SHEET_ROLL_MODAL_LABELS = {
+  formula: 'Формула',
+  ability: 'Характеристика',
+  dice: 'Кость',
+  bonus: 'Доп. бонус',
+  mode: 'Режим броска',
+  /** Подсказка под характеристикой: «По правилам — Сила». */
+  abilityHelpPrefix: 'По правилам —',
+  /** Подсказка под костью: «По умолчанию — к20». */
+  diceHelpPrefix: 'По умолчанию —',
+  /** Подсказка под бонусом: «Модификатор (+3) уже в формуле». */
+  bonusHelpPrefix: 'Модификатор',
+  bonusHelpSuffix: 'уже в формуле',
+} as const;
+
+/** Подписи окна броска урона. */
+export const SHEET_DAMAGE_MODAL_LABELS = {
+  formula: 'Формула',
+  dice: 'Кости урона',
+  healDice: 'Кости',
+  removeDie: 'Убрать кость',
+  addDie: 'Добавить кость',
+  ability: 'Характеристика',
+  bonus: 'Доп. бонус',
+  /** Начало подписи под формулой: «Основа: 1к8 + Сила +3 · Рубящий». */
+  basePrefix: 'Основа:',
+  /** Слагаемое магического бонуса оружия в подписи: «оружие +1». */
+  weaponBonus: 'оружие',
 } as const;

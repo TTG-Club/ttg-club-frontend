@@ -539,6 +539,11 @@ export const sheetSourceSchema = z.object({
   activeEffects: catalogEffectsSchema,
   /** Эффекты источника, выключенные игроком. */
   disabledEffects: lenientList(z.string()),
+  /**
+   * Эффекты источника, которые лежат выключенными («Ярость» и прочее с
+   * применением или включением) и включены игроком.
+   */
+  enabledEffects: lenientList(z.string()),
   /** Ответы на выборы по ключу выбора. */
   choiceAnswers: z.record(z.string(), z.array(z.string())).catch({}),
   /** Прибавки к характеристикам, которые источник применил к листу. */
