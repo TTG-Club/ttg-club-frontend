@@ -150,6 +150,16 @@ export const mechanicsAbilityBonusSchema = z.object({
 
 export type MechanicsAbilityBonus = z.infer<typeof mechanicsAbilityBonusSchema>;
 
+/** Вариант повышения характеристик расы: игрок выбирает один из вариантов. */
+export const mechanicsAbilityBonusVariantSchema = z.object({
+  name: nullableStringSchema,
+  abilityBonuses: z.array(mechanicsAbilityBonusSchema).nullish().catch(null),
+});
+
+export type MechanicsAbilityBonusVariant = z.infer<
+  typeof mechanicsAbilityBonusVariantSchema
+>;
+
 /** Защиты от урона, выданные записью. */
 const damageAffinitySchema = z
   .object({
@@ -264,6 +274,10 @@ export const catalogMechanicsSchema = z
     counters: z.array(mechanicsCounterSchema).nullish().catch(null),
     feats: entityRefListSchema,
     abilityBonuses: z.array(mechanicsAbilityBonusSchema).nullish().catch(null),
+    abilityBonusVariants: z
+      .array(mechanicsAbilityBonusVariantSchema)
+      .nullish()
+      .catch(null),
   })
   .nullish()
   .catch(null);
