@@ -1,5 +1,9 @@
 export type { LevelUpStep } from './useLevelUpWizard';
 export type { SheetPdfExportOptions } from './useSheetPdf';
+export type {
+  SheetCheckDialogOptions,
+  SheetDamageDialogOptions,
+} from './useSheetRollDialogs';
 
 export { useAvatarCrop } from './useAvatarCrop';
 export { useCatalogList } from './useCatalogList';
@@ -22,6 +26,7 @@ export { useSheetPdf } from './useSheetPdf';
 export { useSheetPickers } from './useSheetPickers';
 export { useSheetPresence } from './useSheetPresence';
 export { useSheetRoll } from './useSheetRoll';
+export { useSheetRollDialogs } from './useSheetRollDialogs';
 export { useSheetSpellcasting } from './useSheetSpellcasting';
 export { useSheetStats } from './useSheetStats';
 export { useSpellDetails } from './useSpellDetails';

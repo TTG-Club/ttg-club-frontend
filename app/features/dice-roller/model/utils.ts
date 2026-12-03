@@ -21,11 +21,16 @@ const dieRollSchema = z.object({ roll: z.number(), valid: z.boolean() });
  * Приводит формулу к нотации парсера и применяет особый бросок, как старое SPA:
  * к20 с преимуществом или помехой бросается дважды, остальные кубики при
  * «преимуществе» удваиваются, а при «помехе» результат делится пополам.
- * @param formula - формула из контента, например `2к6 + 3`
+ * @param formula - формула из контента, например `2к6 + 3` или `2к20вл1+4`
  * @param mode - особый бросок
  */
 export function formatFormula(formula: string, mode?: RollMode): string {
-  const formatted = formula.replace(/к/gi, 'd').replace(/−/g, '-');
+  // «вл» и «вх» — русская запись отбора лучшей и худшей кости («2к20вл1»)
+  const formatted = formula
+    .replace(/вл/gi, 'kh')
+    .replace(/вх/gi, 'kl')
+    .replace(/к/gi, 'd')
+    .replace(/−/g, '-');
 
   if (!mode) {
     return formatted;

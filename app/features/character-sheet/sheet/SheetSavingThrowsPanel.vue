@@ -3,7 +3,7 @@
 
   import {
     useCharacterSheet,
-    useSheetRoll,
+    useSheetRollDialogs,
     useSheetStats,
   } from '../composables';
   import { SheetSavingThrowsSettingsModal } from '../dialogs';
@@ -14,6 +14,7 @@
     EFFECTS_TEXT,
     formatModifier,
     PROFICIENCY_DOT_ICONS,
+    ROLL_ACTION_LABELS,
     SAVING_THROW_SETTINGS_TEXT,
     SHEET_BODY_LABELS,
     SHEET_LABELS,
@@ -42,7 +43,7 @@
   }
 
   const { stats } = useSheetStats();
-  const { rollD20 } = useSheetRoll();
+  const { openCheckDialog } = useSheetRollDialogs();
 
   const rows = computed(() =>
     ABILITY_KEYS.map((key) => {
@@ -83,18 +84,23 @@
   }
 
   /**
-   * Спасбросок.
+   * Окно спасброска.
    * @param key - характеристика
    * @param bonus - бонус спасброска
-   * @param event - клик
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
    */
   function roll(key: AbilityKey, bonus: number, event: MouseEvent): void {
-    rollD20(
-      `${SHEET_LABELS.savingThrow}: ${ABILITY_LABELS[key].name}`,
-      bonus,
+    const label = `${SHEET_LABELS.savingThrow}: ${ABILITY_LABELS[key].name}`;
+
+    void openCheckDialog({
+      title: label,
+      rollLabel: label,
+      modifier: bonus,
+      ability: key,
+      actionLabel: ROLL_ACTION_LABELS.savingThrow,
+      context: { kind: 'savingThrow', ability: ABILITY_EFFECT_KEYS[key] },
       event,
-      { kind: 'savingThrow', ability: ABILITY_EFFECT_KEYS[key] },
-    );
+    });
   }
 </script>
 
