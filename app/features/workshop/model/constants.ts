@@ -1,3 +1,5 @@
+import type { Component, InjectionKey } from 'vue';
+
 import type { SelectOption } from './types';
 
 import { ABILITIES } from '~tools/model';
@@ -7,6 +9,15 @@ export const WORKSHOP_ROUTE = '/workshop';
 
 /** Ручки мастерской: создание, правка и ревизии записей. */
 export const WORKSHOP_API_PATH = '/api/v1/workshop';
+
+/**
+ * Картинки и история изменений правки записи: рамка правки отдаёт их панели
+ * кнопок формы, и та выводит их над собой, чтобы «Сохранить», «Предпросмотр»
+ * и «Отмена» стояли в самом низу.
+ */
+export const WORKSHOP_FRAME_EXTRAS_KEY: InjectionKey<Component> = Symbol(
+  'workshop-frame-extras',
+);
 
 /** Последний сегмент ручки предпросмотра: `/api/v1/workshop/spells/preview`. */
 export const WORKSHOP_PREVIEW_SEGMENT = 'preview';
