@@ -5,8 +5,10 @@
     CatalogRow,
     PreparedKind,
     SheetSpell,
+    SpellCastingKind,
     SpellDamageTile,
     SpellOrigin,
+    SpellTabFilter,
   } from '../model';
 
   import { ContentEntityDrawer } from '~content/entity-drawer';
@@ -37,7 +39,9 @@
     createSpellCatalogPreset,
     formatModifier,
     formatPreparedValue,
+    getOrderedSpellCastingKinds,
     getSpellAbilityModifier,
+    getSpellCastingKinds,
     getSpellDamageTiles,
     getSpellListLevels,
     getSpellOrigin,
@@ -52,6 +56,8 @@
     SHEET_HEADER_STAT_CLASS,
     SHEET_ICON,
     SPELL_ADD_TEXT,
+    SPELL_CASTING_FILTER_ICON,
+    SPELL_CASTING_KIND_META,
     SPELL_CATALOG_SOURCE,
     SPELL_FILTER_CHIP_CLASS,
     SPELL_GROUP_ORDER,
@@ -116,6 +122,15 @@
 
   const isPreparedOnly = ref(false);
   const pickedLevels = ref<Array<number>>([]);
+
+  /** Отмеченное чипами время накладывания; пусто — список не сужается. */
+  const pickedCastingKinds = ref<Array<SpellCastingKind>>([]);
+
+  /**
+   * Открыт ряд чипов времени накладывания: они прячутся за кнопкой фильтров,
+   * чтобы ряд кругов оставался в одну строку.
+   */
+  const isCastingFiltersOpen = ref(false);
 
   const spellUrls = computed(() =>
     document.value.spells.flatMap((spell) => (spell.url ? [spell.url] : [])),
@@ -265,15 +280,49 @@
     ]),
   );
 
-  const filter = computed(() => ({
+  /**
+   * Время накладывания заклинания: у справочного — из его карточки (пусто,
+   * пока она не загрузилась), у своего — из поля листа.
+   * @param spell - заклинание
+   */
+  function getCastingKinds(spell: SheetSpell): Array<SpellCastingKind> {
+    return getSpellCastingKinds(
+      spell.url ? spellDetails.get(spell.url)?.time : spell.castingTime,
+    );
+  }
+
+  /**
+   * Время накладывания, которое есть в списке: чип без единого подходящего
+   * заклинания только сузил бы список до пустого.
+   */
+  const availableCastingKinds = computed(() =>
+    getOrderedSpellCastingKinds(document.value.spells.flatMap(getCastingKinds)),
+  );
+
+  /** Времени накладывания больше одного — есть между чем выбирать. */
+  const hasCastingChips = computed(
+    () => availableCastingKinds.value.length > 1,
+  );
+
+  /**
+   * Действующий отбор: выбор, которого в списке уже нет, сам собой перестаёт
+   * сужать список.
+   */
+  const filter = computed<SpellTabFilter>(() => ({
     preparedOnly: isPreparedOnly.value,
     levels: pickedLevels.value.filter((level) =>
       availableLevels.value.includes(level),
     ),
+    castingKinds: availableCastingKinds.value.filter((kind) =>
+      pickedCastingKinds.value.includes(kind),
+    ),
   }));
 
   const hasFilter = computed(
-    () => filter.value.preparedOnly || filter.value.levels.length > 0,
+    () =>
+      filter.value.preparedOnly
+      || filter.value.levels.length > 0
+      || filter.value.castingKinds.length > 0,
   );
 
   const preparedChipClass = computed(() => [
@@ -307,6 +356,43 @@
     });
   });
 
+  /** Чипы времени накладывания: значок и цвет свои у каждого времени. */
+  const castingChips = computed(() =>
+    availableCastingKinds.value.map((kind) => {
+      const isPicked = filter.value.castingKinds.includes(kind);
+
+      return {
+        kind,
+        ...SPELL_CASTING_KIND_META[kind],
+        isPicked,
+        chipClass: [
+          SPELL_FILTER_CHIP_CLASS.base,
+          isPicked
+            ? SPELL_FILTER_CHIP_CLASS.selected
+            : SPELL_FILTER_CHIP_CLASS.idle,
+        ],
+      };
+    }),
+  );
+
+  /** Ряд чипов времени накладывания виден: его открыли, и есть из чего выбрать. */
+  const isCastingRowShown = computed(
+    () => isCastingFiltersOpen.value && hasCastingChips.value,
+  );
+
+  /**
+   * Кнопка фильтров горит, пока ряд открыт или время выбрано: так скрытый
+   * отбор не теряется, когда ряд свернули. Держится правого края; при отборе
+   * край занимает «Сбросить».
+   */
+  const castingToggleClass = computed(() => [
+    SPELL_FILTER_CHIP_CLASS.base,
+    isCastingFiltersOpen.value || filter.value.castingKinds.length > 0
+      ? SPELL_FILTER_CHIP_CLASS.selected
+      : SPELL_FILTER_CHIP_CLASS.idle,
+    hasFilter.value ? '' : 'ml-auto',
+  ]);
+
   function togglePreparedOnly(): void {
     isPreparedOnly.value = !isPreparedOnly.value;
   }
@@ -321,9 +407,26 @@
       : [...pickedLevels.value, level];
   }
 
+  /**
+   * Время накладывания в отборе: набирается по одному, повторное нажатие
+   * снимает.
+   * @param kind - время накладывания
+   */
+  function toggleCastingKind(kind: SpellCastingKind): void {
+    pickedCastingKinds.value = pickedCastingKinds.value.includes(kind)
+      ? pickedCastingKinds.value.filter((entry) => entry !== kind)
+      : [...pickedCastingKinds.value, kind];
+  }
+
+  /** Ряд времени накладывания открывается, повторное нажатие сворачивает. */
+  function toggleCastingFilters(): void {
+    isCastingFiltersOpen.value = !isCastingFiltersOpen.value;
+  }
+
   function resetFilter(): void {
     isPreparedOnly.value = false;
     pickedLevels.value = [];
+    pickedCastingKinds.value = [];
   }
 
   /* --- Список ----------------------------------------------------------- */
@@ -489,7 +592,12 @@
 
   const groups = computed(() => {
     const visible = document.value.spells.filter((spell) =>
-      matchesSpellFilter(spell, filter.value, isSpellPrepared(spell)),
+      matchesSpellFilter(
+        spell,
+        filter.value,
+        isSpellPrepared(spell),
+        getCastingKinds(spell),
+      ),
     );
 
     const regular = visible.filter(
@@ -947,16 +1055,68 @@
         </button>
       </UTooltip>
 
-      <UButton
+      <UTooltip
         v-if="hasFilter"
-        icon="tabler:filter-off"
-        :label="SPELL_TAB_TEXT.filterReset"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        class="ml-auto"
-        @click.left.exact.prevent="resetFilter"
-      />
+        :text="SPELL_TAB_TEXT.filterResetHint"
+      >
+        <UButton
+          icon="tabler:filter-off"
+          :label="SPELL_TAB_TEXT.filterReset"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          class="ml-auto"
+          @click.left.exact.prevent="resetFilter"
+        />
+      </UTooltip>
+
+      <!-- Время накладывания прячется за одной кнопкой у правого края: ряд
+        кругов остаётся коротким, а чипы открываются рядом ниже по нажатию -->
+      <UTooltip
+        v-if="hasCastingChips"
+        :text="SPELL_TAB_TEXT.filterCastingToggle"
+      >
+        <button
+          type="button"
+          class="flex items-center px-1.5"
+          :class="castingToggleClass"
+          :aria-label="SPELL_TAB_TEXT.filterCastingToggle"
+          :aria-expanded="isCastingFiltersOpen"
+          @click.left.exact.prevent="toggleCastingFilters"
+        >
+          <UIcon
+            :name="SPELL_CASTING_FILTER_ICON"
+            class="size-4"
+          />
+        </button>
+      </UTooltip>
+    </div>
+
+    <div
+      v-if="isCastingRowShown"
+      class="flex flex-wrap items-center gap-1.5"
+    >
+      <UTooltip
+        v-for="chip in castingChips"
+        :key="chip.kind"
+        :text="SPELL_TAB_TEXT.filterCastingHint"
+      >
+        <button
+          type="button"
+          class="flex items-center gap-1"
+          :class="chip.chipClass"
+          :aria-pressed="chip.isPicked"
+          @click.left.exact.prevent="toggleCastingKind(chip.kind)"
+        >
+          <UIcon
+            :name="chip.icon"
+            class="size-3.5"
+            :class="chip.iconClass"
+          />
+
+          {{ chip.label }}
+        </button>
+      </UTooltip>
     </div>
 
     <div

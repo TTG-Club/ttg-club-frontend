@@ -1,6 +1,11 @@
 import type { StartingEquipmentCategory } from '~character/model';
 
-import type { SheetRollMode } from './types';
+import type {
+  SheetRollMode,
+  SpellCastingKind,
+  SpellCastingKindMeta,
+  SpellCastingTextPattern,
+} from './types';
 
 /** Адреса и названия раздела. */
 export const CHARACTER_SHEET_ROUTE = '/tools/character-sheet';
@@ -1953,8 +1958,13 @@ export const SPELL_TAB_TEXT = {
   addFromCatalog: 'Из справочника',
   addCustom: 'Своё заклинание',
   filterPrepared: 'Подготовленные',
-  filterPreparedHint: 'Только подготовленные заклинания',
+  filterPreparedHint:
+    'Оставить в списке только заклинания и заговоры, помеченные значком',
   filterReset: 'Сбросить',
+  filterResetHint: 'Снять отбор и вернуть список целиком',
+  filterCastingToggle: 'Отбор по времени накладывания',
+  filterCastingHint:
+    'Оставить в списке только заклинания с таким временем накладывания',
   filterEmpty: 'Под отбор ничего не подошло',
   empty: 'Заклинаний пока нет',
   slots: 'Ячейки',
@@ -2126,6 +2136,66 @@ export const SPELL_FILTER_CHIP_CLASS = {
   idle: 'border-default text-toned hover:border-primary/60',
   selected: 'border-primary bg-primary/10 text-primary',
 } as const;
+
+/**
+ * Время накладывания, которым читается всё, что не укладывается в боевой ход:
+ * минуты, часы и текст без знакомого слова.
+ */
+export const SPELL_CASTING_BEYOND_TURN_KIND: SpellCastingKind = 'long';
+
+/**
+ * Распознавание времени накладывания по тексту справочника 2014 года
+ * («1 бонусное действие», «1 реакция, совершаемая…»). Порядок важен —
+ * «бонусное действие» проверяется раньше просто «действия». Не подошло ни
+ * одно, а текст есть — время дольше хода.
+ */
+export const SPELL_CASTING_TEXT_PATTERNS: ReadonlyArray<SpellCastingTextPattern> =
+  [
+    { kind: 'bonus', pattern: /бонусн/iu },
+    { kind: 'reaction', pattern: /реакци/iu },
+    { kind: 'action', pattern: /действи/iu },
+  ];
+
+/** Порядок времени накладывания в чипах отбора. */
+export const SPELL_CASTING_KIND_ORDER: ReadonlyArray<SpellCastingKind> = [
+  'action',
+  'bonus',
+  'reaction',
+  'long',
+];
+
+/**
+ * Время накладывания в чипах отбора: подпись, значок и цвет значка — у
+ * каждого свой, чтобы различать с одного взгляда.
+ */
+export const SPELL_CASTING_KIND_META: Record<
+  SpellCastingKind,
+  SpellCastingKindMeta
+> = {
+  action: {
+    label: 'Действие',
+    icon: 'tabler:bolt',
+    iconClass: 'text-success',
+  },
+  bonus: {
+    label: 'Бонусное действие',
+    icon: 'tabler:circle-plus',
+    iconClass: 'text-warning',
+  },
+  reaction: {
+    label: 'Реакция',
+    icon: 'tabler:arrow-back-up',
+    iconClass: 'text-info',
+  },
+  long: {
+    label: 'Дольше хода',
+    icon: 'tabler:hourglass',
+    iconClass: 'text-muted',
+  },
+};
+
+/** Значок кнопки, открывающей ряд отбора по времени накладывания. */
+export const SPELL_CASTING_FILTER_ICON = 'tabler:adjustments-horizontal';
 
 /** Квадрат со значком заклинания: подготовленное и обычное. */
 export const SPELL_ICON_CLASS = {
