@@ -46,6 +46,12 @@
   const tabTransition = ref<TabTransition>('tab-none');
 
   const stripRef = useTemplateRef<HTMLElement>('strip');
+
+  // Края ленты затухают там, где за ними есть вкладки, — как на новом сайте
+  const { style: scrollShadowStyle } = useScrollShadow(stripRef, {
+    orientation: 'horizontal',
+  });
+
   const contentRef = useTemplateRef<HTMLElement>('content');
 
   const scrollLeft = ref(0);
@@ -437,6 +443,7 @@
       <div
         ref="strip"
         class="scrollbar-none overflow-x-auto overscroll-x-contain"
+        :style="scrollShadowStyle"
       >
         <!-- key по числу вкладок: полоска активной вкладки пересчитывается
           только при смене значения или размеров, а появление «Основного»
@@ -448,34 +455,41 @@
           :content="false"
           color="primary"
           variant="link"
-          :ui="{ list: 'w-max min-w-full self-start', trigger: 'shrink-0' }"
+          :ui="{
+            list: 'w-max min-w-full mb-0 self-start',
+            trigger: 'shrink-0',
+          }"
           @update:model-value="onTabChange"
         />
       </div>
 
-      <UButton
-        v-if="canScrollLeft"
-        icon="tabler:chevron-left"
-        color="neutral"
-        variant="soft"
-        size="xs"
-        square
-        class="absolute top-1/2 left-0 z-10 -translate-y-1/2"
-        :aria-label="SHEET_TABS_SCROLL_LABELS.left"
-        @click.left.exact.prevent="scrollStripLeft"
-      />
+      <Transition name="sheet-tabs-fade">
+        <UButton
+          v-if="canScrollLeft"
+          icon="tabler:chevron-left"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          square
+          class="absolute top-1/2 left-0 z-10 -translate-y-1/2"
+          :aria-label="SHEET_TABS_SCROLL_LABELS.left"
+          @click.left.exact.prevent="scrollStripLeft"
+        />
+      </Transition>
 
-      <UButton
-        v-if="canScrollRight"
-        icon="tabler:chevron-right"
-        color="neutral"
-        variant="soft"
-        size="xs"
-        square
-        class="absolute top-1/2 right-0 z-10 -translate-y-1/2"
-        :aria-label="SHEET_TABS_SCROLL_LABELS.right"
-        @click.left.exact.prevent="scrollStripRight"
-      />
+      <Transition name="sheet-tabs-fade">
+        <UButton
+          v-if="canScrollRight"
+          icon="tabler:chevron-right"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          square
+          class="absolute top-1/2 right-0 z-10 -translate-y-1/2"
+          :aria-label="SHEET_TABS_SCROLL_LABELS.right"
+          @click.left.exact.prevent="scrollStripRight"
+        />
+      </Transition>
     </div>
 
     <!-- overflow-x-clip (не hidden): обрезает уезжающий раздел, но не делает
@@ -509,6 +523,17 @@
      лента вкладок дёргалась бы вверх */
   .tab-content {
     overflow-anchor: none;
+  }
+
+  /* Стрелки ленты появляются и гаснут плавно, как на новом сайте */
+  .sheet-tabs-fade-enter-active,
+  .sheet-tabs-fade-leave-active {
+    transition: opacity 0.15s ease;
+  }
+
+  .sheet-tabs-fade-enter-from,
+  .sheet-tabs-fade-leave-to {
+    opacity: 0;
   }
 
   /* Раздел едет за пальцем и гаснет; правила переходов ниже перебивают

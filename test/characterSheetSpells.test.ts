@@ -3,6 +3,7 @@ import type {
   SheetDocument,
   SheetSource,
   SheetSpell,
+  SpellTabFilter,
 } from '~character-sheet/model';
 import type { SpellDamageData, SpellDetail } from '~character/model';
 import type { FilterDefinition } from '~section/model';
@@ -17,7 +18,9 @@ import {
   formatPreparedValue,
   getCantripMultiplier,
   getDescriptionText,
+  getOrderedSpellCastingKinds,
   getPreparedBreakdown,
+  getSpellCastingKinds,
   getSpellDamageTiles,
   getSpellListLevels,
   getSpellOrigin,
@@ -359,19 +362,70 @@ describe('ячейки заклинаний', () => {
 
 describe('отбор списка', () => {
   it('подготовленные и круги', () => {
-    const filter = { preparedOnly: true, levels: [1] };
+    const filter = { preparedOnly: true, levels: [1], castingKinds: [] };
 
-    expect(matchesSpellFilter({ level: 1 }, filter, true)).toBe(true);
-    expect(matchesSpellFilter({ level: 1 }, filter, false)).toBe(false);
-    expect(matchesSpellFilter({ level: 2 }, filter, true)).toBe(false);
+    expect(matchesSpellFilter({ level: 1 }, filter, true, [])).toBe(true);
+    expect(matchesSpellFilter({ level: 1 }, filter, false, [])).toBe(false);
+    expect(matchesSpellFilter({ level: 2 }, filter, true, [])).toBe(false);
 
     expect(
       matchesSpellFilter(
         { level: 2 },
-        { preparedOnly: false, levels: [] },
+        { preparedOnly: false, levels: [], castingKinds: [] },
         false,
+        [],
       ),
     ).toBe(true);
+  });
+
+  it('время накладывания — любое из отобранных', () => {
+    const filter: SpellTabFilter = {
+      preparedOnly: false,
+      levels: [],
+      castingKinds: ['bonus', 'reaction'],
+    };
+
+    expect(matchesSpellFilter({ level: 1 }, filter, false, ['bonus'])).toBe(
+      true,
+    );
+
+    expect(matchesSpellFilter({ level: 1 }, filter, false, ['action'])).toBe(
+      false,
+    );
+
+    // Время ещё не загрузилось — под отбор по времени заклинание не попадает
+    expect(matchesSpellFilter({ level: 1 }, filter, false, [])).toBe(false);
+
+    expect(
+      matchesSpellFilter({ level: 1 }, { ...filter, levels: [2] }, false, [
+        'reaction',
+      ]),
+    ).toBe(false);
+  });
+
+  it('время накладывания по тексту справочника 2014 года', () => {
+    expect(getSpellCastingKinds('1 действие')).toEqual(['action']);
+    expect(getSpellCastingKinds('1 бонусное действие')).toEqual(['bonus']);
+
+    expect(
+      getSpellCastingKinds(
+        '1 реакция, совершаемая вами в ответ на получение урона',
+      ),
+    ).toEqual(['reaction']);
+
+    expect(getSpellCastingKinds('1 минута')).toEqual(['long']);
+    expect(getSpellCastingKinds('10 минут')).toEqual(['long']);
+    expect(getSpellCastingKinds('1 час')).toEqual(['long']);
+    expect(getSpellCastingKinds('ритуал')).toEqual(['long']);
+    expect(getSpellCastingKinds('  ')).toEqual([]);
+    expect(getSpellCastingKinds(null)).toEqual([]);
+    expect(getSpellCastingKinds(undefined)).toEqual([]);
+  });
+
+  it('время накладывания — без повторов и по порядку чипов', () => {
+    expect(
+      getOrderedSpellCastingKinds(['long', 'action', 'reaction', 'action']),
+    ).toEqual(['action', 'reaction', 'long']);
   });
 
   it('круги — из заклинаний и ячеек', () => {
