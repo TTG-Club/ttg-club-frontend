@@ -23,6 +23,7 @@ export * from './mechanics';
 export * from './merge';
 export * from './picker';
 export * from './proficiencies';
+export * from './raceTraits';
 export * from './rolls';
 export * from './saveQueue';
 export * from './schema';

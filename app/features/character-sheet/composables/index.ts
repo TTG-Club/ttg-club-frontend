@@ -25,6 +25,7 @@ export { useSheetList } from './useSheetList';
 export { useSheetPdf } from './useSheetPdf';
 export { useSheetPickers } from './useSheetPickers';
 export { useSheetPresence } from './useSheetPresence';
+export { useSheetRaceTraits } from './useSheetRaceTraits';
 export { useSheetRoll } from './useSheetRoll';
 export { useSheetRollDialogs } from './useSheetRollDialogs';
 export { useSheetSpellcasting } from './useSheetSpellcasting';

@@ -15,6 +15,7 @@
     useCharacterSheet,
     useRemoveConfirm,
     useSheetClassData,
+    useSheetRaceTraits,
     useSheetStats,
   } from '../composables';
   import {
@@ -125,6 +126,41 @@
       .join(', ');
   }
 
+  const { traits: raceTraits } = useSheetRaceTraits();
+
+  /**
+   * Умения расы строками, как умения класса: описание из карточки, выборы и
+   * эффекты — у источника умения с тем же названием, если у него есть
+   * механика.
+   */
+  const raceTraitRows = computed<Array<FeatureRow>>(() => {
+    const raceName = document.value.race?.name ?? '';
+
+    return raceTraits.value.map((trait) => {
+      const source = document.value.sources.find(
+        (candidate) =>
+          candidate.kind === 'raceFeature'
+          && candidate.name.trim().toLocaleLowerCase()
+            === trait.name.toLocaleLowerCase(),
+      );
+
+      return {
+        key: `race:${trait.id}`,
+        origin: 'race',
+        name: trait.name,
+        sourceLabel: raceName,
+        choice: '',
+        increases: '',
+        pending: source ? (pendingBySource.value[source.id] ?? 0) : 0,
+        url: null,
+        description: trait.description,
+        sourceId: source?.id ?? null,
+        feature: null,
+        canRemove: false,
+      };
+    });
+  });
+
   const classFeatureRows = computed<Array<FeatureRow>>(() =>
     features.value.map((feature) => {
       const [classId = '', featureId = ''] = feature.id.split(':');
@@ -201,7 +237,12 @@
 
   /** Все особенности по группам источников, внутри группы — как пришли. */
   const rows = computed(() =>
-    [...sourceRows.value, ...classFeatureRows.value, ...customRows.value]
+    [
+      ...sourceRows.value,
+      ...raceTraitRows.value,
+      ...classFeatureRows.value,
+      ...customRows.value,
+    ]
       .map((row, index) => ({ row, index }))
       .sort(
         (left, right) =>
