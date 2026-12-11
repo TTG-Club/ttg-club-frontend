@@ -37,6 +37,7 @@ import {
   getClassPayload,
   getCreatureHits,
   getCreaturePayload,
+  getDefaultSubclassLevel,
   getFeatPayload,
   getGodPayload,
   getHtmlValidityMessage,
@@ -61,6 +62,8 @@ import {
   parseRaceParentOptions,
   parseRevisions,
   parseSavedEntry,
+  parseSpellLinkOptions,
+  parseSpellLinks,
   parseSpellTime,
   parseWorkshopArchetype,
   parseWorkshopArmor,
@@ -212,6 +215,60 @@ describe('форма заклинания', () => {
     expect(payload.upper).toBeUndefined();
     expect(payload.materialComponent).toBeUndefined();
     expect(getSpellPayload(createSpellForm(), 'PHB').source).toBe('PHB');
+  });
+
+  it('отправляет связи, только если они загружены', () => {
+    const links = {
+      classIds: [1],
+      subclasses: [{ archetypeId: 2, level: 3 }],
+      raceIds: [],
+    };
+
+    expect(getSpellPayload(createSpellForm(), '')).not.toHaveProperty(
+      'classIds',
+    );
+
+    expect(getSpellPayload(createSpellForm(), '', links)).toMatchObject(links);
+  });
+
+  it('уровень нового подкласса берёт по кругу заклинания', () => {
+    const subclass = {
+      id: 1,
+      name: 'Домен жизни',
+      classId: 4,
+      className: 'Жрец',
+      spellLevelType: 'CLASS_LEVEL',
+    };
+
+    expect(getDefaultSubclassLevel(3, subclass)).toBe(5);
+    expect(getDefaultSubclassLevel(0, subclass)).toBe(1);
+
+    expect(
+      getDefaultSubclassLevel(4, {
+        ...subclass,
+        spellLevelType: 'SPELL_LEVEL',
+      }),
+    ).toBe(4);
+  });
+
+  it('разбирает связи и списки для выбора', () => {
+    expect(parseSpellLinks({ classIds: [1, 2] })).toEqual({
+      classIds: [1, 2],
+      subclasses: [],
+      raceIds: [],
+    });
+
+    expect(
+      parseSpellLinkOptions({
+        classes: [{ id: 1, name: 'Бард', source: null }],
+        subclasses: [],
+        races: [{ id: 2, name: 'Дроу', parentName: 'Эльф', source: 'PHB' }],
+      }),
+    ).toEqual({
+      classes: [{ id: 1, name: 'Бард', source: undefined }],
+      subclasses: [],
+      races: [{ id: 2, name: 'Дроу', parentName: 'Эльф', source: 'PHB' }],
+    });
   });
 });
 

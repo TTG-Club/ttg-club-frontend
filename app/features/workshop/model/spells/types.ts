@@ -33,3 +33,51 @@ export interface SpellTime {
   unit: string;
   condition: string;
 }
+
+/** Заклинание в таблице заклинаний подкласса. */
+export interface SpellSubclassLink {
+  archetypeId: number;
+  /** Уровень класса или заклинания — смотря по таблице подкласса. */
+  level: number;
+}
+
+/** Классы, подклассы и расы, у которых есть заклинание. */
+export interface SpellLinks {
+  classIds: Array<number>;
+  subclasses: Array<SpellSubclassLink>;
+  raceIds: Array<number>;
+}
+
+/** Класс для выбора в редакторе заклинания. */
+export interface SpellClassOption {
+  id: number;
+  name: string;
+  source?: string;
+}
+
+/** Подкласс для выбора в редакторе заклинания. */
+export interface SpellSubclassOption {
+  id: number;
+  name: string;
+  classId: number;
+  className: string;
+  /** Чем считаются уровни в таблице заклинаний подкласса. */
+  spellLevelType: string;
+  source?: string;
+}
+
+/** Раса или разновидность для выбора в редакторе заклинания. */
+export interface SpellRaceOption {
+  id: number;
+  name: string;
+  /** Основная раса у разновидности. */
+  parentName?: string;
+  source?: string;
+}
+
+/** Всё, к чему можно привязать заклинание. */
+export interface SpellLinkOptions {
+  classes: Array<SpellClassOption>;
+  subclasses: Array<SpellSubclassOption>;
+  races: Array<SpellRaceOption>;
+}

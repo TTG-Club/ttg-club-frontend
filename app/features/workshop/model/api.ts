@@ -1,5 +1,6 @@
 import type { SectionConfig } from '~section/model';
 
+import type { SpellLinkOptions, SpellLinks } from './spells';
 import type {
   BookSourceOption,
   RevisionInfo,
@@ -23,6 +24,12 @@ import {
   parseRevisions,
   parseSavedEntry,
 } from './schemas';
+import {
+  parseSpellLinkOptions,
+  parseSpellLinks,
+  SPELL_LINK_OPTIONS_SEGMENT,
+  SPELLS_WORKSHOP_KEY,
+} from './spells';
 
 /**
  * Запись справочника по адресу её страницы: `/spells/Fire_Bolt`.
@@ -197,5 +204,30 @@ export async function fetchMagicItemBaseOptions(
       }),
     }),
     section.path,
+  );
+}
+
+/**
+ * Классы, подклассы и расы, у которых есть заклинание.
+ * @param spellId - идентификатор заклинания
+ */
+export async function fetchSpellLinks(spellId: number): Promise<SpellLinks> {
+  const api = useApi();
+
+  return parseSpellLinks(
+    await api<unknown>(
+      `${WORKSHOP_API_PATH}/${SPELLS_WORKSHOP_KEY}/${spellId}`,
+    ),
+  );
+}
+
+/** Классы, подклассы и расы, к которым можно привязать заклинание. */
+export async function fetchSpellLinkOptions(): Promise<SpellLinkOptions> {
+  const api = useApi();
+
+  return parseSpellLinkOptions(
+    await api<unknown>(
+      `${WORKSHOP_API_PATH}/${SPELLS_WORKSHOP_KEY}/${SPELL_LINK_OPTIONS_SEGMENT}`,
+    ),
   );
 }
