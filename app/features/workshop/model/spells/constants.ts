@@ -152,3 +152,29 @@ export const SPELL_VALIDATION = {
   level: `От 0 до ${SPELL_MAX_LEVEL}`,
   timeNumber: 'Не меньше 1',
 } as const;
+
+/** Ручка со списками для привязки заклинания: `/workshop/spells/link-options`. */
+export const SPELL_LINK_OPTIONS_SEGMENT = 'link-options';
+
+/** Наибольший уровень в таблице заклинаний подкласса. */
+export const SPELL_SUBCLASS_MAX_LEVEL = 20;
+
+/** Таблица заклинаний подкласса идёт по уровням заклинаний, а не класса. */
+export const SPELL_SUBCLASS_SPELL_LEVEL_TYPE = 'SPELL_LEVEL';
+
+/** Подписи блока связей заклинания. */
+export const SPELL_LINKS_TEXT = {
+  title: 'Кому доступно',
+  classes: 'Классы',
+  subclasses: 'Подклассы',
+  subclassesHelp:
+    'Заклинание в таблице заклинаний подкласса: уровень — как в этой таблице.',
+  addSubclass: 'Добавить подкласс',
+  races: 'Расы',
+  placeholder: 'Не выбрано',
+  classLevel: 'ур. класса',
+  spellLevel: 'ур. заклинания',
+  removeSubclass: 'Убрать подкласс',
+  loadError:
+    'Не удалось загрузить классы, подклассы и расы: при сохранении они не изменятся.',
+} as const;

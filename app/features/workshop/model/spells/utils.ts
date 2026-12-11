@@ -5,7 +5,12 @@ import type {
   SpellDamageRollForm,
   SpellForm,
 } from './schemas';
-import type { SpellTime, WorkshopSpell } from './types';
+import type {
+  SpellLinks,
+  SpellSubclassOption,
+  SpellTime,
+  WorkshopSpell,
+} from './types';
 
 import { toOptionalMarkup, toOptionalText } from '../utils';
 import {
@@ -13,6 +18,8 @@ import {
   SPELL_DEFAULT_TIME_NUMBER,
   SPELL_DEFAULT_TIME_UNIT,
   SPELL_SCHOOL_OPTIONS,
+  SPELL_SUBCLASS_MAX_LEVEL,
+  SPELL_SUBCLASS_SPELL_LEVEL_TYPE,
   SPELL_TIME_ALTERNATIVE_SEPARATOR,
   SPELL_TIME_CONDITION_SEPARATOR,
   SPELL_TIME_UNIT_OPTIONS,
@@ -178,13 +185,16 @@ export function createSpellForm(spell?: WorkshopSpell): SpellForm {
  * Тело запроса сохранения: пустые необязательные поля не отправляются.
  * @param form - проверенная форма
  * @param source - аббревиатура книги-источника
+ * @param links - классы, подклассы и расы; без них связи не меняются
  */
 export function getSpellPayload(
   form: SpellForm,
   source: string | undefined,
+  links?: SpellLinks,
 ): Record<string, unknown> {
   return {
     ...form,
+    ...links,
     source: toOptionalText(source),
     additionalType: toOptionalText(form.additionalType),
     materialComponent: toOptionalText(form.materialComponent),
@@ -192,4 +202,24 @@ export function getSpellPayload(
     upper: toOptionalMarkup(form.upper),
     damage: getSpellDamagePayload(form.damage),
   };
+}
+
+/**
+ * Уровень нового подкласса в таблице заклинаний. По уровням заклинаний —
+ * сам круг; по уровням класса — уровень полного заклинателя, на котором
+ * открывается этот круг (1, 3, 5…). Заговор считается первым кругом.
+ * @param spellLevel - круг заклинания
+ * @param subclass - подкласс
+ */
+export function getDefaultSubclassLevel(
+  spellLevel: number,
+  subclass: SpellSubclassOption,
+): number {
+  const circle = Math.max(spellLevel, 1);
+
+  if (subclass.spellLevelType === SPELL_SUBCLASS_SPELL_LEVEL_TYPE) {
+    return circle;
+  }
+
+  return Math.min(circle * 2 - 1, SPELL_SUBCLASS_MAX_LEVEL);
 }

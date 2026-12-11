@@ -1,4 +1,4 @@
-import type { WorkshopSpell } from './types';
+import type { SpellLinkOptions, SpellLinks, WorkshopSpell } from './types';
 
 import { z } from 'zod';
 
@@ -124,3 +124,69 @@ export const spellFormSchema = z.object({
 });
 
 export type SpellForm = z.infer<typeof spellFormSchema>;
+
+const spellLinksSchema = z.object({
+  classIds: z.array(z.number()).nullish(),
+  subclasses: z
+    .array(z.object({ archetypeId: z.number(), level: z.number() }))
+    .nullish(),
+  raceIds: z.array(z.number()).nullish(),
+});
+
+/**
+ * Классы, подклассы и расы заклинания из его формы в мастерской.
+ * @param input - ответ сервера
+ */
+export function parseSpellLinks(input: unknown): SpellLinks {
+  const links = spellLinksSchema.parse(input);
+
+  return {
+    classIds: links.classIds ?? [],
+    subclasses: links.subclasses ?? [],
+    raceIds: links.raceIds ?? [],
+  };
+}
+
+const optionalSourceSchema = z
+  .string()
+  .nullish()
+  .transform((source) => source ?? undefined);
+
+const spellLinkOptionsSchema = z.object({
+  classes: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      source: optionalSourceSchema,
+    }),
+  ),
+  subclasses: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      classId: z.number(),
+      className: z.string(),
+      spellLevelType: z.string(),
+      source: optionalSourceSchema,
+    }),
+  ),
+  races: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      parentName: z
+        .string()
+        .nullish()
+        .transform((name) => name ?? undefined),
+      source: optionalSourceSchema,
+    }),
+  ),
+});
+
+/**
+ * Классы, подклассы и расы, к которым можно привязать заклинание.
+ * @param input - ответ сервера
+ */
+export function parseSpellLinkOptions(input: unknown): SpellLinkOptions {
+  return spellLinkOptionsSchema.parse(input);
+}
