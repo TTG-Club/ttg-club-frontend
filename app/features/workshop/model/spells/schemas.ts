@@ -152,11 +152,17 @@ const optionalSourceSchema = z
   .nullish()
   .transform((source) => source ?? undefined);
 
+const englishNameSchema = z
+  .string()
+  .nullish()
+  .transform((name) => name ?? '');
+
 const spellLinkOptionsSchema = z.object({
   classes: z.array(
     z.object({
       id: z.number(),
       name: z.string(),
+      englishName: englishNameSchema,
       source: optionalSourceSchema,
     }),
   ),
@@ -164,6 +170,7 @@ const spellLinkOptionsSchema = z.object({
     z.object({
       id: z.number(),
       name: z.string(),
+      englishName: englishNameSchema,
       classId: z.number(),
       className: z.string(),
       spellLevelType: z.string(),
@@ -174,6 +181,7 @@ const spellLinkOptionsSchema = z.object({
     z.object({
       id: z.number(),
       name: z.string(),
+      englishName: englishNameSchema,
       parentName: z
         .string()
         .nullish()
