@@ -1,12 +1,15 @@
 import type { SpellDamageData } from '~character/model';
 
+import type { WorkshopPickerEntry } from '../types';
 import type {
   SpellDamageForm,
   SpellDamageRollForm,
   SpellForm,
 } from './schemas';
 import type {
+  SpellLinkOptions,
   SpellLinks,
+  SpellSubclassLink,
   SpellSubclassOption,
   SpellTime,
   WorkshopSpell,
@@ -222,4 +225,68 @@ export function getDefaultSubclassLevel(
   }
 
   return Math.min(circle * 2 - 1, SPELL_SUBCLASS_MAX_LEVEL);
+}
+
+/**
+ * Подклассы после выбора в окне: оставшиеся сохраняют уровень и порядок,
+ * новые добавляются в конец с уровнем по кругу заклинания.
+ * @param links - подклассы до выбора
+ * @param archetypeIds - выбранные подклассы
+ * @param spellLevel - круг заклинания
+ * @param subclasses - подклассы для выбора
+ */
+export function mergeSubclassLinks(
+  links: Array<SpellSubclassLink>,
+  archetypeIds: Array<number>,
+  spellLevel: number,
+  subclasses: Array<SpellSubclassOption>,
+): Array<SpellSubclassLink> {
+  const selected = new Set(archetypeIds);
+  const kept = links.filter((link) => selected.has(link.archetypeId));
+  const keptIds = new Set(kept.map((link) => link.archetypeId));
+  const subclassesById = new Map(subclasses.map((item) => [item.id, item]));
+
+  const added = archetypeIds
+    .filter((id) => !keptIds.has(id))
+    .map((id) => subclassesById.get(id))
+    .filter((item): item is SpellSubclassOption => item !== undefined)
+    .map((item) => ({
+      archetypeId: item.id,
+      level: getDefaultSubclassLevel(spellLevel, item),
+    }));
+
+  return [...kept, ...added];
+}
+
+/**
+ * Записи окна выбора: классы, подклассы и расы.
+ * @param options - списки для привязки заклинания
+ */
+export function getSpellPickerEntries(options: SpellLinkOptions): {
+  classes: Array<WorkshopPickerEntry>;
+  subclasses: Array<WorkshopPickerEntry>;
+  races: Array<WorkshopPickerEntry>;
+} {
+  return {
+    classes: options.classes.map((item) => ({
+      id: item.id,
+      name: item.name,
+      englishName: item.englishName,
+      source: item.source,
+    })),
+    subclasses: options.subclasses.map((item) => ({
+      id: item.id,
+      name: `${item.className}: ${item.name}`,
+      englishName: item.englishName,
+      source: item.source,
+      group: item.className,
+    })),
+    races: options.races.map((item) => ({
+      id: item.id,
+      name: item.parentName ? `${item.parentName}: ${item.name}` : item.name,
+      englishName: item.englishName,
+      source: item.source,
+      group: item.parentName ?? item.name,
+    })),
+  };
 }

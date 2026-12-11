@@ -342,3 +342,49 @@ export const WORKSHOP_WEIGHT_STEP = 0.1;
 
 /** Строки описания в редакторах. */
 export const WORKSHOP_DESCRIPTION_ROWS = 12;
+
+/** Сколько чипов поля выбора видно до кнопки «Показать ещё». */
+export const WORKSHOP_PICKER_CHIPS_LIMIT = 12;
+
+/** Подписи окна и поля выбора мастерской. */
+export const WORKSHOP_PICKER_TEXT = {
+  filters: 'Фильтры',
+  filtersHint: 'Отберите нужное и выбирайте из короткого списка.',
+  source: 'Источник',
+  resetFilters: 'Сбросить фильтры',
+  searchPlaceholder: 'Поиск по названию…',
+  emptyTitle: 'Ничего не найдено',
+  emptySubtitle: 'Измените запрос или сбросьте фильтры',
+  allTab: 'Все',
+  selectedTab: 'Выбранные',
+  empty: 'Ничего не выбрано',
+  emptySelectedSubtitle: 'Отметьте нужное на вкладке «Все»',
+  emptySelectedSearchSubtitle: 'Среди выбранного такого нет',
+  selectAll: 'Все',
+  selectAllAction: 'Выбрать все',
+  unselectAllAction: 'Снять все',
+  clear: 'Очистить',
+  cancel: 'Отмена',
+  save: 'Готово',
+  open: 'Выбрать',
+  change: 'Изменить',
+  remove: 'Убрать',
+  showMore: 'Показать ещё',
+  collapse: 'Свернуть',
+} as const;
+
+/** Иконки окна и поля выбора мастерской. */
+export const WORKSHOP_PICKER_ICON = {
+  open: 'tabler:list-search',
+  search: 'tabler:search',
+  filter: 'tabler:filter',
+  filterOff: 'tabler:filter-off',
+  clear: 'tabler:x',
+  empty: 'tabler:mood-empty',
+} as const;
+
+/** Вкладки списка окна выбора. */
+export const WORKSHOP_PICKER_VIEW = {
+  all: 'all',
+  selected: 'selected',
+} as const;
