@@ -52,6 +52,8 @@ export interface SpellLinks {
 export interface SpellClassOption {
   id: number;
   name: string;
+  /** Английское название; пусто, если его нет. */
+  englishName: string;
   source?: string;
 }
 
@@ -59,6 +61,8 @@ export interface SpellClassOption {
 export interface SpellSubclassOption {
   id: number;
   name: string;
+  /** Английское название; пусто, если его нет. */
+  englishName: string;
   classId: number;
   className: string;
   /** Чем считаются уровни в таблице заклинаний подкласса. */
@@ -70,6 +74,8 @@ export interface SpellSubclassOption {
 export interface SpellRaceOption {
   id: number;
   name: string;
+  /** Английское название; пусто, если его нет. */
+  englishName: string;
   /** Основная раса у разновидности. */
   parentName?: string;
   source?: string;

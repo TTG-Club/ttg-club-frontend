@@ -1,8 +1,10 @@
 <script setup lang="ts">
   import type { SpellLinkOptions, SpellLinks } from '../model';
 
+  import { WorkshopPickerField } from '../form';
   import {
-    getDefaultSubclassLevel,
+    getSpellPickerEntries,
+    mergeSubclassLinks,
     SPELL_LINKS_TEXT,
     SPELL_SUBCLASS_MAX_LEVEL,
     SPELL_SUBCLASS_SPELL_LEVEL_TYPE,
@@ -11,7 +13,8 @@
 
   /**
    * Кому доступно заклинание: списки заклинаний классов, таблицы заклинаний
-   * подклассов (с уровнем) и расы. Пока списки не загружены, поля закрыты.
+   * подклассов (с уровнем) и расы. Выбор — окном с поиском и фильтрами, как
+   * в каталоге нового сайта. Пока списки не загружены, поля закрыты.
    */
   const { options, spellLevel, isLoading, isDisabled } = defineProps<{
     options: SpellLinkOptions;
@@ -30,39 +33,12 @@
     levelUnit: string;
   }
 
-  const classItems = computed(() =>
-    options.classes.map((heroClass) => ({
-      label: heroClass.name,
-      value: heroClass.id,
-      description: heroClass.source,
-    })),
-  );
-
-  const raceItems = computed(() =>
-    options.races.map((race) => ({
-      label: race.parentName ? `${race.parentName}: ${race.name}` : race.name,
-      value: race.id,
-      description: race.source,
-    })),
-  );
+  const pickerEntries = computed(() => getSpellPickerEntries(options));
 
   const subclassesById = computed(
     () =>
       new Map(options.subclasses.map((subclass) => [subclass.id, subclass])),
   );
-
-  const subclassItems = computed(() => {
-    const added = new Set(
-      links.value.subclasses.map((link) => link.archetypeId),
-    );
-
-    return options.subclasses.map((subclass) => ({
-      label: `${subclass.className}: ${subclass.name}`,
-      value: subclass.id,
-      description: subclass.source,
-      disabled: added.has(subclass.id),
-    }));
-  });
 
   const subclassRows = computed<Array<SubclassRowView>>(() =>
     links.value.subclasses.map((link, index) => {
@@ -81,28 +57,20 @@
     }),
   );
 
-  /** Выбор в списке добавления: после добавления он снова пуст. */
-  const subclassToAdd = ref<number>();
-
-  /**
-   * Добавляет подкласс с уровнем по кругу заклинания.
-   * @param archetypeId - выбранный подкласс
-   */
-  function addSubclass(archetypeId: number | undefined): void {
-    const subclass =
-      archetypeId === undefined
-        ? undefined
-        : subclassesById.value.get(archetypeId);
-
-    if (subclass) {
-      links.value.subclasses.push({
-        archetypeId: subclass.id,
-        level: getDefaultSubclassLevel(spellLevel, subclass),
-      });
-    }
-
-    subclassToAdd.value = undefined;
-  }
+  /** Подклассы в окне выбора — по одному на архетип. */
+  const subclassIds = computed({
+    get: () => [
+      ...new Set(links.value.subclasses.map((link) => link.archetypeId)),
+    ],
+    set: (archetypeIds: Array<number>) => {
+      links.value.subclasses = mergeSubclassLinks(
+        links.value.subclasses,
+        archetypeIds,
+        spellLevel,
+        options.subclasses,
+      );
+    },
+  });
 
   /**
    * Меняет уровень подкласса.
@@ -132,39 +100,31 @@
       {{ SPELL_LINKS_TEXT.title }}
     </span>
 
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <UFormField :label="SPELL_LINKS_TEXT.classes">
-        <USelectMenu
-          v-model="links.classIds"
-          :items="classItems"
-          :loading="isLoading"
-          :disabled="isDisabled"
-          :placeholder="SPELL_LINKS_TEXT.placeholder"
-          value-key="value"
-          class="w-full"
-          multiple
-        />
-      </UFormField>
-
-      <UFormField :label="SPELL_LINKS_TEXT.races">
-        <USelectMenu
-          v-model="links.raceIds"
-          :items="raceItems"
-          :loading="isLoading"
-          :disabled="isDisabled"
-          :placeholder="SPELL_LINKS_TEXT.placeholder"
-          value-key="value"
-          class="w-full"
-          multiple
-        />
-      </UFormField>
-    </div>
+    <UFormField :label="SPELL_LINKS_TEXT.classes">
+      <WorkshopPickerField
+        v-model="links.classIds"
+        :title="SPELL_LINKS_TEXT.classes"
+        :entries="pickerEntries.classes"
+        :is-loading="isLoading"
+        :is-disabled="isDisabled"
+      />
+    </UFormField>
 
     <UFormField
       :label="SPELL_LINKS_TEXT.subclasses"
       :help="SPELL_LINKS_TEXT.subclassesHelp"
     >
       <div class="flex flex-col gap-2">
+        <WorkshopPickerField
+          v-model="subclassIds"
+          :title="SPELL_LINKS_TEXT.subclasses"
+          :entries="pickerEntries.subclasses"
+          :group-label="SPELL_LINKS_TEXT.subclassGroup"
+          :is-loading="isLoading"
+          :is-disabled="isDisabled"
+          is-chips-hidden
+        />
+
         <div
           v-for="(row, index) in subclassRows"
           :key="row.key"
@@ -194,18 +154,18 @@
             @click.left.exact.prevent="removeSubclass(index)"
           />
         </div>
-
-        <USelectMenu
-          :model-value="subclassToAdd"
-          :items="subclassItems"
-          :loading="isLoading"
-          :disabled="isDisabled"
-          :placeholder="SPELL_LINKS_TEXT.addSubclass"
-          value-key="value"
-          class="w-full"
-          @update:model-value="addSubclass"
-        />
       </div>
+    </UFormField>
+
+    <UFormField :label="SPELL_LINKS_TEXT.races">
+      <WorkshopPickerField
+        v-model="links.raceIds"
+        :title="SPELL_LINKS_TEXT.races"
+        :entries="pickerEntries.races"
+        :group-label="SPELL_LINKS_TEXT.raceGroup"
+        :is-loading="isLoading"
+        :is-disabled="isDisabled"
+      />
     </UFormField>
   </div>
 </template>

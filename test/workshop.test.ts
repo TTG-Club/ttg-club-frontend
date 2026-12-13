@@ -55,6 +55,7 @@ import {
   getWorkshopErrorIndexes,
   getWorkshopFieldTab,
   getWorkshopSlug,
+  mergeSubclassLinks,
   parseBaseItemOptions,
   parseBookCover,
   parseBookSources,
@@ -235,6 +236,7 @@ describe('форма заклинания', () => {
     const subclass = {
       id: 1,
       name: 'Домен жизни',
+      englishName: 'Life Domain',
       classId: 4,
       className: 'Жрец',
       spellLevelType: 'CLASS_LEVEL',
@@ -260,15 +262,51 @@ describe('форма заклинания', () => {
 
     expect(
       parseSpellLinkOptions({
-        classes: [{ id: 1, name: 'Бард', source: null }],
+        classes: [{ id: 1, name: 'Бард', englishName: 'Bard', source: null }],
         subclasses: [],
         races: [{ id: 2, name: 'Дроу', parentName: 'Эльф', source: 'PHB' }],
       }),
     ).toEqual({
-      classes: [{ id: 1, name: 'Бард', source: undefined }],
+      classes: [
+        { id: 1, name: 'Бард', englishName: 'Bard', source: undefined },
+      ],
       subclasses: [],
-      races: [{ id: 2, name: 'Дроу', parentName: 'Эльф', source: 'PHB' }],
+      races: [
+        {
+          id: 2,
+          name: 'Дроу',
+          englishName: '',
+          parentName: 'Эльф',
+          source: 'PHB',
+        },
+      ],
     });
+  });
+
+  it('после выбора подклассов сохраняет уровни и добавляет новые', () => {
+    const subclasses = [1, 2, 3].map((id) => ({
+      id,
+      name: `Подкласс ${id}`,
+      englishName: '',
+      classId: 4,
+      className: 'Жрец',
+      spellLevelType: 'CLASS_LEVEL',
+    }));
+
+    expect(
+      mergeSubclassLinks(
+        [
+          { archetypeId: 1, level: 7 },
+          { archetypeId: 2, level: 3 },
+        ],
+        [3, 2],
+        2,
+        subclasses,
+      ),
+    ).toEqual([
+      { archetypeId: 2, level: 3 },
+      { archetypeId: 3, level: 3 },
+    ]);
   });
 });
 

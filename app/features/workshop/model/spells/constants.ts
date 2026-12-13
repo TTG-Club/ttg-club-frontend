@@ -169,9 +169,9 @@ export const SPELL_LINKS_TEXT = {
   subclasses: 'Подклассы',
   subclassesHelp:
     'Заклинание в таблице заклинаний подкласса: уровень — как в этой таблице.',
-  addSubclass: 'Добавить подкласс',
+  subclassGroup: 'Класс',
+  raceGroup: 'Раса',
   races: 'Расы',
-  placeholder: 'Не выбрано',
   classLevel: 'ур. класса',
   spellLevel: 'ур. заклинания',
   removeSubclass: 'Убрать подкласс',
