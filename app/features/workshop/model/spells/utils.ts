@@ -1,11 +1,19 @@
 import type { SpellDamageData } from '~character/model';
 
+import type { WorkshopPickerEntry } from '../types';
 import type {
   SpellDamageForm,
   SpellDamageRollForm,
   SpellForm,
 } from './schemas';
-import type { SpellTime, WorkshopSpell } from './types';
+import type {
+  SpellLinkOptions,
+  SpellLinks,
+  SpellSubclassLink,
+  SpellSubclassOption,
+  SpellTime,
+  WorkshopSpell,
+} from './types';
 
 import { toOptionalMarkup, toOptionalText } from '../utils';
 import {
@@ -13,6 +21,8 @@ import {
   SPELL_DEFAULT_TIME_NUMBER,
   SPELL_DEFAULT_TIME_UNIT,
   SPELL_SCHOOL_OPTIONS,
+  SPELL_SUBCLASS_MAX_LEVEL,
+  SPELL_SUBCLASS_SPELL_LEVEL_TYPE,
   SPELL_TIME_ALTERNATIVE_SEPARATOR,
   SPELL_TIME_CONDITION_SEPARATOR,
   SPELL_TIME_UNIT_OPTIONS,
@@ -178,18 +188,105 @@ export function createSpellForm(spell?: WorkshopSpell): SpellForm {
  * Тело запроса сохранения: пустые необязательные поля не отправляются.
  * @param form - проверенная форма
  * @param source - аббревиатура книги-источника
+ * @param links - классы, подклассы и расы; без них связи не меняются
  */
 export function getSpellPayload(
   form: SpellForm,
   source: string | undefined,
+  links?: SpellLinks,
 ): Record<string, unknown> {
   return {
     ...form,
+    ...links,
     source: toOptionalText(source),
     additionalType: toOptionalText(form.additionalType),
     materialComponent: toOptionalText(form.materialComponent),
     timeCondition: toOptionalText(form.timeCondition),
     upper: toOptionalMarkup(form.upper),
     damage: getSpellDamagePayload(form.damage),
+  };
+}
+
+/**
+ * Уровень нового подкласса в таблице заклинаний. По уровням заклинаний —
+ * сам круг; по уровням класса — уровень полного заклинателя, на котором
+ * открывается этот круг (1, 3, 5…). Заговор считается первым кругом.
+ * @param spellLevel - круг заклинания
+ * @param subclass - подкласс
+ */
+export function getDefaultSubclassLevel(
+  spellLevel: number,
+  subclass: SpellSubclassOption,
+): number {
+  const circle = Math.max(spellLevel, 1);
+
+  if (subclass.spellLevelType === SPELL_SUBCLASS_SPELL_LEVEL_TYPE) {
+    return circle;
+  }
+
+  return Math.min(circle * 2 - 1, SPELL_SUBCLASS_MAX_LEVEL);
+}
+
+/**
+ * Подклассы после выбора в окне: оставшиеся сохраняют уровень и порядок,
+ * новые добавляются в конец с уровнем по кругу заклинания.
+ * @param links - подклассы до выбора
+ * @param archetypeIds - выбранные подклассы
+ * @param spellLevel - круг заклинания
+ * @param subclasses - подклассы для выбора
+ */
+export function mergeSubclassLinks(
+  links: Array<SpellSubclassLink>,
+  archetypeIds: Array<number>,
+  spellLevel: number,
+  subclasses: Array<SpellSubclassOption>,
+): Array<SpellSubclassLink> {
+  const selected = new Set(archetypeIds);
+  const kept = links.filter((link) => selected.has(link.archetypeId));
+  const keptIds = new Set(kept.map((link) => link.archetypeId));
+  const subclassesById = new Map(subclasses.map((item) => [item.id, item]));
+
+  const added = archetypeIds
+    .filter((id) => !keptIds.has(id))
+    .map((id) => subclassesById.get(id))
+    .filter((item): item is SpellSubclassOption => item !== undefined)
+    .map((item) => ({
+      archetypeId: item.id,
+      level: getDefaultSubclassLevel(spellLevel, item),
+    }));
+
+  return [...kept, ...added];
+}
+
+/**
+ * Записи окна выбора: классы, подклассы и расы.
+ * @param options - списки для привязки заклинания
+ */
+export function getSpellPickerEntries(options: SpellLinkOptions): {
+  classes: Array<WorkshopPickerEntry>;
+  subclasses: Array<WorkshopPickerEntry>;
+  races: Array<WorkshopPickerEntry>;
+} {
+  return {
+    classes: options.classes.map((item) => ({
+      id: item.id,
+      name: item.name,
+      englishName: item.englishName,
+      source: item.source,
+    })),
+    subclasses: options.subclasses.map((item) => ({
+      id: item.id,
+      name: `${item.className}: ${item.name}`,
+      englishName: item.englishName,
+      source: item.source,
+      group: item.className,
+    })),
+    races: options.races.map((item) => ({
+      id: item.id,
+      name: item.parentName ? `${item.parentName}: ${item.name}` : item.name,
+      englishName: item.englishName,
+      source: item.source,
+      group: item.parentName ?? item.name,
+    })),
   };
 }

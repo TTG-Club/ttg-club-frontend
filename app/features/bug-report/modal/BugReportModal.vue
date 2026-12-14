@@ -58,7 +58,14 @@
 
   const canUndo = computed<boolean>(() => !!canvasRef.value?.hasStrokes);
 
-  const isValid = computed(() => !!description.value.trim());
+  const hasDescription = computed(() => !!description.value.trim());
+
+  /** Скриншот говорит сам за себя, поэтому описание к нему необязательно. */
+  const isValid = computed(() => hasDescription.value || hasScreenshot.value);
+
+  const submitHint = computed(() =>
+    isValid.value ? '' : BUG_REPORT_TEXT.submitDisabledHint,
+  );
 
   const toolButtons = computed(() =>
     DRAWING_TOOL_BUTTONS.map(
@@ -152,7 +159,11 @@
     try {
       const screenshot = (await canvasRef.value?.exportToBlob()) ?? null;
 
-      await submit(description.value.trim(), screenshot, reportType.value);
+      await submit(
+        description.value.trim() || BUG_REPORT_TEXT.screenshotOnlyDescription,
+        screenshot,
+        reportType.value,
+      );
     } finally {
       isSubmitting.value = false;
     }
@@ -361,7 +372,7 @@
           <UFormField
             :label="typeText.description"
             :help="BUG_REPORT_TEXT.submitHint"
-            required
+            :required="!hasScreenshot"
           >
             <UTextarea
               v-model="description"
@@ -378,7 +389,14 @@
     </template>
 
     <template #footer>
-      <div class="flex w-full justify-end gap-2">
+      <div class="flex w-full items-center justify-end gap-2">
+        <span
+          v-if="submitHint"
+          class="mr-auto text-xs text-muted"
+        >
+          {{ submitHint }}
+        </span>
+
         <UButton
           :label="BUG_REPORT_TEXT.cancel"
           color="neutral"

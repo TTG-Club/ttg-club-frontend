@@ -6,7 +6,11 @@
   import { spellDetailSchema } from '~character/model';
   import { SpellBody } from '~character/spells';
 
-  import { useWorkshopPreview, useWorkshopSave } from '../composables';
+  import {
+    useSpellLinks,
+    useWorkshopPreview,
+    useWorkshopSave,
+  } from '../composables';
   import { WorkshopFormActions, WorkshopSourceSelect } from '../form';
   import { MarkupEditor } from '../markup-editor';
   import {
@@ -14,6 +18,7 @@
     getSpellPayload,
     getWorkshopSectionRoute,
     SPELL_EDITOR_TEXT,
+    SPELL_LINKS_TEXT,
     SPELL_MAX_LEVEL,
     SPELL_SCHOOL_OPTIONS,
     SPELL_TIME_UNIT_OPTIONS,
@@ -24,6 +29,7 @@
   } from '../model';
   import { WorkshopPreviewDrawer } from '../preview';
   import SpellDamageEditor from './SpellDamageEditor.vue';
+  import SpellLinksEditor from './SpellLinksEditor.vue';
 
   /** Форма заклинания: без записи — создание нового. */
   const { spell = undefined } = defineProps<{
@@ -48,6 +54,29 @@
   }));
 
   const isCantrip = computed(() => state.level === 0);
+
+  const {
+    links,
+    options: linkOptions,
+    isLoading: isLinksLoading,
+    isReady: isLinksReady,
+    isError: isLinksError,
+  } = useSpellLinks(spell?.id);
+
+  const isLinksDisabled = computed(() => !isLinksReady.value);
+
+  /**
+   * Тело запроса: связи уходят, только если они загружены, — иначе бэкенд
+   * их не трогает.
+   * @param form - проверенная форма
+   */
+  function getPayload(form: SpellForm): Record<string, unknown> {
+    return getSpellPayload(
+      form,
+      source.value,
+      isLinksReady.value ? links.value : undefined,
+    );
+  }
 
   const cancelTo = getWorkshopSectionRoute(SPELLS_WORKSHOP_KEY);
 
@@ -86,12 +115,12 @@
     });
 
     if (data) {
-      await showPreview(getSpellPayload(data, source.value));
+      await showPreview(getPayload(data));
     }
   }
 
   async function submit(event: FormSubmitEvent<SpellForm>): Promise<void> {
-    const saved = await save(getSpellPayload(event.data, source.value));
+    const saved = await save(getPayload(event.data));
 
     if (saved) {
       emit('saved', saved.englishName);
@@ -286,6 +315,24 @@
       <SpellDamageEditor
         v-model="state.damage"
         :is-cantrip="isCantrip"
+      />
+    </div>
+
+    <div class="col-span-full flex flex-col gap-2">
+      <UAlert
+        v-if="isLinksError"
+        :description="SPELL_LINKS_TEXT.loadError"
+        :icon="WORKSHOP_ICON.error"
+        color="warning"
+        variant="subtle"
+      />
+
+      <SpellLinksEditor
+        v-model="links"
+        :options="linkOptions"
+        :spell-level="state.level"
+        :is-loading="isLinksLoading"
+        :is-disabled="isLinksDisabled"
       />
     </div>
 

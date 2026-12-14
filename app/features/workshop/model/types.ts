@@ -26,3 +26,15 @@ export interface SelectOption {
   label: string;
   value: string;
 }
+
+/** Запись в окне выбора мастерской. */
+export interface WorkshopPickerEntry {
+  id: number;
+  name: string;
+  /** Английское название; пусто, если его нет. */
+  englishName: string;
+  /** Аббревиатура книги-источника. */
+  source?: string;
+  /** Группа для фильтра: класс подкласса, основная раса разновидности. */
+  group?: string;
+}

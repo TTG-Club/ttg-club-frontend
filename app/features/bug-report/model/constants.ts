@@ -99,6 +99,8 @@ export const BUG_REPORT_TEXT = {
   removeScreenshot: 'Убрать скриншот',
   cancel: 'Отменить',
   submit: 'Отправить',
+  submitDisabledHint: 'Опишите проблему или вставьте скриншот',
+  screenshotOnlyDescription: 'Скриншот без описания',
   failed: 'Ошибка отправки',
   failedDescription:
     'Не удалось отправить баг-репорт. Пожалуйста, попробуйте позже.',

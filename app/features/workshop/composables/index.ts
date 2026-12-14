@@ -5,6 +5,7 @@ export * from './useExpandedItems';
 export * from './useFilterGroups';
 export * from './useMagicItemBaseOptions';
 export * from './useRaceParentOptions';
+export * from './useSpellLinks';
 export * from './useWorkshopEditPage';
 export * from './useWorkshopFormTabs';
 export * from './useWorkshopImages';
