@@ -20,8 +20,9 @@
     useWorkshopSave,
   } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopImages } from '../images';
@@ -29,6 +30,7 @@
   import { WorkshopMechanicsEditor } from '../mechanics';
   import {
     CLASS_DICE_OPTIONS,
+    CLASS_EDITOR_CARD_TEXT,
     CLASS_EDITOR_TAB,
     CLASS_EDITOR_TAB_TEXT,
     CLASS_EDITOR_TEXT,
@@ -47,6 +49,7 @@
     OPTION_TYPES_FILTER_KEY,
     OPTIONS_FILTER_PATH,
     WORKSHOP_ABILITY_OPTIONS,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_IMAGE_TEXT,
@@ -234,14 +237,26 @@
     ref="form"
     :schema="classFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
     @error="handleError"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
-    />
+    >
+      <UFormField
+        :label="CLASS_EDITOR_TEXT.accusativeName"
+        name="accusativeName"
+      >
+        <UInput
+          v-model="state.accusativeName"
+          class="w-full"
+        />
+      </UFormField>
+
+      <WorkshopSourceSelect v-model="source" />
+    </WorkshopBaseInfo>
 
     <!-- Вкладки не размонтируются: поля скрытых вкладок остаются в форме,
       и сохранение проверяет их наравне с открытой -->
@@ -253,239 +268,245 @@
       variant="pill"
     >
       <template #main>
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.accusativeName"
-          name="accusativeName"
-          class="col-span-2"
-        >
-          <UInput
-            v-model="state.accusativeName"
-            class="w-full"
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.diceHp"
+                name="diceHp"
+                required
+                class="col-span-2"
+              >
+                <USelect
+                  v-model="state.diceHp"
+                  :items="diceItems"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.diceHp"
-          name="diceHp"
-          required
-          class="col-span-2"
-        >
-          <USelect
-            v-model="state.diceHp"
-            :items="diceItems"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="WORKSHOP_FIELD_TEXT.page"
+                name="page"
+              >
+                <UInputNumber
+                  v-model="state.page"
+                  :min="1"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.archetypeName"
-          name="archetypeName"
-          class="col-span-2"
-        >
-          <UInput
-            v-model="state.archetypeName"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.icon"
+                name="icon"
+              >
+                <UInput
+                  v-model="state.icon"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.archetypeLevel"
-          name="enabledArhitypeLevel"
-        >
-          <UInputNumber
-            v-model="state.enabledArhitypeLevel"
-            :min="0"
-            :max="CLASS_LEVELS.length"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.archetypeName"
+                name="archetypeName"
+                class="col-span-2"
+              >
+                <UInput
+                  v-model="state.archetypeName"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.page"
-          name="page"
-        >
-          <UInputNumber
-            v-model="state.page"
-            :min="1"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.archetypeLevel"
+                name="enabledArhitypeLevel"
+                class="col-span-2"
+              >
+                <UInputNumber
+                  v-model="state.enabledArhitypeLevel"
+                  :min="0"
+                  :max="CLASS_LEVELS.length"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.optionType"
-          name="optionType"
-          class="col-span-2"
-        >
-          <USelectMenu
-            v-model="state.optionType"
-            :items="optionTypeItems"
-            :loading="isOptionTypesLoading"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            value-key="value"
-            class="w-full"
-            clear
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.optionType"
+                name="optionType"
+                class="col-span-2"
+              >
+                <USelectMenu
+                  v-model="state.optionType"
+                  :items="optionTypeItems"
+                  :loading="isOptionTypesLoading"
+                  :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+                  value-key="value"
+                  class="w-full"
+                  clear
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.icon"
-          name="icon"
-        >
-          <UInput
-            v-model="state.icon"
-            class="w-full"
-          />
-        </UFormField>
+              <div class="col-span-2 flex items-center pt-6">
+                <UCheckbox
+                  v-model="state.sidekick"
+                  :label="CLASS_EDITOR_TEXT.sidekick"
+                  name="sidekick"
+                />
+              </div>
+            </div>
+          </WorkshopFormCard>
 
-        <div class="flex items-center pt-6">
-          <UCheckbox
-            v-model="state.sidekick"
-            :label="CLASS_EDITOR_TEXT.sidekick"
-            name="sidekick"
-          />
-        </div>
-
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.description"
-          name="description"
-          class="col-span-full"
-          required
-        >
-          <MarkupEditor v-model="state.description" />
-        </UFormField>
-
-        <div class="col-span-full">
-          <WorkshopSourceSelect v-model="source" />
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+            <UFormField
+              :label="WORKSHOP_FIELD_TEXT.description"
+              name="description"
+              required
+            >
+              <MarkupEditor v-model="state.description" />
+            </UFormField>
+          </WorkshopFormCard>
         </div>
       </template>
 
       <template #proficiencies>
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.primaryAbilities"
-          name="primaryAbilities"
-          class="col-span-2"
-        >
-          <USelectMenu
-            v-model="state.primaryAbilities"
-            :items="abilityItems"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            :search-input="false"
-            value-key="value"
-            class="w-full"
-            multiple
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="CLASS_EDITOR_CARD_TEXT.abilitiesAndSkills">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.primaryAbilities"
+                name="primaryAbilities"
+                class="col-span-2"
+              >
+                <USelectMenu
+                  v-model="state.primaryAbilities"
+                  :items="abilityItems"
+                  :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+                  :search-input="false"
+                  value-key="value"
+                  class="w-full"
+                  multiple
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.savingThrows"
-          name="savingThrows"
-          class="col-span-2"
-        >
-          <UInput
-            v-model="state.savingThrows"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.savingThrows"
+                name="savingThrows"
+                class="col-span-2"
+              >
+                <UInput
+                  v-model="state.savingThrows"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.skillAvailableCount"
-          name="skillAvailableCount"
-        >
-          <UInputNumber
-            v-model="state.skillAvailableCount"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.skillAvailableCount"
+                name="skillAvailableCount"
+              >
+                <UInputNumber
+                  v-model="state.skillAvailableCount"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.availableSkills"
-          name="availableSkills"
-          class="col-span-2 md:col-span-3"
-        >
-          <USelectMenu
-            v-model="state.availableSkills"
-            :items="skillItems"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            value-key="value"
-            class="w-full"
-            multiple
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.availableSkills"
+                name="availableSkills"
+                class="col-span-2 md:col-span-3"
+              >
+                <USelectMenu
+                  v-model="state.availableSkills"
+                  :items="skillItems"
+                  :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+                  value-key="value"
+                  class="w-full"
+                  multiple
+                />
+              </UFormField>
+            </div>
+          </WorkshopFormCard>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.armor"
-          name="armor"
-          class="col-span-full"
-        >
-          <MarkupEditor v-model="state.armor" />
-        </UFormField>
+          <WorkshopFormCard :title="CLASS_EDITOR_CARD_TEXT.proficiencies">
+            <div class="flex flex-col gap-3">
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.armor"
+                name="armor"
+              >
+                <MarkupEditor v-model="state.armor" />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.weapon"
-          name="weapon"
-          class="col-span-full"
-        >
-          <MarkupEditor v-model="state.weapon" />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.weapon"
+                name="weapon"
+              >
+                <MarkupEditor v-model="state.weapon" />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.tools"
-          name="tools"
-          class="col-span-full"
-        >
-          <MarkupEditor v-model="state.tools" />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.tools"
+                name="tools"
+              >
+                <MarkupEditor v-model="state.tools" />
+              </UFormField>
+            </div>
+          </WorkshopFormCard>
+        </div>
       </template>
 
       <template #spellcasting>
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.spellcasterType"
-          name="spellcasterType"
-          class="col-span-2"
-        >
-          <USelect
-            v-model="state.spellcasterType"
-            :items="spellcasterItems"
-            class="w-full"
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="CLASS_EDITOR_CARD_TEXT.spellcasting">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-6">
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.spellcasterType"
+                name="spellcasterType"
+                class="col-span-2"
+              >
+                <USelect
+                  v-model="state.spellcasterType"
+                  :items="spellcasterItems"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.spellAbility"
-          name="spellAbility"
-          class="col-span-2"
-        >
-          <USelectMenu
-            v-model="state.spellAbility"
-            :items="abilityItems"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            :search-input="false"
-            value-key="value"
-            class="w-full"
-            clear
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.spellAbility"
+                name="spellAbility"
+                class="col-span-2"
+              >
+                <USelectMenu
+                  v-model="state.spellAbility"
+                  :items="abilityItems"
+                  :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+                  :search-input="false"
+                  value-key="value"
+                  class="w-full"
+                  clear
+                />
+              </UFormField>
 
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.slotsReset"
-          name="slotsReset"
-          class="col-span-2"
-        >
-          <USelectMenu
-            v-model="state.slotsReset"
-            :items="restItems"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            :search-input="false"
-            value-key="value"
-            class="w-full"
-            clear
-          />
-        </UFormField>
+              <UFormField
+                :label="CLASS_EDITOR_TEXT.slotsReset"
+                name="slotsReset"
+                class="col-span-2"
+              >
+                <USelectMenu
+                  v-model="state.slotsReset"
+                  :items="restItems"
+                  :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+                  :search-input="false"
+                  value-key="value"
+                  class="w-full"
+                  clear
+                />
+              </UFormField>
+            </div>
+          </WorkshopFormCard>
+        </div>
       </template>
 
       <template #table>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ClassTableEditor
             v-model="state.tableColumns"
             field-name="tableColumns"
@@ -494,7 +515,7 @@
       </template>
 
       <template #traits>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ClassTraitsEditor
             ref="traits"
             v-model="state.classTraits"
@@ -506,15 +527,16 @@
       </template>
 
       <template #equipment>
-        <UFormField
-          :label="CLASS_EDITOR_TEXT.equipment"
-          name="equipment"
-          class="col-span-full"
-        >
-          <MarkupEditor v-model="state.equipment" />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="CLASS_EDITOR_CARD_TEXT.equipment">
+            <UFormField
+              :label="CLASS_EDITOR_TEXT.equipment"
+              name="equipment"
+            >
+              <MarkupEditor v-model="state.equipment" />
+            </UFormField>
+          </WorkshopFormCard>
 
-        <div class="col-span-full">
           <ClassStartingEquipmentEditor
             v-model="state.startingEquipment"
             :equipment-text="state.equipment"
@@ -524,14 +546,16 @@
       </template>
 
       <template #mechanics>
-        <WorkshopMechanicsEditor
-          v-model="state.mechanics"
-          :kind="MECHANICS_KIND.class"
-        />
+        <div class="grid gap-8">
+          <WorkshopMechanicsEditor
+            v-model="state.mechanics"
+            :kind="MECHANICS_KIND.class"
+          />
+        </div>
       </template>
 
       <template #activeEffects>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ActiveEffects
             v-model="state.activeEffects"
             :context="EFFECT_FORM_CONTEXT.feature"
@@ -542,12 +566,16 @@
       </template>
 
       <template #images>
-        <WorkshopImages
-          v-if="imagesEntryId !== undefined"
-          :type="WorkshopImageType.CLASS"
-          :entry-id="imagesEntryId"
-          is-title-hidden
-        />
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_IMAGE_TEXT.title">
+            <WorkshopImages
+              v-if="imagesEntryId !== undefined"
+              :type="WorkshopImageType.CLASS"
+              :entry-id="imagesEntryId"
+              is-title-hidden
+            />
+          </WorkshopFormCard>
+        </div>
       </template>
     </UTabs>
 

@@ -10,13 +10,15 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { MarkupEditor } from '../markup-editor';
   import { WorkshopMechanicsEditor } from '../mechanics';
   import {
+    BACKGROUND_EDITOR_CARD_TEXT,
     BACKGROUND_EDITOR_TEXT,
     backgroundFormSchema,
     BACKGROUNDS_WORKSHOP_KEY,
@@ -26,6 +28,7 @@
     LIFE_STYLE_OPTIONS,
     MECHANICS_KIND,
     MECHANICS_TEXT,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_SKILL_OPTIONS,
@@ -104,166 +107,168 @@
     ref="form"
     :schema="backgroundFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.lifeStyle"
-      name="lifeStyle"
-      class="col-span-2"
     >
-      <USelectMenu
-        v-model="state.lifeStyle"
-        :items="lifeStyleItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        clear
-      />
-    </UFormField>
+      <WorkshopSourceSelect v-model="source" />
+    </WorkshopBaseInfo>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.skills"
-      name="skills"
-      class="col-span-2"
-    >
-      <USelectMenu
-        v-model="state.skills"
-        :items="skillItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.lifeStyle"
+          name="lifeStyle"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.lifeStyle"
+            :items="lifeStyleItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            clear
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.otherSkills"
-      :help="BACKGROUND_EDITOR_TEXT.otherSkillsHelp"
-      name="otherSkills"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.otherSkills"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.startGold"
+          name="startGold"
+        >
+          <UInputNumber
+            v-model="state.startGold"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.toolOwnership"
-      name="toolOwnership"
-      class="col-span-2"
-    >
-      <MarkupEditor v-model="state.toolOwnership" />
-    </UFormField>
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.skills"
+          name="skills"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.skills"
+            :items="skillItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.startGold"
-      name="startGold"
-    >
-      <UInputNumber
-        v-model="state.startGold"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.otherSkills"
+          :help="BACKGROUND_EDITOR_TEXT.otherSkillsHelp"
+          name="otherSkills"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.otherSkills"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.equipments"
-      :help="BACKGROUND_EDITOR_TEXT.listHelp"
-      name="equipments"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.equipments" />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.languages"
+          :help="BACKGROUND_EDITOR_TEXT.listHelp"
+          name="languages"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.languages"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.languages"
-      :help="BACKGROUND_EDITOR_TEXT.listHelp"
-      name="languages"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.languages"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.language"
+          :help="BACKGROUND_EDITOR_TEXT.languageHelp"
+          name="language"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.language"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.language"
-      :help="BACKGROUND_EDITOR_TEXT.languageHelp"
-      name="language"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.language"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.toolOwnership"
+          name="toolOwnership"
+          class="col-span-full"
+        >
+          <MarkupEditor v-model="state.toolOwnership" />
+        </UFormField>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <MarkupEditor v-model="state.description" />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.equipments"
+          :help="BACKGROUND_EDITOR_TEXT.listHelp"
+          name="equipments"
+          class="col-span-full"
+        >
+          <MarkupEditor v-model="state.equipments" />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.skillName"
-      name="skillName"
-      class="col-span-full"
-    >
-      <UInput
-        v-model="state.skillName"
-        class="w-full"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <MarkupEditor v-model="state.description" />
+      </UFormField>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.skillDescription"
-      name="skillDescription"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.skillDescription" />
-    </UFormField>
+    <WorkshopFormCard :title="BACKGROUND_EDITOR_CARD_TEXT.skill">
+      <div class="flex flex-col gap-3">
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.skillName"
+          name="skillName"
+        >
+          <UInput
+            v-model="state.skillName"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.personalization"
-      name="personalization"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.personalization" />
-    </UFormField>
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.skillDescription"
+          name="skillDescription"
+        >
+          <MarkupEditor v-model="state.skillDescription" />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <div class="col-span-full">
-      <PersonalizationTablesEditor v-model="state.personalizationTables" />
-    </div>
+    <WorkshopFormCard :title="BACKGROUND_EDITOR_CARD_TEXT.personalization">
+      <UFormField
+        :label="BACKGROUND_EDITOR_TEXT.personalization"
+        name="personalization"
+      >
+        <MarkupEditor v-model="state.personalization" />
+      </UFormField>
+    </WorkshopFormCard>
+
+    <PersonalizationTablesEditor v-model="state.personalizationTables" />
 
     <WorkshopMechanicsEditor
       v-model="state.mechanics"
       :kind="MECHANICS_KIND.feat"
     />
 
-    <div class="col-span-full">
-      <ActiveEffects
-        v-model="state.activeEffects"
-        :context="EFFECT_FORM_CONTEXT.feature"
-        :origin="EFFECT_ORIGIN.feature"
-        :title="MECHANICS_TEXT.effectsTitle"
-      />
-    </div>
-
-    <div class="col-span-full">
-      <WorkshopSourceSelect v-model="source" />
-    </div>
+    <ActiveEffects
+      v-model="state.activeEffects"
+      :context="EFFECT_FORM_CONTEXT.feature"
+      :origin="EFFECT_ORIGIN.feature"
+      :title="MECHANICS_TEXT.effectsTitle"
+    />
 
     <WorkshopFormActions
       :is-editing="!!background"

@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { MarkupEditor } from '../markup-editor';
@@ -20,6 +21,7 @@
     SCREEN_EDITOR_TEXT,
     screenFormSchema,
     SCREENS_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_TEXT,
@@ -95,72 +97,75 @@
     ref="form"
     :schema="screenFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="SCREEN_EDITOR_TEXT.category"
-      name="category"
-      class="col-span-2"
     >
-      <UInput
-        v-model="state.category"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="SCREEN_EDITOR_TEXT.icon"
-      name="icon"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.icon"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="SCREEN_EDITOR_TEXT.order"
-      name="order"
-    >
-      <UInputNumber
-        v-model="state.order"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      v-if="screen.parent"
-      :label="SCREEN_EDITOR_TEXT.parent"
-      class="col-span-2 md:col-span-3"
-    >
-      <UButton
-        :to="screen.parent.url"
-        :label="screen.parent.name"
-        class="px-0"
-        variant="link"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.description" />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="SCREEN_EDITOR_TEXT.category"
+          name="category"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.category"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="SCREEN_EDITOR_TEXT.icon"
+          name="icon"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.icon"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="SCREEN_EDITOR_TEXT.order"
+          name="order"
+        >
+          <UInputNumber
+            v-model="state.order"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          v-if="screen.parent"
+          :label="SCREEN_EDITOR_TEXT.parent"
+          class="col-span-2 md:col-span-3"
+        >
+          <UButton
+            :to="screen.parent.url"
+            :label="screen.parent.name"
+            class="px-0"
+            variant="link"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+      >
+        <MarkupEditor v-model="state.description" />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-saving="isSaving"

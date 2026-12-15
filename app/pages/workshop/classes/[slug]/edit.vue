@@ -1,9 +1,9 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { ClassEditor } from '~workshop/classes';
   import { useWorkshopEditPage } from '~workshop/composables';
   import { WorkshopEditFrame } from '~workshop/entry-state';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import {
     CLASS_EDITOR_TEXT,
     CLASSES_REFERENCE_PATH,
@@ -38,7 +38,10 @@
 </script>
 
 <template>
-  <SectionLayout :title="CLASS_EDITOR_TEXT.editTitle">
+  <WorkshopEditorLayout
+    :title="CLASS_EDITOR_TEXT.editTitle"
+    :section-key="CLASSES_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
@@ -60,5 +63,5 @@
         </WorkshopEditFrame>
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>
