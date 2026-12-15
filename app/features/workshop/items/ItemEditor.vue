@@ -12,8 +12,9 @@
     useWorkshopSave,
   } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -28,6 +29,7 @@
     itemFormSchema,
     ITEMS_FILTER_PATH,
     ITEMS_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_CURRENCY_OPTIONS,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
@@ -116,84 +118,87 @@
     :schema="itemFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="ITEM_EDITOR_TEXT.categories"
-      name="categories"
-      class="col-span-2"
     >
-      <USelectMenu
-        v-model="state.categories"
-        :items="categoryItems"
-        :loading="isCategoriesLoading"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.cost"
-      name="cost"
-    >
-      <UInputNumber
-        v-model="state.cost"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.currency"
-      name="currency"
-    >
-      <USelectMenu
-        v-model="state.currency"
-        :items="currencyItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        :search-input="false"
-        value-key="value"
-        class="w-full"
-        clear
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.weight"
-      :help="WORKSHOP_FIELD_TEXT.weightHelp"
-      name="weight"
-    >
-      <UInputNumber
-        v-model="state.weight"
-        :min="0"
-        :step="WORKSHOP_WEIGHT_STEP"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="ITEM_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="ITEM_EDITOR_TEXT.categories"
+          name="categories"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.categories"
+            :items="categoryItems"
+            :loading="isCategoriesLoading"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.cost"
+          name="cost"
+        >
+          <UInputNumber
+            v-model="state.cost"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.currency"
+          name="currency"
+        >
+          <USelectMenu
+            v-model="state.currency"
+            :items="currencyItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            :search-input="false"
+            value-key="value"
+            class="w-full"
+            clear
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.weight"
+          :help="WORKSHOP_FIELD_TEXT.weightHelp"
+          name="weight"
+        >
+          <UInputNumber
+            v-model="state.weight"
+            :min="0"
+            :step="WORKSHOP_WEIGHT_STEP"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="ITEM_DESCRIPTION_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-editing="!!item"

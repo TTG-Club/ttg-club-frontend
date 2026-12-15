@@ -12,8 +12,9 @@
     useWorkshopSave,
   } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -29,6 +30,7 @@
     godFormSchema,
     GODS_FILTER_PATH,
     GODS_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_ROUTE,
@@ -116,158 +118,162 @@
     :schema="godFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.commitment"
-      name="commitment"
-      class="col-span-2"
     >
-      <UInput
-        v-model="state.commitment"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.sex"
-      name="sex"
-      required
-      class="col-span-2"
-    >
-      <USelect
-        v-model="state.sex"
-        :items="sexItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.rank"
-      name="rank"
-      required
-      class="col-span-2"
-    >
-      <USelect
-        v-model="state.rank"
-        :items="rankItems"
-        :loading="isFiltersLoading"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.alignment"
-      name="alignment"
-      required
-      class="col-span-2"
-    >
-      <USelect
-        v-model="state.alignment"
-        :items="alignmentItems"
-        :loading="isFiltersLoading"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.pantheon"
-      name="pantheonId"
-      required
-      class="col-span-2"
-    >
-      <USelectMenu
-        v-model="state.pantheonId"
-        :items="pantheonItems"
-        :loading="isFiltersLoading"
-        value-key="value"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.page"
-      name="page"
-    >
-      <UInputNumber
-        v-model="state.page"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.domains"
-      name="domains"
-      class="col-span-full"
-      required
-    >
-      <USelectMenu
-        v-model="state.domains"
-        :items="domainItems"
-        :loading="isFiltersLoading"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.symbol"
-      name="symbol"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.symbol"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.nicknames"
-      :help="GOD_EDITOR_TEXT.nicknamesHelp"
-      name="nicknames"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.nicknames"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="GOD_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="GOD_EDITOR_TEXT.alternativeDescription"
-      name="alternativeDescription"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.alternativeDescription"
-        :rows="GOD_ALTERNATIVE_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.page"
+        name="page"
+      >
+        <UInputNumber
+          v-model="state.page"
+          :min="1"
+          class="w-full"
+        />
+      </UFormField>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="GOD_EDITOR_TEXT.commitment"
+          name="commitment"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.commitment"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.sex"
+          name="sex"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.sex"
+            :items="sexItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.rank"
+          name="rank"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.rank"
+            :items="rankItems"
+            :loading="isFiltersLoading"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.alignment"
+          name="alignment"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.alignment"
+            :items="alignmentItems"
+            :loading="isFiltersLoading"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.pantheon"
+          name="pantheonId"
+          required
+          class="col-span-full"
+        >
+          <USelectMenu
+            v-model="state.pantheonId"
+            :items="pantheonItems"
+            :loading="isFiltersLoading"
+            value-key="value"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.domains"
+          name="domains"
+          required
+          class="col-span-full"
+        >
+          <USelectMenu
+            v-model="state.domains"
+            :items="domainItems"
+            :loading="isFiltersLoading"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.symbol"
+          name="symbol"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.symbol"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.nicknames"
+          :help="GOD_EDITOR_TEXT.nicknamesHelp"
+          name="nicknames"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.nicknames"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <div class="flex flex-col gap-3">
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.description"
+          name="description"
+        >
+          <WorkshopHtmlEditor
+            v-model="state.description"
+            :rows="GOD_DESCRIPTION_ROWS"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="GOD_EDITOR_TEXT.alternativeDescription"
+          name="alternativeDescription"
+        >
+          <WorkshopHtmlEditor
+            v-model="state.alternativeDescription"
+            :rows="GOD_ALTERNATIVE_DESCRIPTION_ROWS"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-saving="isSaving"

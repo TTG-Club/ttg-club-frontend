@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -21,6 +22,7 @@
     RULE_EDITOR_TEXT,
     ruleFormSchema,
     RULES_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_ROUTE,
@@ -98,53 +100,51 @@
     :schema="ruleFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="RULE_EDITOR_TEXT.type"
-      name="type"
-      required
-      class="col-span-2"
     >
-      <UInput
-        v-model="state.type"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="RULE_EDITOR_TEXT.type"
+        name="type"
+        required
+      >
+        <UInput
+          v-model="state.type"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.page"
-      name="page"
-    >
-      <UInputNumber
-        v-model="state.page"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="RULE_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.page"
+        name="page"
+      >
+        <UInputNumber
+          v-model="state.page"
+          :min="1"
+          class="w-full"
+        />
+      </UFormField>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="RULE_DESCRIPTION_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-saving="isSaving"

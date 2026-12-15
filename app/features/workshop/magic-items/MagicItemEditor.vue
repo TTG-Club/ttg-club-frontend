@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -25,6 +26,7 @@
     MAGIC_ITEMS_API_SECTION,
     MAGIC_ITEMS_WORKSHOP_KEY,
     magicItemFormSchema,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_TEXT,
@@ -114,130 +116,133 @@
     :schema="magicItemFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.rarity"
-      name="rarity"
-      required
-      class="col-span-2"
     >
-      <USelect
-        v-model="state.rarity"
-        :items="rarityItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.type"
-      name="type"
-      required
-      class="col-span-2"
-    >
-      <USelect
-        v-model="state.type"
-        :items="typeItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.special"
-      :help="MAGIC_ITEM_EDITOR_TEXT.specialHelp"
-      name="special"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.special"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.charge"
-      name="charge"
-    >
-      <UInputNumber
-        v-model="state.charge"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.cost"
-      name="cost"
-    >
-      <UInputNumber
-        v-model="state.cost"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.bonus"
-      name="bonus"
-    >
-      <UInputNumber
-        v-model="state.bonus"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="col-span-full flex flex-wrap items-center gap-x-6 gap-y-3">
-      <UCheckbox
-        v-model="state.customization"
-        :label="MAGIC_ITEM_EDITOR_TEXT.customization"
-      />
-
-      <UCheckbox
-        v-model="state.consumed"
-        :label="MAGIC_ITEM_EDITOR_TEXT.consumed"
-      />
-
-      <UCheckbox
-        v-model="state.curse"
-        :label="MAGIC_ITEM_EDITOR_TEXT.curse"
-      />
-    </div>
-
-    <UFormField
-      :label="MAGIC_ITEM_EDITOR_TEXT.custSpecial"
-      :help="MAGIC_ITEM_EDITOR_TEXT.custSpecialHelp"
-      name="custSpecial"
-      class="col-span-full"
-    >
-      <UInput
-        v-model="state.custSpecial"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="MAGIC_ITEM_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.rarity"
+          name="rarity"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.rarity"
+            :items="rarityItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.type"
+          name="type"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.type"
+            :items="typeItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.special"
+          :help="MAGIC_ITEM_EDITOR_TEXT.specialHelp"
+          name="special"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.special"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.charge"
+          name="charge"
+        >
+          <UInputNumber
+            v-model="state.charge"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.cost"
+          name="cost"
+        >
+          <UInputNumber
+            v-model="state.cost"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.bonus"
+          name="bonus"
+        >
+          <UInputNumber
+            v-model="state.bonus"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
+
+        <div class="col-span-full flex flex-wrap items-center gap-x-6 gap-y-3">
+          <UCheckbox
+            v-model="state.customization"
+            :label="MAGIC_ITEM_EDITOR_TEXT.customization"
+          />
+
+          <UCheckbox
+            v-model="state.consumed"
+            :label="MAGIC_ITEM_EDITOR_TEXT.consumed"
+          />
+
+          <UCheckbox
+            v-model="state.curse"
+            :label="MAGIC_ITEM_EDITOR_TEXT.curse"
+          />
+        </div>
+
+        <UFormField
+          :label="MAGIC_ITEM_EDITOR_TEXT.custSpecial"
+          :help="MAGIC_ITEM_EDITOR_TEXT.custSpecialHelp"
+          name="custSpecial"
+          class="col-span-full"
+        >
+          <UInput
+            v-model="state.custSpecial"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="MAGIC_ITEM_DESCRIPTION_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-editing="!!magicItem"

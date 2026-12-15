@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -38,6 +39,7 @@
     RACE_SIZE_OPTIONS,
     saveWorkshopCreature,
     WORKSHOP_ABILITY_OPTIONS,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_SKILL_OPTIONS,
@@ -149,236 +151,262 @@
     :schema="creatureFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.size"
-      name="size"
-      class="col-span-2"
-      required
     >
-      <USelect
-        v-model="state.size"
-        :items="sizeItems"
-        class="w-full"
-      />
-    </UFormField>
+      <WorkshopSourceSelect v-model="source" />
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.type"
-      name="type"
-      class="col-span-2"
-      required
-    >
-      <USelect
-        v-model="state.type"
-        :items="typeItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.alignment"
-      name="alignment"
-      class="col-span-2"
-      required
-    >
-      <USelect
-        v-model="state.alignment"
-        :items="alignmentItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.challengeRating"
-      name="challengeRating"
-      required
-    >
-      <UInput
-        v-model="state.challengeRating"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.armorClass"
-      name="armorClass"
-      required
-    >
-      <UInputNumber
-        v-model="state.armorClass"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.armorText"
-      name="armorText"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.armorText"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.armors"
-      name="armors"
-      class="col-span-2 md:col-span-4 lg:col-span-2"
-    >
-      <USelectMenu
-        v-model="state.armors"
-        :items="armorItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <h3 class="col-span-full pt-2 text-base font-semibold text-highlighted">
-      {{ CREATURE_EDITOR_TEXT.hitsTitle }}
-    </h3>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.diceCount"
-      name="diceCount"
-      required
-    >
-      <UInputNumber
-        v-model="state.diceCount"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField :label="CREATURE_EDITOR_TEXT.average">
-      <UInput
-        :model-value="averageText"
-        class="w-full"
-        readonly
-      />
-    </UFormField>
-
-    <UFormField :label="CREATURE_EDITOR_TEXT.formula">
-      <UInput
-        :model-value="formulaText"
-        class="w-full"
-        readonly
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.hitText"
-      name="hitText"
-      class="col-span-2 md:col-span-1 lg:col-span-3"
-    >
-      <UInput
-        v-model="state.hitText"
-        class="w-full"
-      />
-    </UFormField>
-
-    <h3 class="col-span-full pt-2 text-base font-semibold text-highlighted">
-      {{ CREATURE_EDITOR_TEXT.speedTitle }}
-    </h3>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.speed"
-      name="speed"
-      required
-    >
-      <UInputNumber
-        v-model="state.speed"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.fly"
-      name="fly"
-    >
-      <UInputNumber
-        v-model="state.fly"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.swim"
-      name="swim"
-    >
-      <UInputNumber
-        v-model="state.swim"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.climb"
-      name="climb"
-    >
-      <UInputNumber
-        v-model="state.climb"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.dig"
-      name="dig"
-    >
-      <UInputNumber
-        v-model="state.dig"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="flex items-center pt-6">
-      <UCheckbox
-        v-model="state.hover"
-        :label="CREATURE_EDITOR_TEXT.hover"
-        name="hover"
-      />
-    </div>
-
-    <h3 class="col-span-full pt-2 text-base font-semibold text-highlighted">
-      {{ CREATURE_EDITOR_TEXT.abilitiesTitle }}
-    </h3>
-
-    <div class="col-span-full grid grid-cols-3 gap-x-4 gap-y-3 lg:grid-cols-6">
       <UFormField
-        v-for="ability in CREATURE_ABILITIES"
-        :key="ability.key"
-        :label="ability.label"
-        :name="`ability.${ability.key}`"
-        required
+        :help="CREATURE_EDITOR_TEXT.npcHelp"
+        name="npc"
       >
-        <UInputNumber
-          v-model="state.ability[ability.key]"
-          :min="CREATURE_ABILITY_LIMIT.min"
-          :max="CREATURE_ABILITY_LIMIT.max"
-          class="w-full"
+        <UCheckbox
+          v-model="state.npc"
+          :label="CREATURE_EDITOR_TEXT.npc"
         />
       </UFormField>
-    </div>
+    </WorkshopBaseInfo>
 
-    <div class="col-span-full lg:col-span-3">
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.parametersTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.size"
+          name="size"
+          class="col-span-2"
+          required
+        >
+          <USelect
+            v-model="state.size"
+            :items="sizeItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.type"
+          name="type"
+          class="col-span-2"
+          required
+        >
+          <USelect
+            v-model="state.type"
+            :items="typeItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.alignment"
+          name="alignment"
+          class="col-span-2"
+          required
+        >
+          <USelect
+            v-model="state.alignment"
+            :items="alignmentItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.challengeRating"
+          name="challengeRating"
+          required
+        >
+          <UInput
+            v-model="state.challengeRating"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.armorClass"
+          name="armorClass"
+          required
+        >
+          <UInputNumber
+            v-model="state.armorClass"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.armorText"
+          name="armorText"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.armorText"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.armors"
+          name="armors"
+          class="col-span-2 md:col-span-4 lg:col-span-2"
+        >
+          <USelectMenu
+            v-model="state.armors"
+            :items="armorItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.hitsTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.diceCount"
+          name="diceCount"
+          required
+        >
+          <UInputNumber
+            v-model="state.diceCount"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField :label="CREATURE_EDITOR_TEXT.average">
+          <UInput
+            :model-value="averageText"
+            class="w-full"
+            readonly
+          />
+        </UFormField>
+
+        <UFormField :label="CREATURE_EDITOR_TEXT.formula">
+          <UInput
+            :model-value="formulaText"
+            class="w-full"
+            readonly
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.hitText"
+          name="hitText"
+          class="col-span-2 md:col-span-1 lg:col-span-3"
+        >
+          <UInput
+            v-model="state.hitText"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.speedTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.speed"
+          name="speed"
+          required
+        >
+          <UInputNumber
+            v-model="state.speed"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.fly"
+          name="fly"
+        >
+          <UInputNumber
+            v-model="state.fly"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.swim"
+          name="swim"
+        >
+          <UInputNumber
+            v-model="state.swim"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.climb"
+          name="climb"
+        >
+          <UInputNumber
+            v-model="state.climb"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.dig"
+          name="dig"
+        >
+          <UInputNumber
+            v-model="state.dig"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <div class="flex items-center pt-6">
+          <UCheckbox
+            v-model="state.hover"
+            :label="CREATURE_EDITOR_TEXT.hover"
+            name="hover"
+          />
+        </div>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.abilitiesTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <div
+          class="col-span-full grid grid-cols-3 gap-x-4 gap-y-3 lg:grid-cols-6"
+        >
+          <UFormField
+            v-for="ability in CREATURE_ABILITIES"
+            :key="ability.key"
+            :label="ability.label"
+            :name="`ability.${ability.key}`"
+            required
+          >
+            <UInputNumber
+              v-model="state.ability[ability.key]"
+              :min="CREATURE_ABILITY_LIMIT.min"
+              :max="CREATURE_ABILITY_LIMIT.max"
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+      </div>
+    </WorkshopFormCard>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <CreatureBonusesEditor
         v-model="state.savingThrows"
         :title="CREATURE_BONUS_TEXT.savingThrows"
@@ -387,9 +415,7 @@
         :empty-text="CREATURE_BONUS_TEXT.emptySavingThrows"
         field="savingThrows"
       />
-    </div>
 
-    <div class="col-span-full lg:col-span-3">
       <CreatureBonusesEditor
         v-model="state.skills"
         :title="CREATURE_BONUS_TEXT.skills"
@@ -400,254 +426,242 @@
       />
     </div>
 
-    <h3 class="col-span-full pt-2 text-base font-semibold text-highlighted">
-      {{ CREATURE_EDITOR_TEXT.sensesTitle }}
-    </h3>
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.sensesTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.passivePerception"
+          name="passivePerception"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.passivePerception"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.passivePerception"
-      name="passivePerception"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.passivePerception"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.darkvision"
+          name="darkvision"
+        >
+          <UInputNumber
+            v-model="state.darkvision"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.darkvision"
-      name="darkvision"
-    >
-      <UInputNumber
-        v-model="state.darkvision"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.truesight"
+          name="truesight"
+        >
+          <UInputNumber
+            v-model="state.truesight"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.truesight"
-      name="truesight"
-    >
-      <UInputNumber
-        v-model="state.truesight"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.tremorsense"
+          name="tremorsense"
+        >
+          <UInputNumber
+            v-model="state.tremorsense"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.tremorsense"
-      name="tremorsense"
-    >
-      <UInputNumber
-        v-model="state.tremorsense"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.blindsight"
+          name="blindsight"
+          class="col-span-2 md:col-span-1"
+        >
+          <UInputNumber
+            v-model="state.blindsight"
+            :min="0"
+            class="w-full"
+          />
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.blindsight"
-      name="blindsight"
-      class="col-span-2 md:col-span-1"
-    >
-      <UInputNumber
-        v-model="state.blindsight"
-        :min="0"
-        class="w-full"
-      />
+          <UCheckbox
+            v-model="state.blindBeyond"
+            :label="CREATURE_EDITOR_TEXT.blindBeyond"
+            name="blindBeyond"
+            size="sm"
+            class="mt-2"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-      <UCheckbox
-        v-model="state.blindBeyond"
-        :label="CREATURE_EDITOR_TEXT.blindBeyond"
-        name="blindBeyond"
-        size="sm"
-        class="mt-2"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.traitsTitle">
+      <div
+        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:grid-cols-6"
+      >
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.languages"
+          name="languages"
+          class="col-span-2 lg:col-span-3"
+        >
+          <UInput
+            v-model="state.languages"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.languages"
-      name="languages"
-      class="col-span-2 lg:col-span-3"
-    >
-      <UInput
-        v-model="state.languages"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.language"
+          name="language"
+          class="col-span-2 lg:col-span-3"
+        >
+          <UInput
+            v-model="state.language"
+            :placeholder="CREATURE_EDITOR_TEXT.languagePlaceholder"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.language"
-      name="language"
-      class="col-span-2 lg:col-span-3"
-    >
-      <UInput
-        v-model="state.language"
-        :placeholder="CREATURE_EDITOR_TEXT.languagePlaceholder"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.tags"
+          name="tags"
+          class="col-span-2 lg:col-span-3"
+        >
+          <UInput
+            v-model="state.tags"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.tags"
-      name="tags"
-      class="col-span-2 lg:col-span-3"
-    >
-      <UInput
-        v-model="state.tags"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.damageResistances"
+          name="damageResistances"
+          class="col-span-2 lg:col-span-3"
+        >
+          <USelectMenu
+            v-model="state.damageResistances"
+            :items="damageItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.damageResistances"
-      name="damageResistances"
-      class="col-span-2 lg:col-span-3"
-    >
-      <USelectMenu
-        v-model="state.damageResistances"
-        :items="damageItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.damageImmunities"
+          name="damageImmunities"
+          class="col-span-2 lg:col-span-3"
+        >
+          <USelectMenu
+            v-model="state.damageImmunities"
+            :items="damageItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.damageImmunities"
-      name="damageImmunities"
-      class="col-span-2 lg:col-span-3"
-    >
-      <USelectMenu
-        v-model="state.damageImmunities"
-        :items="damageItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.damageVulnerabilities"
+          name="damageVulnerabilities"
+          class="col-span-2 lg:col-span-3"
+        >
+          <USelectMenu
+            v-model="state.damageVulnerabilities"
+            :items="damageItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.damageVulnerabilities"
-      name="damageVulnerabilities"
-      class="col-span-2 lg:col-span-3"
-    >
-      <USelectMenu
-        v-model="state.damageVulnerabilities"
-        :items="damageItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.conditionImmunities"
+          name="conditionImmunities"
+          class="col-span-2 lg:col-span-3"
+        >
+          <USelectMenu
+            v-model="state.conditionImmunities"
+            :items="conditionItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.conditionImmunities"
-      name="conditionImmunities"
-      class="col-span-2 lg:col-span-3"
-    >
-      <USelectMenu
-        v-model="state.conditionImmunities"
-        :items="conditionItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.environment"
+          name="environment"
+          class="col-span-2 lg:col-span-3"
+        >
+          <USelectMenu
+            v-model="state.environment"
+            :items="environmentItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.environment"
-      name="environment"
-      class="col-span-2 lg:col-span-3"
-    >
-      <USelectMenu
-        v-model="state.environment"
-        :items="environmentItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="CREATURE_ROWS.description"
+        />
+      </UFormField>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="CREATURE_ROWS.description"
-      />
-    </UFormField>
-
-    <div
+    <CreatureBlocksEditor
       v-for="section in CREATURE_BLOCK_SECTIONS"
       :key="section.field"
-      class="col-span-full"
-    >
-      <CreatureBlocksEditor
-        v-model="state[section.field]"
-        :title="section.title"
-        :field="section.field"
-      />
-    </div>
+      v-model="state[section.field]"
+      :title="section.title"
+      :field="section.field"
+    />
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.reaction"
-      name="reaction"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.reaction"
-        :rows="CREATURE_ROWS.short"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="CREATURE_EDITOR_TEXT.actionsTitle">
+      <div class="flex flex-col gap-3">
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.reaction"
+          name="reaction"
+        >
+          <WorkshopHtmlEditor
+            v-model="state.reaction"
+            :rows="CREATURE_ROWS.short"
+          />
+        </UFormField>
 
-    <div class="col-span-full">
-      <CreatureLegendaryEditor v-model="state.legendary" />
-    </div>
+        <UFormField
+          :label="CREATURE_EDITOR_TEXT.legendaryDescription"
+          name="legendaryDescription"
+        >
+          <WorkshopHtmlEditor
+            v-model="state.legendaryDescription"
+            :rows="CREATURE_ROWS.short"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="CREATURE_EDITOR_TEXT.legendaryDescription"
-      name="legendaryDescription"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.legendaryDescription"
-        :rows="CREATURE_ROWS.short"
-      />
-    </UFormField>
+    <CreatureLegendaryEditor v-model="state.legendary" />
 
-    <div class="col-span-full">
-      <CreatureBlocksEditor
-        v-model="state.mysticalActions"
-        :title="CREATURE_BLOCK_TEXT.mystical"
-        field="mysticalActions"
-      />
-    </div>
-
-    <div class="col-span-full lg:col-span-4">
-      <WorkshopSourceSelect v-model="source" />
-    </div>
-
-    <UFormField
-      :help="CREATURE_EDITOR_TEXT.npcHelp"
-      name="npc"
-      class="col-span-full lg:col-span-2 lg:pt-6"
-    >
-      <UCheckbox
-        v-model="state.npc"
-        :label="CREATURE_EDITOR_TEXT.npc"
-      />
-    </UFormField>
+    <CreatureBlocksEditor
+      v-model="state.mysticalActions"
+      :title="CREATURE_BLOCK_TEXT.mystical"
+      field="mysticalActions"
+    />
 
     <WorkshopFormActions
       :is-editing="!!creature"

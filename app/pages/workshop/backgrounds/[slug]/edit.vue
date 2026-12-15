@@ -1,9 +1,9 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { BackgroundEditor } from '~workshop/backgrounds';
   import { useWorkshopEditPage } from '~workshop/composables';
   import { WorkshopEditFrame } from '~workshop/entry-state';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import {
     BACKGROUND_EDITOR_TEXT,
     BACKGROUNDS_REFERENCE_PATH,
@@ -37,7 +37,10 @@
 </script>
 
 <template>
-  <SectionLayout :title="BACKGROUND_EDITOR_TEXT.editTitle">
+  <WorkshopEditorLayout
+    :title="BACKGROUND_EDITOR_TEXT.editTitle"
+    :section-key="BACKGROUNDS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
@@ -59,5 +62,5 @@
         </WorkshopEditFrame>
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

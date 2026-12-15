@@ -79,8 +79,6 @@ export const SPELL_UPPER_ROWS = 5;
 export const SPELL_EDITOR_TEXT = {
   createTitle: 'Создание заклинания',
   editTitle: 'Редактирование заклинания',
-  name: 'Название',
-  englishName: 'Английское название',
   level: 'Уровень',
   levelHelp: '0 — заговор',
   school: 'Школа',

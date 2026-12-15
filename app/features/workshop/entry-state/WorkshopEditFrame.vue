@@ -1,13 +1,15 @@
 <script setup lang="ts">
   import type { WorkshopImageType } from '../model';
 
+  import { WorkshopFormCard } from '../form';
   import { WorkshopImages } from '../images';
+  import { REVISION_TEXT, WORKSHOP_IMAGE_TEXT } from '../model';
   import { WorkshopRevisions } from '../revisions';
   import WorkshopEntryState from './WorkshopEntryState.vue';
 
   /**
    * Правка записи: загрузка, форма из слота, картинки записи и история
-   * изменений под ней. Форма и история пересоздаются при смене версии записи.
+   * изменений под ней карточками, как поля формы. Форма и история пересоздаются при смене версии записи.
    */
   const {
     apiSection,
@@ -51,23 +53,32 @@
   >
     <div
       v-if="entryId !== undefined"
-      class="flex max-w-5xl flex-col gap-8"
+      class="flex flex-col gap-8"
     >
       <slot />
 
-      <WorkshopImages
+      <WorkshopFormCard
         v-if="imageType && typeof entryId === 'number'"
-        :type="imageType"
-        :entry-id="entryId"
-      />
+        :title="WORKSHOP_IMAGE_TEXT.title"
+      >
+        <WorkshopImages
+          :type="imageType"
+          :entry-id="entryId"
+          is-title-hidden
+        />
+      </WorkshopFormCard>
 
-      <WorkshopRevisions
+      <WorkshopFormCard
         v-if="hasRevisions && typeof entryId === 'number'"
-        :key="version"
-        :api-section="apiSection"
-        :entry-id="entryId"
-        @restored="handleReload"
-      />
+        :title="REVISION_TEXT.title"
+      >
+        <WorkshopRevisions
+          :key="version"
+          :api-section="apiSection"
+          :entry-id="entryId"
+          @restored="handleReload"
+        />
+      </WorkshopFormCard>
     </div>
   </WorkshopEntryState>
 </template>

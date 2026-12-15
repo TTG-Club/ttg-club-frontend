@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
@@ -22,6 +23,7 @@
     getHtmlFieldErrors,
     getWorkshopSectionRoute,
     WORKSHOP_ABILITY_OPTIONS,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_DESCRIPTION_ROWS,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
@@ -105,82 +107,85 @@
     :schema="featFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="FEAT_EDITOR_TEXT.requirement"
-      name="requirement"
-      class="col-span-2 md:col-span-3"
     >
-      <UInput
-        v-model="state.requirement"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.level"
-      name="level"
-    >
-      <UInputNumber
-        v-model="state.level"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.abilities"
-      name="abilities"
-      class="col-span-2"
-    >
-      <USelectMenu
-        v-model="state.abilities"
-        :items="abilityItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.skills"
-      name="skills"
-      class="col-span-2"
-    >
-      <USelectMenu
-        v-model="state.skills"
-        :items="skillItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="WORKSHOP_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="FEAT_EDITOR_TEXT.requirement"
+          name="requirement"
+          class="col-span-2 md:col-span-3"
+        >
+          <UInput
+            v-model="state.requirement"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.level"
+          name="level"
+        >
+          <UInputNumber
+            v-model="state.level"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.abilities"
+          name="abilities"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.abilities"
+            :items="abilityItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.skills"
+          name="skills"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.skills"
+            :items="skillItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="WORKSHOP_DESCRIPTION_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-editing="!!feat"

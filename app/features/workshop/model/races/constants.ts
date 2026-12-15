@@ -126,12 +126,16 @@ export const RACE_EDITOR_TAB_TEXT = {
   features: 'Особенности',
 } as const;
 
+/** Заголовки карточек редактора расы. */
+export const RACE_EDITOR_CARD_TEXT = {
+  movement: 'Скорость и зрение',
+} as const;
+
 /**
  * Вкладки полей формы расы: при ошибке открывается вкладка с ней.
- * Названия стоят над вкладками и видны всегда.
+ * Названия, родительская раса и источник стоят над вкладками и видны всегда.
  */
 export const RACE_FIELD_TABS: Readonly<Record<string, string>> = {
-  parentId: RACE_EDITOR_TAB.main,
   size: RACE_EDITOR_TAB.main,
   type: RACE_EDITOR_TAB.main,
   minAge: RACE_EDITOR_TAB.main,

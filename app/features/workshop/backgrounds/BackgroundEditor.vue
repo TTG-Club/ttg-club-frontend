@@ -8,12 +8,14 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopHtmlEditor } from '../html-editor';
   import {
+    BACKGROUND_EDITOR_CARD_TEXT,
     BACKGROUND_EDITOR_TEXT,
     BACKGROUND_SKILL_ROWS,
     backgroundFormSchema,
@@ -23,6 +25,7 @@
     getHtmlFieldErrors,
     getWorkshopSectionRoute,
     LIFE_STYLE_OPTIONS,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_DESCRIPTION_ROWS,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
@@ -115,167 +118,171 @@
     :schema="backgroundFormSchema"
     :state="state"
     :validate="validate"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.lifeStyle"
-      name="lifeStyle"
-      class="col-span-2"
     >
-      <USelectMenu
-        v-model="state.lifeStyle"
-        :items="lifeStyleItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        clear
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.skills"
-      name="skills"
-      class="col-span-2"
-    >
-      <USelectMenu
-        v-model="state.skills"
-        :items="skillItems"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.otherSkills"
-      :help="BACKGROUND_EDITOR_TEXT.otherSkillsHelp"
-      name="otherSkills"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.otherSkills"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.toolOwnership"
-      name="toolOwnership"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.toolOwnership"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.startGold"
-      name="startGold"
-    >
-      <UInputNumber
-        v-model="state.startGold"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.equipments"
-      :help="BACKGROUND_EDITOR_TEXT.listHelp"
-      name="equipments"
-      class="col-span-full"
-    >
-      <UInput
-        v-model="state.equipments"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.languages"
-      :help="BACKGROUND_EDITOR_TEXT.listHelp"
-      name="languages"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.languages"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.language"
-      :help="BACKGROUND_EDITOR_TEXT.languageHelp"
-      name="language"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.language"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <WorkshopHtmlEditor
-        v-model="state.description"
-        :rows="WORKSHOP_DESCRIPTION_ROWS"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.skillName"
-      name="skillName"
-      class="col-span-full"
-    >
-      <UInput
-        v-model="state.skillName"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.skillDescription"
-      name="skillDescription"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.skillDescription"
-        :rows="BACKGROUND_SKILL_ROWS"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="BACKGROUND_EDITOR_TEXT.personalization"
-      name="personalization"
-      class="col-span-full"
-    >
-      <WorkshopHtmlEditor
-        v-model="state.personalization"
-        :rows="BACKGROUND_SKILL_ROWS"
-      />
-    </UFormField>
-
-    <div class="col-span-full">
-      <PersonalizationTablesEditor v-model="state.personalizationTables" />
-    </div>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.lifeStyle"
+          name="lifeStyle"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.lifeStyle"
+            :items="lifeStyleItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            clear
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.skills"
+          name="skills"
+          class="col-span-2"
+        >
+          <USelectMenu
+            v-model="state.skills"
+            :items="skillItems"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.otherSkills"
+          :help="BACKGROUND_EDITOR_TEXT.otherSkillsHelp"
+          name="otherSkills"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.otherSkills"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.toolOwnership"
+          name="toolOwnership"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.toolOwnership"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.startGold"
+          name="startGold"
+        >
+          <UInputNumber
+            v-model="state.startGold"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.equipments"
+          :help="BACKGROUND_EDITOR_TEXT.listHelp"
+          name="equipments"
+          class="col-span-full"
+        >
+          <UInput
+            v-model="state.equipments"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.languages"
+          :help="BACKGROUND_EDITOR_TEXT.listHelp"
+          name="languages"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.languages"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.language"
+          :help="BACKGROUND_EDITOR_TEXT.languageHelp"
+          name="language"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.language"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <WorkshopHtmlEditor
+          v-model="state.description"
+          :rows="WORKSHOP_DESCRIPTION_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="BACKGROUND_EDITOR_CARD_TEXT.skill">
+      <div class="flex flex-col gap-3">
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.skillName"
+          name="skillName"
+        >
+          <UInput
+            v-model="state.skillName"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="BACKGROUND_EDITOR_TEXT.skillDescription"
+          name="skillDescription"
+        >
+          <WorkshopHtmlEditor
+            v-model="state.skillDescription"
+            :rows="BACKGROUND_SKILL_ROWS"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="BACKGROUND_EDITOR_CARD_TEXT.personalization">
+      <UFormField
+        :label="BACKGROUND_EDITOR_TEXT.personalization"
+        name="personalization"
+      >
+        <WorkshopHtmlEditor
+          v-model="state.personalization"
+          :rows="BACKGROUND_SKILL_ROWS"
+        />
+      </UFormField>
+    </WorkshopFormCard>
+
+    <PersonalizationTablesEditor v-model="state.personalizationTables" />
 
     <WorkshopFormActions
       :is-editing="!!background"

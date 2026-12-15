@@ -158,6 +158,14 @@ export const WORKSHOP_TEXT = {
   expand: 'Развернуть',
   collapse: 'Свернуть',
   untitled: 'Без названия',
+  close: 'Закрыть',
+} as const;
+
+/** Заголовки карточек формы редактора, общие для разделов. */
+export const WORKSHOP_CARD_TEXT = {
+  baseInfo: 'Основная информация',
+  details: 'Характеристики',
+  description: 'Описание',
 } as const;
 
 /** Иконки мастерской. */
@@ -175,6 +183,7 @@ export const WORKSHOP_ICON = {
   expand: 'tabler:chevron-down',
   collapse: 'tabler:chevron-up',
   remove: 'tabler:trash',
+  close: 'tabler:x',
 } as const;
 
 /** Оформление шапки раскрытого элемента списка: прилипает к верху экрана. */
@@ -186,10 +195,8 @@ export const WORKSHOP_PINNED_HEADER_CLASS =
  * многоточий: список вкладок прокручивается вбок.
  */
 export const WORKSHOP_TABS_UI = {
-  root: 'col-span-full',
-  list: 'mb-3 overflow-x-auto',
+  list: 'mb-6 overflow-x-auto',
   trigger: 'shrink-0',
-  content: 'grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4',
 } as const;
 
 /** Операции ревизий. */
