@@ -1,6 +1,7 @@
 export type {
   BrushColor,
   BugReportRequest,
+  BugReportScreenshot,
   BugReportType,
   BugReportTypeText,
   CanvasPoint,
@@ -13,6 +14,7 @@ export {
   fitImageSize,
   formatSelectionText,
   getScreenshotFileName,
+  getScreenshotLabel,
   getSelectionContext,
   isBugReportType,
 } from './utils';

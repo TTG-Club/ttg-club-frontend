@@ -56,6 +56,14 @@ export function getScreenshotFileName(blob: Blob): string {
 }
 
 /**
+ * Подпись миниатюры скриншота: «Скриншот 2».
+ * @param index - номер скриншота, с нуля
+ */
+export function getScreenshotLabel(index: number): string {
+  return `Скриншот ${index + 1}`;
+}
+
+/**
  * Размер скриншота на экране: вписан в окно, но не крупнее оригинала.
  * @param natural - размер картинки
  * @param natural.width - ширина

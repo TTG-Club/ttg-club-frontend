@@ -70,6 +70,22 @@ export const SCREENSHOT_FILE_NAME = {
   png: 'screenshot.png',
 } as const;
 
+/**
+ * Сколько скриншотов можно приложить к одной записи: больше сервис
+ * баг-репортов не примет.
+ */
+export const MAX_BUG_REPORT_SCREENSHOTS = 5;
+
+/** Часть multipart-запроса со скриншотами, по одной на снимок. */
+export const BUG_REPORT_SCREENSHOTS_FORM_FIELD = 'screenshots';
+
+/** Миниатюра открытого скриншота. */
+export const SCREENSHOT_THUMBNAIL_CLASS =
+  'relative size-14 shrink-0 overflow-hidden p-0';
+
+/** Миниатюра неоткрытого скриншота: приглушена, проявляется при наведении. */
+export const SCREENSHOT_THUMBNAIL_INACTIVE_CLASS = `${SCREENSHOT_THUMBNAIL_CLASS} opacity-60 hover:opacity-100`;
+
 /** Инструменты рисования. */
 export const DRAWING_TOOLS = ['brush', 'circle', 'rectangle'] as const;
 
@@ -96,7 +112,9 @@ export const BUG_REPORT_TEXT = {
   screenshotHint: 'Сделайте снимок экрана и вставьте его сочетанием Ctrl + V',
   screenshotFile: 'или нажмите, чтобы выбрать файл',
   undo: 'Отменить пометку',
-  removeScreenshot: 'Убрать скриншот',
+  removeScreenshot: 'Убрать этот скриншот',
+  addScreenshot: 'Добавить скриншот',
+  screenshotsLimit: `Можно приложить не больше ${MAX_BUG_REPORT_SCREENSHOTS} скриншотов`,
   cancel: 'Отменить',
   submit: 'Отправить',
   submitDisabledHint: 'Опишите проблему или вставьте скриншот',
@@ -120,6 +138,8 @@ export const BUG_REPORT_ICON = {
   screenshot: 'tabler:photo-plus',
   undo: 'tabler:arrow-back-up',
   remove: 'tabler:trash',
+  add: 'tabler:plus',
+  screenshotsLimit: 'tabler:photo-off',
 } as const;
 
 /** Типы записи в сервисе баг-репортов: ошибка или пожелание. */

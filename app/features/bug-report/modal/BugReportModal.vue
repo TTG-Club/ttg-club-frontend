@@ -1,5 +1,9 @@
 <script setup lang="ts">
-  import type { BugReportType, DrawingTool } from '../model';
+  import type {
+    BugReportScreenshot,
+    BugReportType,
+    DrawingTool,
+  } from '../model';
 
   import { useBugReport } from '../composables';
   import {
@@ -12,7 +16,11 @@
     DEFAULT_BRUSH_COLOR,
     DEFAULT_BUG_REPORT_TYPE,
     DRAWING_TOOL_BUTTONS,
+    getScreenshotLabel,
     isBugReportType,
+    MAX_BUG_REPORT_SCREENSHOTS,
+    SCREENSHOT_THUMBNAIL_CLASS,
+    SCREENSHOT_THUMBNAIL_INACTIVE_CLASS,
   } from '../model';
   import {
     BugReportAuthor,
@@ -23,13 +31,16 @@
 
   /**
    * Окно баг-репорта или пожелания, как на new.ttg.club: вкладка типа,
-   * описание, страница, выделенный текст и скриншот с пометками. Скриншот вставляется из буфера обмена или выбирается файлом.
+   * описание, страница, выделенный текст и до пяти скриншотов с пометками.
+   * Скриншоты вставляются из буфера обмена или выбираются файлами, у каждого
+   * свой холст.
    */
   const { isOpen, pageUrl, textSelection, clearTextSelection, close, submit } =
     useBugReport();
 
-  const canvasRef =
-    useTemplateRef<InstanceType<typeof BugReportCanvas>>('canvasRef');
+  const toast = useToast();
+
+  type CanvasInstance = InstanceType<typeof BugReportCanvas>;
 
   const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 
@@ -37,7 +48,21 @@
   const brushColor = ref(DEFAULT_BRUSH_COLOR);
   const tool = ref<DrawingTool>('brush');
   const isSubmitting = ref(false);
-  const screenshotUrl = ref('');
+
+  /** Приложенные скриншоты в порядке миниатюр. */
+  const screenshots = shallowRef<BugReportScreenshot[]>([]);
+
+  /** Скриншот, открытый на холсте. */
+  const activeScreenshotId = ref<string | null>(null);
+
+  /** Холсты по ключу скриншота: у каждого снимка свои пометки. */
+  const canvases = shallowReactive(new Map<string, CanvasInstance>());
+
+  /**
+   * Функции-рефы холстов, по одной на скриншот. Функция должна оставаться той
+   * же между отрисовками, иначе Vue снимает и ставит реф на каждом рендере.
+   */
+  const canvasRefSetters = new Map<string, (element: unknown) => void>();
 
   /** Что отправляем: баг или пожелание. */
   const reportType = ref<BugReportType>(DEFAULT_BUG_REPORT_TYPE);
@@ -54,9 +79,35 @@
     }
   }
 
-  const hasScreenshot = computed(() => !!screenshotUrl.value);
+  const hasScreenshot = computed(() => screenshots.value.length > 0);
 
-  const canUndo = computed<boolean>(() => !!canvasRef.value?.hasStrokes);
+  const canAddScreenshot = computed(
+    () => screenshots.value.length < MAX_BUG_REPORT_SCREENSHOTS,
+  );
+
+  const activeCanvas = computed(() =>
+    activeScreenshotId.value
+      ? canvases.get(activeScreenshotId.value)
+      : undefined,
+  );
+
+  const canUndo = computed<boolean>(() => !!activeCanvas.value?.hasStrokes);
+
+  /** Миниатюры: подпись и вид открытого снимка. */
+  const screenshotTiles = computed(() =>
+    screenshots.value.map((screenshot, index) => {
+      const isActive = screenshot.id === activeScreenshotId.value;
+
+      return {
+        ...screenshot,
+        label: getScreenshotLabel(index),
+        isActive,
+        thumbnailClass: isActive
+          ? SCREENSHOT_THUMBNAIL_CLASS
+          : SCREENSHOT_THUMBNAIL_INACTIVE_CLASS,
+      };
+    }),
+  );
 
   const hasDescription = computed(() => !!description.value.trim());
 
@@ -87,23 +138,115 @@
   );
 
   /**
-   * Ставит скриншот вместо прежнего.
-   * @param file - картинка
+   * Проверяет, что реф указывает на смонтированный холст, а не на `null`.
+   * @param value - то, что Vue передаёт в функцию-реф
    */
-  function setScreenshot(file: Blob): void {
-    if (screenshotUrl.value) {
-      URL.revokeObjectURL(screenshotUrl.value);
-    }
-
-    screenshotUrl.value = URL.createObjectURL(file);
+  function isCanvasInstance(value: unknown): value is CanvasInstance {
+    return (
+      typeof value === 'object' && value !== null && 'exportToBlob' in value
+    );
   }
 
-  function removeScreenshot(): void {
-    if (screenshotUrl.value) {
-      URL.revokeObjectURL(screenshotUrl.value);
+  /**
+   * Постоянная функция-реф холста для скриншота.
+   * @param id - ключ скриншота
+   */
+  function getCanvasRefSetter(id: string): (element: unknown) => void {
+    let setter = canvasRefSetters.get(id);
+
+    if (!setter) {
+      setter = (element: unknown) => {
+        if (isCanvasInstance(element)) {
+          canvases.set(id, element);
+        } else {
+          canvases.delete(id);
+        }
+      };
+
+      canvasRefSetters.set(id, setter);
     }
 
-    screenshotUrl.value = '';
+    return setter;
+  }
+
+  /**
+   * Прикладывает картинки в конец списка и открывает последнюю. Не влезшие в
+   * лимит отбрасываются с уведомлением.
+   * @param files - картинки из буфера обмена или выбора файлов
+   */
+  function addScreenshots(files: ReadonlyArray<Blob>): void {
+    const free = MAX_BUG_REPORT_SCREENSHOTS - screenshots.value.length;
+
+    const added = files.slice(0, Math.max(0, free)).map((file) => ({
+      id: crypto.randomUUID(),
+      url: URL.createObjectURL(file),
+    }));
+
+    const last = added.at(-1);
+
+    if (last) {
+      screenshots.value = [...screenshots.value, ...added];
+      activeScreenshotId.value = last.id;
+    }
+
+    if (files.length > added.length) {
+      toast.add({
+        title: BUG_REPORT_TEXT.screenshotsLimit,
+        color: 'warning',
+        icon: BUG_REPORT_ICON.screenshotsLimit,
+      });
+    }
+  }
+
+  /**
+   * Убирает скриншот и освобождает его картинку.
+   * @param id - ключ скриншота
+   */
+  function forgetScreenshot(id: string): void {
+    const screenshot = screenshots.value.find((item) => item.id === id);
+
+    if (screenshot) {
+      URL.revokeObjectURL(screenshot.url);
+    }
+
+    canvasRefSetters.delete(id);
+    screenshots.value = screenshots.value.filter((item) => item.id !== id);
+  }
+
+  /** Убирает открытый скриншот и открывает соседний. */
+  function removeActiveScreenshot(): void {
+    const id = activeScreenshotId.value;
+
+    if (!id) {
+      return;
+    }
+
+    const index = screenshots.value.findIndex((item) => item.id === id);
+
+    forgetScreenshot(id);
+
+    const neighbour =
+      screenshots.value[Math.min(index, screenshots.value.length - 1)];
+
+    activeScreenshotId.value = neighbour?.id ?? null;
+  }
+
+  /**
+   * Открывает скриншот на холсте.
+   * @param id - ключ скриншота
+   */
+  function openScreenshot(id: string): void {
+    activeScreenshotId.value = id;
+  }
+
+  function removeAllScreenshots(): void {
+    for (const screenshot of screenshots.value) {
+      URL.revokeObjectURL(screenshot.url);
+    }
+
+    canvasRefSetters.clear();
+    screenshots.value = [];
+    activeScreenshotId.value = null;
   }
 
   function pickFile(): void {
@@ -111,8 +254,8 @@
   }
 
   /**
-   * Берёт выбранный файл скриншота.
-   * @param event - выбор файла
+   * Берёт выбранные файлы скриншотов.
+   * @param event - выбор файлов
    */
   function onFileChange(event: Event): void {
     const input = event.target;
@@ -121,11 +264,7 @@
       return;
     }
 
-    const file = input.files?.[0];
-
-    if (file) {
-      setScreenshot(file);
-    }
+    addScreenshots([...(input.files ?? [])]);
 
     input.value = '';
   }
@@ -138,7 +277,7 @@
   }
 
   function undo(): void {
-    canvasRef.value?.undo();
+    activeCanvas.value?.undo();
   }
 
   /** Сбрасывает форму, когда окно закрыто. */
@@ -146,7 +285,7 @@
     description.value = '';
     brushColor.value = DEFAULT_BRUSH_COLOR;
     tool.value = 'brush';
-    removeScreenshot();
+    removeAllScreenshots();
   }
 
   async function send(): Promise<void> {
@@ -157,11 +296,18 @@
     isSubmitting.value = true;
 
     try {
-      const screenshot = (await canvasRef.value?.exportToBlob()) ?? null;
+      // Скриншоты уходят в порядке миниатюр, каждый со своими пометками
+      const exported = await Promise.all(
+        screenshots.value.map((screenshot) =>
+          canvases.get(screenshot.id)?.exportToBlob(),
+        ),
+      );
+
+      const blobs = exported.filter((blob) => blob instanceof Blob);
 
       await submit(
         description.value.trim() || BUG_REPORT_TEXT.screenshotOnlyDescription,
-        screenshot,
+        blobs,
         reportType.value,
       );
     } finally {
@@ -189,7 +335,7 @@
     }
   });
 
-  // Картинку из буфера перехватываем до поля описания, иначе её не вставить
+  // Картинки из буфера перехватываем до поля описания, иначе их не вставить
   useEventListener(
     'paste',
     (event: ClipboardEvent) => {
@@ -197,22 +343,23 @@
         return;
       }
 
-      const file = [...(event.clipboardData?.items ?? [])]
-        .find((item) => item.type.startsWith('image/'))
-        ?.getAsFile();
+      const files = [...(event.clipboardData?.items ?? [])]
+        .filter((item) => item.type.startsWith('image/'))
+        .map((item) => item.getAsFile())
+        .filter((file) => file !== null);
 
-      if (!file) {
+      if (!files.length) {
         return;
       }
 
       event.preventDefault();
       event.stopPropagation();
-      setScreenshot(file);
+      addScreenshots(files);
     },
     { capture: true },
   );
 
-  onScopeDispose(removeScreenshot);
+  onScopeDispose(removeAllScreenshots);
 </script>
 
 <template>
@@ -225,46 +372,100 @@
       <div class="flex flex-col gap-4 lg:flex-row">
         <!-- Скриншот на телефоне не нужен: снимок экрана там не вставить -->
         <div class="hidden shrink-0 gap-2 lg:flex">
-          <div
-            :class="screenshotAreaClass"
-            class="max-h-[70vh] min-w-75 overflow-auto rounded-lg border border-default"
-          >
-            <input
-              ref="fileInput"
-              type="file"
-              accept="image/*"
-              class="hidden"
-              @change="onFileChange"
-            />
-
-            <BugReportCanvas
-              v-if="hasScreenshot"
-              ref="canvasRef"
-              :screenshot-url="screenshotUrl"
-              :brush-color="brushColor"
-              :brush-size="BRUSH_SIZE"
-              :tool="tool"
-            />
-
-            <button
-              v-else
-              type="button"
-              class="flex min-h-100 w-75 flex-1 cursor-pointer flex-col items-center justify-center gap-2 bg-elevated p-4 text-center text-muted transition-colors hover:bg-accented/50"
-              @click.left.exact.prevent="pickFile"
+          <div class="flex flex-col gap-2">
+            <div
+              :class="screenshotAreaClass"
+              class="max-h-[70vh] min-w-75 overflow-auto rounded-lg border border-default"
             >
-              <UIcon
-                :name="BUG_REPORT_ICON.screenshot"
-                class="size-10"
+              <input
+                ref="fileInput"
+                type="file"
+                accept="image/*"
+                multiple
+                class="hidden"
+                @change="onFileChange"
               />
 
-              <span class="text-sm font-medium text-highlighted">
-                {{ BUG_REPORT_TEXT.screenshot }}
-              </span>
+              <!-- Холсты всех снимков смонтированы: при переключении пометки не теряются -->
+              <template v-if="hasScreenshot">
+                <BugReportCanvas
+                  v-for="tile in screenshotTiles"
+                  v-show="tile.isActive"
+                  :key="tile.id"
+                  :ref="getCanvasRefSetter(tile.id)"
+                  :screenshot-url="tile.url"
+                  :brush-color="brushColor"
+                  :brush-size="BRUSH_SIZE"
+                  :tool="tool"
+                  :active="tile.isActive"
+                />
+              </template>
 
-              <span class="text-xs">{{ BUG_REPORT_TEXT.screenshotHint }}</span>
+              <button
+                v-else
+                type="button"
+                class="flex min-h-100 w-75 flex-1 cursor-pointer flex-col items-center justify-center gap-2 bg-elevated p-4 text-center text-muted transition-colors hover:bg-accented/50"
+                @click.left.exact.prevent="pickFile"
+              >
+                <UIcon
+                  :name="BUG_REPORT_ICON.screenshot"
+                  class="size-10"
+                />
 
-              <span class="text-xs">{{ BUG_REPORT_TEXT.screenshotFile }}</span>
-            </button>
+                <span class="text-sm font-medium text-highlighted">
+                  {{ BUG_REPORT_TEXT.screenshot }}
+                </span>
+
+                <span class="text-xs">
+                  {{ BUG_REPORT_TEXT.screenshotHint }}
+                </span>
+
+                <span class="text-xs">
+                  {{ BUG_REPORT_TEXT.screenshotFile }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Миниатюры приложенных скриншотов и плитка «добавить ещё» -->
+            <div
+              v-if="hasScreenshot"
+              class="flex gap-2 overflow-x-auto"
+            >
+              <UButton
+                v-for="tile in screenshotTiles"
+                :key="tile.id"
+                :title="tile.label"
+                :aria-label="tile.label"
+                :aria-pressed="tile.isActive"
+                :class="tile.thumbnailClass"
+                color="neutral"
+                variant="outline"
+                @click.left.exact.prevent="openScreenshot(tile.id)"
+              >
+                <img
+                  :src="tile.url"
+                  :alt="tile.label"
+                  class="size-full object-cover"
+                />
+
+                <!-- Рамка открытого снимка поверх картинки -->
+                <span
+                  v-if="tile.isActive"
+                  class="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary ring-inset"
+                />
+              </UButton>
+
+              <UButton
+                v-if="canAddScreenshot"
+                :icon="BUG_REPORT_ICON.add"
+                :title="BUG_REPORT_TEXT.addScreenshot"
+                :aria-label="BUG_REPORT_TEXT.addScreenshot"
+                color="neutral"
+                variant="outline"
+                class="size-14 shrink-0 justify-center border-dashed"
+                @click.left.exact.prevent="pickFile"
+              />
+            </div>
           </div>
 
           <div
@@ -318,7 +519,7 @@
                 color="error"
                 variant="ghost"
                 size="sm"
-                @click.left.exact.prevent="removeScreenshot"
+                @click.left.exact.prevent="removeActiveScreenshot"
               />
             </UTooltip>
           </div>
