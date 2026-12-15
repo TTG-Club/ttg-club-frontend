@@ -1,6 +1,7 @@
 import type { BugReportType, TextSelection } from './types';
 
 import {
+  BUG_REPORT_TEXT,
   BUG_REPORT_TYPES,
   SCREENSHOT_EXPORT_MIME,
   SCREENSHOT_FILE_NAME,
@@ -60,7 +61,7 @@ export function getScreenshotFileName(blob: Blob): string {
  * @param index - номер скриншота, с нуля
  */
 export function getScreenshotLabel(index: number): string {
-  return `Скриншот ${index + 1}`;
+  return `${BUG_REPORT_TEXT.screenshotLabel} ${index + 1}`;
 }
 
 /**

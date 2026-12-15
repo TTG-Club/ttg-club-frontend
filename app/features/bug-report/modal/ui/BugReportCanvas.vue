@@ -18,19 +18,13 @@
    * прямоугольником. Холст хранит картинку в исходном разрешении, на экране
    * она вписана в окно.
    */
-  const {
-    screenshotUrl,
-    brushColor,
-    brushSize,
-    tool,
-    active = true,
-  } = defineProps<{
+  const { screenshotUrl, brushColor, brushSize, tool, active } = defineProps<{
     screenshotUrl: string;
     brushColor: string;
     brushSize: number;
     tool: DrawingTool;
     /** Холст на экране: у каждого скриншота свой, Ctrl+Z отменяет только здесь. */
-    active?: boolean;
+    active: boolean;
   }>();
 
   const canvas = useTemplateRef<HTMLCanvasElement>('canvas');

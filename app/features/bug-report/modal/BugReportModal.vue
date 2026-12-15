@@ -59,8 +59,9 @@
   const canvases = shallowReactive(new Map<string, CanvasInstance>());
 
   /**
-   * Функции-рефы холстов, по одной на скриншот. Функция должна оставаться той
-   * же между отрисовками, иначе Vue снимает и ставит реф на каждом рендере.
+   * Функции-рефы холстов, по одной на скриншот. Создаются при добавлении
+   * снимка: функция должна оставаться той же между отрисовками, иначе Vue
+   * снимает и ставит реф на каждом рендере.
    */
   const canvasRefSetters = new Map<string, (element: unknown) => void>();
 
@@ -100,6 +101,7 @@
 
       return {
         ...screenshot,
+        setCanvasRef: canvasRefSetters.get(screenshot.id),
         label: getScreenshotLabel(index),
         isActive,
         thumbnailClass: isActive
@@ -148,25 +150,18 @@
   }
 
   /**
-   * Постоянная функция-реф холста для скриншота.
+   * Функция-реф холста скриншота: запоминает смонтированный холст и забывает
+   * размонтированный.
    * @param id - ключ скриншота
    */
-  function getCanvasRefSetter(id: string): (element: unknown) => void {
-    let setter = canvasRefSetters.get(id);
-
-    if (!setter) {
-      setter = (element: unknown) => {
-        if (isCanvasInstance(element)) {
-          canvases.set(id, element);
-        } else {
-          canvases.delete(id);
-        }
-      };
-
-      canvasRefSetters.set(id, setter);
-    }
-
-    return setter;
+  function createCanvasRefSetter(id: string): (element: unknown) => void {
+    return (element: unknown) => {
+      if (isCanvasInstance(element)) {
+        canvases.set(id, element);
+      } else {
+        canvases.delete(id);
+      }
+    };
   }
 
   /**
@@ -175,21 +170,27 @@
    * @param files - картинки из буфера обмена или выбора файлов
    */
   function addScreenshots(files: ReadonlyArray<Blob>): void {
-    const free = MAX_BUG_REPORT_SCREENSHOTS - screenshots.value.length;
+    const freeSlots = MAX_BUG_REPORT_SCREENSHOTS - screenshots.value.length;
 
-    const added = files.slice(0, Math.max(0, free)).map((file) => ({
-      id: crypto.randomUUID(),
-      url: URL.createObjectURL(file),
-    }));
+    const addedScreenshots = files
+      .slice(0, Math.max(0, freeSlots))
+      .map((file) => ({
+        id: crypto.randomUUID(),
+        url: URL.createObjectURL(file),
+      }));
 
-    const last = added.at(-1);
-
-    if (last) {
-      screenshots.value = [...screenshots.value, ...added];
-      activeScreenshotId.value = last.id;
+    for (const screenshot of addedScreenshots) {
+      canvasRefSetters.set(screenshot.id, createCanvasRefSetter(screenshot.id));
     }
 
-    if (files.length > added.length) {
+    const lastAdded = addedScreenshots.at(-1);
+
+    if (lastAdded) {
+      screenshots.value = [...screenshots.value, ...addedScreenshots];
+      activeScreenshotId.value = lastAdded.id;
+    }
+
+    if (files.length > addedScreenshots.length) {
       toast.add({
         title: BUG_REPORT_TEXT.screenshotsLimit,
         color: 'warning',
@@ -203,14 +204,19 @@
    * @param id - ключ скриншота
    */
   function forgetScreenshot(id: string): void {
-    const screenshot = screenshots.value.find((item) => item.id === id);
+    const removed = screenshots.value.find(
+      (screenshot) => screenshot.id === id,
+    );
 
-    if (screenshot) {
-      URL.revokeObjectURL(screenshot.url);
+    if (removed) {
+      URL.revokeObjectURL(removed.url);
     }
 
     canvasRefSetters.delete(id);
-    screenshots.value = screenshots.value.filter((item) => item.id !== id);
+
+    screenshots.value = screenshots.value.filter(
+      (screenshot) => screenshot.id !== id,
+    );
   }
 
   /** Убирает открытый скриншот и открывает соседний. */
@@ -221,7 +227,9 @@
       return;
     }
 
-    const index = screenshots.value.findIndex((item) => item.id === id);
+    const index = screenshots.value.findIndex(
+      (screenshot) => screenshot.id === id,
+    );
 
     forgetScreenshot(id);
 
@@ -239,6 +247,7 @@
     activeScreenshotId.value = id;
   }
 
+  /** Убирает все скриншоты и освобождает их картинки. */
   function removeAllScreenshots(): void {
     for (const screenshot of screenshots.value) {
       URL.revokeObjectURL(screenshot.url);
@@ -344,8 +353,8 @@
       }
 
       const files = [...(event.clipboardData?.items ?? [])]
-        .filter((item) => item.type.startsWith('image/'))
-        .map((item) => item.getAsFile())
+        .filter((clipboardItem) => clipboardItem.type.startsWith('image/'))
+        .map((clipboardItem) => clipboardItem.getAsFile())
         .filter((file) => file !== null);
 
       if (!files.length) {
@@ -392,7 +401,7 @@
                   v-for="tile in screenshotTiles"
                   v-show="tile.isActive"
                   :key="tile.id"
-                  :ref="getCanvasRefSetter(tile.id)"
+                  :ref="tile.setCanvasRef"
                   :screenshot-url="tile.url"
                   :brush-color="brushColor"
                   :brush-size="BRUSH_SIZE"

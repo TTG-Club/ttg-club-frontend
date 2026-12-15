@@ -114,6 +114,7 @@ export const BUG_REPORT_TEXT = {
   undo: 'Отменить пометку',
   removeScreenshot: 'Убрать этот скриншот',
   addScreenshot: 'Добавить скриншот',
+  screenshotLabel: 'Скриншот',
   screenshotsLimit: `Можно приложить не больше ${MAX_BUG_REPORT_SCREENSHOTS} скриншотов`,
   cancel: 'Отменить',
   submit: 'Отправить',
