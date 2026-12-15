@@ -13,6 +13,7 @@ import {
   formatStartingEquipmentLine,
   getStartingEquipmentSection,
   STARTING_EQUIPMENT_CATEGORIES,
+  STARTING_EQUIPMENT_CATEGORY_TEXT,
   STARTING_EQUIPMENT_KINDS,
   STARTING_EQUIPMENT_LIMITS,
   STARTING_EQUIPMENT_SECTIONS,
@@ -208,6 +209,21 @@ export function toStartingEquipmentForm(
 }
 
 /**
+ * Название позиции для сохранения: бэкенд требует его у любой позиции, у
+ * выбора без своего названия — текст категории («любое воинское оружие»).
+ * @param item - позиция формы
+ */
+function getStartingEquipmentItemName(item: StartingEquipmentItemForm): string {
+  const name = item.name.trim();
+
+  if (name || item.kind !== 'CHOICE' || !item.category) {
+    return name;
+  }
+
+  return STARTING_EQUIPMENT_CATEGORY_TEXT[item.category].any;
+}
+
+/**
  * Позиция для сохранения: названия обрезаны, пустое уточнение — null, у
  * выбора нет записи, у своего предмета — раздела.
  * @param item - позиция формы
@@ -222,7 +238,7 @@ function toStartingEquipmentItemPayload(
     kind: item.kind,
     section: url ? item.section : null,
     url,
-    name: item.name.trim(),
+    name: getStartingEquipmentItemName(item),
     quantity: item.quantity,
     description: item.description.trim() || null,
     category: isChoice ? item.category : null,
