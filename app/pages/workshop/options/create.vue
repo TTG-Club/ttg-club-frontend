@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { useWorkshopCreatePage } from '~workshop/composables';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import { OPTION_EDITOR_TEXT, OPTIONS_WORKSHOP_KEY } from '~workshop/model';
   import { OptionEditor } from '~workshop/options';
 
@@ -17,14 +17,15 @@
 </script>
 
 <template>
-  <SectionLayout :title="OPTION_EDITOR_TEXT.createTitle">
+  <WorkshopEditorLayout
+    :title="OPTION_EDITOR_TEXT.createTitle"
+    :section-key="OPTIONS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
-        <div class="max-w-5xl">
-          <OptionEditor @saved="handleSaved" />
-        </div>
+        <OptionEditor @saved="handleSaved" />
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

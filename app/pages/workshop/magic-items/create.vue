@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { useWorkshopCreatePage } from '~workshop/composables';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import { MagicItemEditor } from '~workshop/magic-items';
   import {
     MAGIC_ITEM_EDITOR_TEXT,
@@ -20,14 +20,15 @@
 </script>
 
 <template>
-  <SectionLayout :title="MAGIC_ITEM_EDITOR_TEXT.createTitle">
+  <WorkshopEditorLayout
+    :title="MAGIC_ITEM_EDITOR_TEXT.createTitle"
+    :section-key="MAGIC_ITEMS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
-        <div class="max-w-5xl">
-          <MagicItemEditor @saved="handleSaved" />
-        </div>
+        <MagicItemEditor @saved="handleSaved" />
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

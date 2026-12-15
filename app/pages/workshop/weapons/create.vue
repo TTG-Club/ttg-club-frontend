@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { useWorkshopCreatePage } from '~workshop/composables';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import { WEAPON_EDITOR_TEXT, WEAPONS_WORKSHOP_KEY } from '~workshop/model';
   import { WeaponEditor } from '~workshop/weapons';
 
@@ -17,14 +17,15 @@
 </script>
 
 <template>
-  <SectionLayout :title="WEAPON_EDITOR_TEXT.createTitle">
+  <WorkshopEditorLayout
+    :title="WEAPON_EDITOR_TEXT.createTitle"
+    :section-key="WEAPONS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
-        <div class="max-w-5xl">
-          <WeaponEditor @saved="handleSaved" />
-        </div>
+        <WeaponEditor @saved="handleSaved" />
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

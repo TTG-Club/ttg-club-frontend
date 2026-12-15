@@ -20,8 +20,9 @@
     useWorkshopSave,
   } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { WorkshopImages } from '../images';
@@ -35,6 +36,7 @@
     getWorkshopSectionRoute,
     MECHANICS_KIND,
     MECHANICS_TEXT,
+    RACE_EDITOR_CARD_TEXT,
     RACE_EDITOR_TAB,
     RACE_EDITOR_TAB_TEXT,
     RACE_EDITOR_TEXT,
@@ -43,6 +45,7 @@
     RACE_TYPE_OPTIONS,
     raceFormSchema,
     RACES_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_IMAGE_TEXT,
@@ -201,15 +204,33 @@
     ref="form"
     :schema="raceFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
     @error="handleError"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
+    >
+      <UFormField
+        :label="RACE_EDITOR_TEXT.parent"
+        :help="RACE_EDITOR_TEXT.parentHelp"
+        name="parentId"
+      >
+        <USelectMenu
+          v-model="state.parentId"
+          :items="parentItems"
+          :loading="isParentsLoading"
+          :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+          value-key="value"
+          class="w-full"
+          clear
+        />
+      </UFormField>
+
+      <WorkshopSourceSelect v-model="source" />
+    </WorkshopBaseInfo>
 
     <!-- Вкладки не размонтируются: поля скрытых вкладок остаются в форме,
       и сохранение проверяет их наравне с открытой -->
@@ -221,185 +242,174 @@
       variant="pill"
     >
       <template #main>
-        <UFormField
-          :label="RACE_EDITOR_TEXT.parent"
-          :help="RACE_EDITOR_TEXT.parentHelp"
-          name="parentId"
-          class="col-span-2"
-        >
-          <USelectMenu
-            v-model="state.parentId"
-            :items="parentItems"
-            :loading="isParentsLoading"
-            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-            value-key="value"
-            class="w-full"
-            clear
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+              <UFormField
+                :label="RACE_EDITOR_TEXT.size"
+                name="size"
+                required
+                class="col-span-2"
+              >
+                <USelect
+                  v-model="state.size"
+                  :items="sizeItems"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.size"
-          name="size"
-          required
-          class="col-span-2"
-        >
-          <USelect
-            v-model="state.size"
-            :items="sizeItems"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.creatureType"
+                name="type"
+                required
+                class="col-span-2"
+              >
+                <USelect
+                  v-model="state.type"
+                  :items="typeItems"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.creatureType"
-          name="type"
-          required
-          class="col-span-2"
-        >
-          <USelect
-            v-model="state.type"
-            :items="typeItems"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.minAge"
+                name="minAge"
+              >
+                <UInputNumber
+                  v-model="state.minAge"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.minAge"
-          name="minAge"
-        >
-          <UInputNumber
-            v-model="state.minAge"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.maxAge"
+                name="maxAge"
+              >
+                <UInputNumber
+                  v-model="state.maxAge"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.maxAge"
-          name="maxAge"
-        >
-          <UInputNumber
-            v-model="state.maxAge"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="WORKSHOP_FIELD_TEXT.page"
+                name="page"
+              >
+                <UInputNumber
+                  v-model="state.page"
+                  :min="1"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.icon"
-          name="icon"
-          class="col-span-2"
-        >
-          <UInput
-            v-model="state.icon"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.icon"
+                name="icon"
+              >
+                <UInput
+                  v-model="state.icon"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.page"
-          name="page"
-        >
-          <UInputNumber
-            v-model="state.page"
-            :min="1"
-            class="w-full"
-          />
-        </UFormField>
+              <div class="col-span-full flex flex-wrap gap-x-6 gap-y-3">
+                <UCheckbox
+                  v-model="state.origin"
+                  :label="RACE_EDITOR_TEXT.origin"
+                  name="origin"
+                />
 
-        <div class="col-span-full flex flex-wrap gap-x-6 gap-y-3">
-          <UCheckbox
-            v-model="state.origin"
-            :label="RACE_EDITOR_TEXT.origin"
-            name="origin"
-          />
+                <UCheckbox
+                  v-model="state.view"
+                  :label="RACE_EDITOR_TEXT.view"
+                  name="view"
+                />
+              </div>
+            </div>
+          </WorkshopFormCard>
 
-          <UCheckbox
-            v-model="state.view"
-            :label="RACE_EDITOR_TEXT.view"
-            name="view"
-          />
-        </div>
-
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.description"
-          name="description"
-          class="col-span-full"
-          required
-        >
-          <MarkupEditor v-model="state.description" />
-        </UFormField>
-
-        <div class="col-span-full">
-          <WorkshopSourceSelect v-model="source" />
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+            <UFormField
+              :label="WORKSHOP_FIELD_TEXT.description"
+              name="description"
+              required
+            >
+              <MarkupEditor v-model="state.description" />
+            </UFormField>
+          </WorkshopFormCard>
         </div>
       </template>
 
       <template #properties>
-        <UFormField
-          :label="RACE_EDITOR_TEXT.speed"
-          name="speed"
-          required
-        >
-          <UInputNumber
-            v-model="state.speed"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="RACE_EDITOR_CARD_TEXT.movement">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-5">
+              <UFormField
+                :label="RACE_EDITOR_TEXT.speed"
+                name="speed"
+                required
+              >
+                <UInputNumber
+                  v-model="state.speed"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.darkvision"
-          name="darkvision"
-        >
-          <UInputNumber
-            v-model="state.darkvision"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.darkvision"
+                name="darkvision"
+              >
+                <UInputNumber
+                  v-model="state.darkvision"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.fly"
-          name="fly"
-        >
-          <UInputNumber
-            v-model="state.fly"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.fly"
+                name="fly"
+              >
+                <UInputNumber
+                  v-model="state.fly"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.climb"
-          name="climb"
-        >
-          <UInputNumber
-            v-model="state.climb"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.climb"
+                name="climb"
+              >
+                <UInputNumber
+                  v-model="state.climb"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="RACE_EDITOR_TEXT.swim"
-          name="swim"
-        >
-          <UInputNumber
-            v-model="state.swim"
-            :min="0"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="RACE_EDITOR_TEXT.swim"
+                name="swim"
+              >
+                <UInputNumber
+                  v-model="state.swim"
+                  :min="0"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+          </WorkshopFormCard>
 
-        <div class="col-span-full">
           <RaceAbilitiesEditor v-model="state.abilities" />
         </div>
       </template>
 
       <template #features>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <RaceFeaturesEditor
             ref="features"
             v-model="state.features"
@@ -408,14 +418,16 @@
       </template>
 
       <template #mechanics>
-        <WorkshopMechanicsEditor
-          v-model="state.mechanics"
-          :kind="MECHANICS_KIND.race"
-        />
+        <div class="grid gap-8">
+          <WorkshopMechanicsEditor
+            v-model="state.mechanics"
+            :kind="MECHANICS_KIND.race"
+          />
+        </div>
       </template>
 
       <template #activeEffects>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ActiveEffects
             v-model="state.activeEffects"
             :context="EFFECT_FORM_CONTEXT.feature"
@@ -426,12 +438,16 @@
       </template>
 
       <template #images>
-        <WorkshopImages
-          v-if="imagesEntryId !== undefined"
-          :type="WorkshopImageType.RACE"
-          :entry-id="imagesEntryId"
-          is-title-hidden
-        />
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_IMAGE_TEXT.title">
+            <WorkshopImages
+              v-if="imagesEntryId !== undefined"
+              :type="WorkshopImageType.RACE"
+              :entry-id="imagesEntryId"
+              is-title-hidden
+            />
+          </WorkshopFormCard>
+        </div>
       </template>
     </UTabs>
 

@@ -19,7 +19,11 @@
     useWorkshopPreview,
     useWorkshopSave,
   } from '../composables';
-  import { WorkshopFormActions, WorkshopNameFields } from '../form';
+  import {
+    WorkshopBaseInfo,
+    WorkshopFormActions,
+    WorkshopFormCard,
+  } from '../form';
   import { WorkshopImages } from '../images';
   import { MarkupEditor } from '../markup-editor';
   import { WorkshopMechanicsEditor } from '../mechanics';
@@ -40,6 +44,7 @@
     MECHANICS_TEXT,
     OPTION_TYPES_FILTER_KEY,
     OPTIONS_FILTER_PATH,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_IMAGE_TEXT,
@@ -204,14 +209,24 @@
     ref="form"
     :schema="archetypeFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
     @error="handleError"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
-    />
+    >
+      <UFormField
+        :label="ARCHETYPE_EDITOR_TEXT.genitiveName"
+        name="genitiveName"
+      >
+        <UInput
+          v-model="state.genitiveName"
+          class="w-full"
+        />
+      </UFormField>
+    </WorkshopBaseInfo>
 
     <!-- Вкладки не размонтируются: поля скрытых вкладок остаются в форме,
       и сохранение проверяет их наравне с открытой -->
@@ -223,65 +238,61 @@
       variant="pill"
     >
       <template #main>
-        <UFormField
-          :label="ARCHETYPE_EDITOR_TEXT.genitiveName"
-          name="genitiveName"
-          class="col-span-2"
-        >
-          <UInput
-            v-model="state.genitiveName"
-            class="w-full"
-          />
-        </UFormField>
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+              <UFormField
+                :label="ARCHETYPE_EDITOR_TEXT.level"
+                name="level"
+                required
+              >
+                <UInputNumber
+                  v-model="state.level"
+                  :min="1"
+                  :max="CLASS_LEVELS.length"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="ARCHETYPE_EDITOR_TEXT.level"
-          name="level"
-          required
-        >
-          <UInputNumber
-            v-model="state.level"
-            :min="1"
-            :max="CLASS_LEVELS.length"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="WORKSHOP_FIELD_TEXT.page"
+                name="page"
+              >
+                <UInputNumber
+                  v-model="state.page"
+                  :min="1"
+                  class="w-full"
+                />
+              </UFormField>
 
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.page"
-          name="page"
-        >
-          <UInputNumber
-            v-model="state.page"
-            :min="1"
-            class="w-full"
-          />
-        </UFormField>
+              <UFormField
+                :label="ARCHETYPE_EDITOR_TEXT.spellLevelType"
+                name="spellLevelType"
+                class="col-span-2"
+              >
+                <USelect
+                  v-model="state.spellLevelType"
+                  :items="spellLevelItems"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+          </WorkshopFormCard>
 
-        <UFormField
-          :label="ARCHETYPE_EDITOR_TEXT.spellLevelType"
-          name="spellLevelType"
-          class="col-span-2"
-        >
-          <USelect
-            v-model="state.spellLevelType"
-            :items="spellLevelItems"
-            class="w-full"
-          />
-        </UFormField>
-
-        <UFormField
-          :label="WORKSHOP_FIELD_TEXT.description"
-          name="description"
-          class="col-span-full"
-          required
-        >
-          <MarkupEditor v-model="state.description" />
-        </UFormField>
+          <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+            <UFormField
+              :label="WORKSHOP_FIELD_TEXT.description"
+              name="description"
+              required
+            >
+              <MarkupEditor v-model="state.description" />
+            </UFormField>
+          </WorkshopFormCard>
+        </div>
       </template>
 
       <template #table>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ClassTableEditor
             v-model="state.tableColumns"
             field-name="tableColumns"
@@ -290,7 +301,7 @@
       </template>
 
       <template #traits>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ClassTraitsEditor
             ref="traits"
             v-model="state.traits"
@@ -301,14 +312,16 @@
       </template>
 
       <template #mechanics>
-        <WorkshopMechanicsEditor
-          v-model="state.mechanics"
-          :kind="MECHANICS_KIND.class"
-        />
+        <div class="grid gap-8">
+          <WorkshopMechanicsEditor
+            v-model="state.mechanics"
+            :kind="MECHANICS_KIND.class"
+          />
+        </div>
       </template>
 
       <template #activeEffects>
-        <div class="col-span-full">
+        <div class="grid gap-8">
           <ActiveEffects
             v-model="state.activeEffects"
             :context="EFFECT_FORM_CONTEXT.feature"
@@ -319,12 +332,16 @@
       </template>
 
       <template #images>
-        <WorkshopImages
-          v-if="imagesEntryId !== undefined"
-          :type="WorkshopImageType.SUBCLASS"
-          :entry-id="imagesEntryId"
-          is-title-hidden
-        />
+        <div class="grid gap-8">
+          <WorkshopFormCard :title="WORKSHOP_IMAGE_TEXT.title">
+            <WorkshopImages
+              v-if="imagesEntryId !== undefined"
+              :type="WorkshopImageType.SUBCLASS"
+              :entry-id="imagesEntryId"
+              is-title-hidden
+            />
+          </WorkshopFormCard>
+        </div>
       </template>
     </UTabs>
 

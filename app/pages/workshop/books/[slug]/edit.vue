@@ -1,9 +1,9 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { BookCoverField, BookEditor } from '~workshop/books';
   import { useWorkshopEditPage } from '~workshop/composables';
   import { WorkshopEditFrame } from '~workshop/entry-state';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import {
     BOOK_EDITOR_TEXT,
     BOOKS_WORKSHOP_KEY,
@@ -36,7 +36,10 @@
 </script>
 
 <template>
-  <SectionLayout :title="BOOK_EDITOR_TEXT.editTitle">
+  <WorkshopEditorLayout
+    :title="BOOK_EDITOR_TEXT.editTitle"
+    :section-key="BOOKS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
@@ -67,5 +70,5 @@
         </WorkshopEditFrame>
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

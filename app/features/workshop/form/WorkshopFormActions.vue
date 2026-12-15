@@ -37,7 +37,7 @@
 <template>
   <div
     v-if="FrameExtras"
-    class="col-span-full mt-4 flex flex-col gap-8"
+    class="col-span-full flex flex-col gap-8"
   >
     <component :is="FrameExtras" />
   </div>

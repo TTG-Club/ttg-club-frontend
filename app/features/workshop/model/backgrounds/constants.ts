@@ -42,6 +42,12 @@ export const LIFE_STYLE_OPTIONS: ReadonlyArray<SelectOption> = [
 /** Столбец текста в строке таблицы персонализации: `[номер, текст]`. */
 export const PERSONALIZATION_TEXT_COLUMN = 1;
 
+/** Заголовки карточек редактора предысторий. */
+export const BACKGROUND_EDITOR_CARD_TEXT = {
+  skill: 'Умение предыстории',
+  personalization: 'Персонализация',
+} as const;
+
 /** Подписи редактора предысторий. */
 export const BACKGROUND_EDITOR_TEXT = {
   createTitle: 'Создание предыстории',

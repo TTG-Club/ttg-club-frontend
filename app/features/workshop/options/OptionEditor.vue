@@ -14,8 +14,9 @@
     useWorkshopSave,
   } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { MarkupEditor } from '../markup-editor';
@@ -31,6 +32,7 @@
     optionFormSchema,
     OPTIONS_FILTER_PATH,
     OPTIONS_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_TEXT,
@@ -124,7 +126,7 @@
     ref="form"
     :schema="optionFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
     <UAlert
@@ -134,81 +136,81 @@
       icon="tabler:lock"
       color="warning"
       variant="subtle"
-      class="col-span-full"
       :actions="managedActions"
     />
 
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
       v-model:alt-name="state.altName"
-    />
-
-    <UFormField
-      :label="OPTION_EDITOR_TEXT.prerequisite"
-      name="prerequisite"
-      class="col-span-2 md:col-span-3"
     >
-      <UInput
-        v-model="state.prerequisite"
-        class="w-full"
-      />
-    </UFormField>
+      <WorkshopSourceSelect v-model="source" />
+    </WorkshopBaseInfo>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.level"
-      name="level"
-    >
-      <UInputNumber
-        v-model="state.level"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="OPTION_EDITOR_TEXT.prerequisite"
+          name="prerequisite"
+          class="col-span-2 md:col-span-3"
+        >
+          <UInput
+            v-model="state.prerequisite"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="OPTION_EDITOR_TEXT.optionTypes"
-      name="optionTypes"
-      class="col-span-full"
-      required
-    >
-      <USelectMenu
-        v-model="state.optionTypes"
-        :items="typeItems"
-        :loading="isTypesLoading"
-        :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
-        value-key="value"
-        class="w-full"
-        multiple
-      />
-    </UFormField>
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.level"
+          name="level"
+        >
+          <UInputNumber
+            v-model="state.level"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <MarkupEditor v-model="state.description" />
-    </UFormField>
+        <UFormField
+          :label="OPTION_EDITOR_TEXT.optionTypes"
+          name="optionTypes"
+          class="col-span-full"
+          required
+        >
+          <USelectMenu
+            v-model="state.optionTypes"
+            :items="typeItems"
+            :loading="isTypesLoading"
+            :placeholder="WORKSHOP_FIELD_TEXT.selectPlaceholder"
+            value-key="value"
+            class="w-full"
+            multiple
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+        required
+      >
+        <MarkupEditor v-model="state.description" />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopMechanicsEditor
       v-model="state.mechanics"
       :kind="MECHANICS_KIND.class"
     />
 
-    <div class="col-span-full">
-      <ActiveEffects
-        v-model="state.activeEffects"
-        :context="EFFECT_FORM_CONTEXT.feature"
-        :origin="EFFECT_ORIGIN.feature"
-        :title="MECHANICS_TEXT.effectsTitle"
-      />
-    </div>
-
-    <div class="col-span-full">
-      <WorkshopSourceSelect v-model="source" />
-    </div>
+    <ActiveEffects
+      v-model="state.activeEffects"
+      :context="EFFECT_FORM_CONTEXT.feature"
+      :origin="EFFECT_ORIGIN.feature"
+      :title="MECHANICS_TEXT.effectsTitle"
+    />
 
     <WorkshopFormActions
       v-if="!option?.feature"

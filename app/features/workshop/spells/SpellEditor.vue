@@ -11,7 +11,12 @@
     useWorkshopPreview,
     useWorkshopSave,
   } from '../composables';
-  import { WorkshopFormActions, WorkshopSourceSelect } from '../form';
+  import {
+    WorkshopBaseInfo,
+    WorkshopFormActions,
+    WorkshopFormCard,
+    WorkshopSourceSelect,
+  } from '../form';
   import { MarkupEditor } from '../markup-editor';
   import {
     createSpellForm,
@@ -24,6 +29,7 @@
     SPELL_TIME_UNIT_OPTIONS,
     spellFormSchema,
     SPELLS_WORKSHOP_KEY,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_TEXT,
   } from '../model';
@@ -133,192 +139,179 @@
     ref="form"
     :schema="spellFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.name"
-      name="name"
-      required
-      class="col-span-2"
+    <WorkshopBaseInfo
+      v-model:name="state.name"
+      v-model:english-name="state.englishName"
     >
-      <UInput
-        v-model="state.name"
-        class="w-full"
-      />
-    </UFormField>
+      <WorkshopSourceSelect v-model="source" />
+    </WorkshopBaseInfo>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.englishName"
-      name="englishName"
-      required
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.englishName"
-        class="w-full"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.level"
+          :help="SPELL_EDITOR_TEXT.levelHelp"
+          name="level"
+          required
+        >
+          <UInputNumber
+            v-model="state.level"
+            :min="0"
+            :max="SPELL_MAX_LEVEL"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.level"
-      :help="SPELL_EDITOR_TEXT.levelHelp"
-      name="level"
-      required
-    >
-      <UInputNumber
-        v-model="state.level"
-        :min="0"
-        :max="SPELL_MAX_LEVEL"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.school"
+          name="school"
+          required
+        >
+          <USelect
+            v-model="state.school"
+            :items="schoolItems"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.school"
-      name="school"
-      required
-    >
-      <USelect
-        v-model="state.school"
-        :items="schoolItems"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.additionalType"
+          name="additionalType"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.additionalType"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.additionalType"
-      name="additionalType"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.additionalType"
-        class="w-full"
-      />
-    </UFormField>
+        <div class="col-span-full flex flex-wrap items-center gap-x-6 gap-y-3">
+          <UCheckbox
+            v-model="state.ritual"
+            :label="SPELL_EDITOR_TEXT.ritual"
+          />
 
-    <div class="col-span-full flex flex-wrap items-center gap-x-6 gap-y-3">
-      <UCheckbox
-        v-model="state.ritual"
-        :label="SPELL_EDITOR_TEXT.ritual"
-      />
+          <UCheckbox
+            v-model="state.concentration"
+            :label="SPELL_EDITOR_TEXT.concentration"
+          />
 
-      <UCheckbox
-        v-model="state.concentration"
-        :label="SPELL_EDITOR_TEXT.concentration"
-      />
+          <UCheckbox
+            v-model="state.verbalComponent"
+            :label="SPELL_EDITOR_TEXT.verbal"
+          />
 
-      <UCheckbox
-        v-model="state.verbalComponent"
-        :label="SPELL_EDITOR_TEXT.verbal"
-      />
+          <UCheckbox
+            v-model="state.somaticComponent"
+            :label="SPELL_EDITOR_TEXT.somatic"
+          />
 
-      <UCheckbox
-        v-model="state.somaticComponent"
-        :label="SPELL_EDITOR_TEXT.somatic"
-      />
+          <UCheckbox
+            v-model="state.consumable"
+            :label="SPELL_EDITOR_TEXT.consumable"
+          />
+        </div>
 
-      <UCheckbox
-        v-model="state.consumable"
-        :label="SPELL_EDITOR_TEXT.consumable"
-      />
-    </div>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.material"
+          name="materialComponent"
+          class="col-span-full"
+        >
+          <UInput
+            v-model="state.materialComponent"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.material"
-      name="materialComponent"
-      class="col-span-full"
-    >
-      <UInput
-        v-model="state.materialComponent"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.timeNumber"
+          name="timeNumber"
+          required
+        >
+          <UInputNumber
+            v-model="state.timeNumber"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.timeNumber"
-      name="timeNumber"
-      required
-    >
-      <UInputNumber
-        v-model="state.timeNumber"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.timeUnit"
+          name="timeUnit"
+          required
+        >
+          <USelect
+            v-model="state.timeUnit"
+            :items="timeUnitItems"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.timeUnit"
-      name="timeUnit"
-      required
-    >
-      <USelect
-        v-model="state.timeUnit"
-        :items="timeUnitItems"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.timeCondition"
+          name="timeCondition"
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.timeCondition"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.timeCondition"
-      name="timeCondition"
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.timeCondition"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.range"
+          name="range"
+          required
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.range"
+            class="w-full"
+          />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.range"
-      name="range"
-      required
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.range"
-        class="w-full"
-      />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.duration"
+          name="duration"
+          required
+          class="col-span-2"
+        >
+          <UInput
+            v-model="state.duration"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.duration"
-      name="duration"
-      required
-      class="col-span-2"
-    >
-      <UInput
-        v-model="state.duration"
-        class="w-full"
-      />
-    </UFormField>
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <div class="flex flex-col gap-3">
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.description"
+          name="description"
+          required
+        >
+          <MarkupEditor v-model="state.description" />
+        </UFormField>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.description"
-      name="description"
-      class="col-span-full"
-      required
-    >
-      <MarkupEditor v-model="state.description" />
-    </UFormField>
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.upper"
+          name="upper"
+        >
+          <MarkupEditor v-model="state.upper" />
+        </UFormField>
+      </div>
+    </WorkshopFormCard>
 
-    <UFormField
-      :label="SPELL_EDITOR_TEXT.upper"
-      name="upper"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.upper" />
-    </UFormField>
+    <SpellDamageEditor
+      v-model="state.damage"
+      :is-cantrip="isCantrip"
+    />
 
-    <div class="col-span-full">
-      <SpellDamageEditor
-        v-model="state.damage"
-        :is-cantrip="isCantrip"
-      />
-    </div>
-
-    <div class="col-span-full flex flex-col gap-2">
+    <div class="flex flex-col gap-2">
       <UAlert
         v-if="isLinksError"
         :description="SPELL_LINKS_TEXT.loadError"
@@ -334,10 +327,6 @@
         :is-loading="isLinksLoading"
         :is-disabled="isLinksDisabled"
       />
-    </div>
-
-    <div class="col-span-full">
-      <WorkshopSourceSelect v-model="source" />
     </div>
 
     <WorkshopFormActions

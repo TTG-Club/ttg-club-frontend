@@ -1,14 +1,19 @@
 <script setup lang="ts">
   import type { WorkshopImageType } from '../model';
 
+  import { WorkshopFormCard } from '../form';
   import { WorkshopImages } from '../images';
-  import { WORKSHOP_FRAME_EXTRAS_KEY } from '../model';
+  import {
+    REVISION_TEXT,
+    WORKSHOP_FRAME_EXTRAS_KEY,
+    WORKSHOP_IMAGE_TEXT,
+  } from '../model';
   import { WorkshopRevisions } from '../revisions';
   import WorkshopEntryState from './WorkshopEntryState.vue';
 
   /**
    * Правка записи: загрузка, форма из слота, картинки записи и история
-   * изменений. Картинки и история выводятся внутри формы над её кнопками —
+   * изменений карточками. Картинки и история выводятся внутри формы над её кнопками —
    * их забирает панель кнопок, чтобы «Сохранить», «Предпросмотр» и «Отмена»
    * стояли в самом низу. Форма и история пересоздаются при смене версии
    * записи.
@@ -52,19 +57,28 @@
 
 <template>
   <DefineExtras>
-    <WorkshopImages
+    <WorkshopFormCard
       v-if="imageType && typeof entryId === 'number'"
-      :type="imageType"
-      :entry-id="entryId"
-    />
+      :title="WORKSHOP_IMAGE_TEXT.title"
+    >
+      <WorkshopImages
+        :type="imageType"
+        :entry-id="entryId"
+        is-title-hidden
+      />
+    </WorkshopFormCard>
 
-    <WorkshopRevisions
+    <WorkshopFormCard
       v-if="hasRevisions && typeof entryId === 'number'"
-      :key="version"
-      :api-section="apiSection"
-      :entry-id="entryId"
-      @restored="handleReload"
-    />
+      :title="REVISION_TEXT.title"
+    >
+      <WorkshopRevisions
+        :key="version"
+        :api-section="apiSection"
+        :entry-id="entryId"
+        @restored="handleReload"
+      />
+    </WorkshopFormCard>
   </DefineExtras>
 
   <WorkshopEntryState
@@ -75,7 +89,7 @@
   >
     <div
       v-if="entryId !== undefined"
-      class="flex max-w-5xl flex-col gap-8"
+      class="flex flex-col gap-8"
     >
       <slot />
     </div>
