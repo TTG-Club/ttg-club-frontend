@@ -1,4 +1,4 @@
-import { WORKSHOP_IMAGE_LIMIT } from './constants';
+import { WORKSHOP_IMAGE_LIMIT, WORKSHOP_IMAGE_MIME_TYPES } from './constants';
 
 /**
  * Файл, который бэкенд точно не примет по размеру: о нём сообщаем сразу,
@@ -7,6 +7,15 @@ import { WORKSHOP_IMAGE_LIMIT } from './constants';
  */
 export function isWorkshopImageTooLarge(file: File): boolean {
   return file.size > WORKSHOP_IMAGE_LIMIT.maxBytes;
+}
+
+/**
+ * Подходит ли тип файла: перетащить, в отличие от диалога выбора, можно
+ * что угодно.
+ * @param file - выбранный файл
+ */
+export function isWorkshopImageTypeAllowed(file: File): boolean {
+  return WORKSHOP_IMAGE_MIME_TYPES.has(file.type);
 }
 
 /**

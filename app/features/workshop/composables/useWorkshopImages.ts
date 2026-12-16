@@ -7,6 +7,7 @@ import {
   fetchWorkshopGallery,
   getWorkshopErrorReason,
   isWorkshopImageTooLarge,
+  isWorkshopImageTypeAllowed,
   moveGalleryImage,
   removeGalleryImage,
   saveWorkshopGallery,
@@ -33,6 +34,11 @@ export interface UseWorkshopImagesReturn {
   load: () => Promise<void>;
   /** Открывает выбор файлов для галереи. */
   pickGalleryFiles: () => void;
+  /**
+   * Загружает файлы в галерею: так приходят перетащенные картинки.
+   * @param files - файлы в нужном порядке
+   */
+  uploadGalleryFiles: (files: ReadonlyArray<File>) => Promise<void>;
   /** Открывает выбор файла обложки. */
   pickCoverFile: () => void;
   /**
@@ -145,6 +151,15 @@ export function useWorkshopImages(
           );
 
           return;
+        }
+
+        if (!isWorkshopImageTypeAllowed(file)) {
+          notifyError(
+            `${WORKSHOP_IMAGE_TEXT.uploadError}: ${file.name}`,
+            WORKSHOP_IMAGE_TEXT.wrongType,
+          );
+
+          continue;
         }
 
         if (isWorkshopImageTooLarge(file)) {
@@ -270,6 +285,7 @@ export function useWorkshopImages(
     isGalleryFull,
     load,
     pickGalleryFiles,
+    uploadGalleryFiles,
     pickCoverFile,
     move,
     remove,
