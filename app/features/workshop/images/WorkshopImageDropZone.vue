@@ -1,5 +1,9 @@
 <script setup lang="ts">
-  import { WORKSHOP_IMAGE_ICON, WORKSHOP_IMAGE_TEXT } from '../model';
+  import {
+    getDroppedImageUrl,
+    WORKSHOP_IMAGE_ICON,
+    WORKSHOP_IMAGE_TEXT,
+  } from '../model';
 
   /**
    * Зона загрузки картинок: файлы можно перетащить или выбрать по нажатию.
@@ -20,34 +24,68 @@
 
   const emit = defineEmits<{
     /** Нажатие: пора открыть выбор файлов. */
-    pick: [];
+    'pick': [];
     /** Перетащенные файлы. */
-    drop: [files: Array<File>];
+    'drop': [files: Array<File>];
+    /** Картинка из другого окна без файла; ссылки может не оказаться. */
+    'drop-link': [url: string | undefined];
   }>();
 
   const dropZone = useTemplateRef<HTMLButtonElement>('dropZone');
 
   const isDisabled = computed(() => isBusy || isFull);
 
+  /** Перетаскивание началось на этой же странице, например с плитки галереи. */
+  const isOwnDrag = ref(false);
+
+  useEventListener('dragstart', () => {
+    isOwnDrag.value = true;
+  });
+
+  useEventListener('dragend', () => {
+    isOwnDrag.value = false;
+  });
+
   /**
-   * Перетаскивают именно файлы, а не текст или ссылку. Неподходящие файлы
-   * тоже принимаем: иначе браузер открыл бы их вместо редактора.
+   * Перетаскивают файл или картинку из другого окна: вместе с ней браузер
+   * передаёт ссылку, а сам файл — не всегда. Неподходящие файлы тоже
+   * принимаем: иначе браузер открыл бы их вместо редактора.
    * @param items - перетаскиваемое содержимое
    */
-  function hasOnlyFiles(items: DataTransferItemList): boolean {
+  function canAccept(items: DataTransferItemList): boolean {
     return (
-      items.length > 0 && Array.from(items).every(({ kind }) => kind === 'file')
+      !isOwnDrag.value
+      && Array.from(items).some(
+        ({ kind, type }) => kind === 'file' || type === 'text/uri-list',
+      )
     );
   }
 
   /**
-   * Передаёт перетащенные файлы, если зона свободна.
+   * Передаёт перетащенное, если зона свободна: файлы, а без них — ссылку на
+   * картинку.
    * @param files - перетащенные файлы
+   * @param event - событие с остальным содержимым
    */
-  function handleDrop(files: Array<File> | null): void {
-    if (files?.length && !isDisabled.value) {
-      emit('drop', files);
+  function handleDrop(files: Array<File> | null, event: DragEvent): void {
+    if (isDisabled.value) {
+      return;
     }
+
+    if (files?.length) {
+      emit('drop', files);
+
+      return;
+    }
+
+    const html = event.dataTransfer?.getData('text/html') ?? '';
+    const uriList = event.dataTransfer?.getData('text/uri-list') ?? '';
+
+    const image = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('img');
+
+    emit('drop-link', getDroppedImageUrl(image?.getAttribute('src'), uriList));
   }
 
   function handleClick(): void {
@@ -58,7 +96,7 @@
 
   const { isOverDropZone } = useDropZone(dropZone, {
     multiple: true,
-    checkValidity: hasOnlyFiles,
+    checkValidity: canAccept,
     onDrop: handleDrop,
   });
 

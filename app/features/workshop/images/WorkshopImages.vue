@@ -37,6 +37,7 @@
     load,
     pickGalleryFiles,
     uploadGalleryFiles,
+    uploadGalleryLink,
     pickCoverFile,
     move,
     remove,
@@ -235,6 +236,7 @@
           :described-by="galleryTitleId"
           @pick="pickGalleryFiles"
           @drop="uploadGalleryFiles"
+          @drop-link="uploadGalleryLink"
         />
 
         <p
