@@ -5,12 +5,14 @@ import {
   WORKSHOP_IMAGES_API_PATH,
   WORKSHOP_IMAGES_COVER_SEGMENT,
   WORKSHOP_IMAGES_TOKEN_PATH,
+  WORKSHOP_REMOTE_IMAGE_API_PATH,
 } from './constants';
 import {
   parseWorkshopCover,
   parseWorkshopGallery,
   parseWorkshopToken,
 } from './schemas';
+import { getRemoteImageName } from './utils';
 
 /**
  * Адрес ручки картинок записи: `/api/v1/workshop/images/CREATURE/12`.
@@ -31,6 +33,29 @@ function createFileBody(file: File): FormData {
   body.append('file', file);
 
   return body;
+}
+
+/**
+ * Скачивает картинку по ссылке. Чужие сайты не отдают файлы странице, поэтому
+ * за ними ходит сервер; картинка внутри самой ссылки разбирается на месте.
+ * @param url - ссылка http(s) или `data:image`
+ */
+export async function fetchRemoteImage(url: string): Promise<File> {
+  const api = useApi();
+
+  const content: unknown = url.startsWith('data:')
+    ? await (await fetch(url)).blob()
+    : await api<unknown>(WORKSHOP_REMOTE_IMAGE_API_PATH, {
+        method: 'POST',
+        body: { url },
+        responseType: 'blob',
+      });
+
+  if (!(content instanceof Blob)) {
+    throw new TypeError('Unexpected image response');
+  }
+
+  return new File([content], getRemoteImageName(url), { type: content.type });
 }
 
 /**

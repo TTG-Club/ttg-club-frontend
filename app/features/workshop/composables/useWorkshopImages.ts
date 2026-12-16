@@ -3,6 +3,7 @@ import type { ComputedRef, Ref } from 'vue';
 import type { WorkshopCover, WorkshopImageType } from '../model';
 
 import {
+  fetchRemoteImage,
   fetchWorkshopCover,
   fetchWorkshopGallery,
   getWorkshopErrorReason,
@@ -39,6 +40,12 @@ export interface UseWorkshopImagesReturn {
    * @param files - файлы в нужном порядке
    */
   uploadGalleryFiles: (files: ReadonlyArray<File>) => Promise<void>;
+  /**
+   * Скачивает картинку по ссылке и загружает в галерею: так приходят
+   * картинки из другого окна браузера.
+   * @param url - ссылка; `undefined`, если в перетащенном её не нашлось
+   */
+  uploadGalleryLink: (url: string | undefined) => Promise<void>;
   /** Открывает выбор файла обложки. */
   pickCoverFile: () => void;
   /**
@@ -191,6 +198,30 @@ export function useWorkshopImages(
     }
   }
 
+  async function uploadGalleryLink(url: string | undefined): Promise<void> {
+    if (!url) {
+      notifyError(
+        WORKSHOP_IMAGE_TEXT.uploadError,
+        WORKSHOP_IMAGE_TEXT.linkMissing,
+      );
+
+      return;
+    }
+
+    isBusy.value = true;
+
+    try {
+      await uploadGalleryFiles([await fetchRemoteImage(url)]);
+    } catch {
+      notifyError(
+        WORKSHOP_IMAGE_TEXT.uploadError,
+        WORKSHOP_IMAGE_TEXT.linkError,
+      );
+    } finally {
+      isBusy.value = false;
+    }
+  }
+
   /**
    * Загружает обложку вместо прежней.
    * @param file - выбранный файл
@@ -286,6 +317,7 @@ export function useWorkshopImages(
     load,
     pickGalleryFiles,
     uploadGalleryFiles,
+    uploadGalleryLink,
     pickCoverFile,
     move,
     remove,

@@ -1,6 +1,12 @@
 /** Ручки картинок мастерской: загрузка в S3, галереи и обложки. */
 export const WORKSHOP_IMAGES_API_PATH = '/api/v1/workshop/images';
 
+/** Ручка сайта, которая скачивает картинку по ссылке. */
+export const WORKSHOP_REMOTE_IMAGE_API_PATH = '/api/workshop/remote-image';
+
+/** Имя файла, если из ссылки его не взять. */
+export const WORKSHOP_REMOTE_IMAGE_NAME = 'image';
+
 /** Последний сегмент ручки обложки: `/api/v1/workshop/images/CLASS/1/cover`. */
 export const WORKSHOP_IMAGES_COVER_SEGMENT = 'cover';
 
@@ -82,6 +88,9 @@ export const WORKSHOP_IMAGE_TEXT = {
   saveError: 'Не удалось сохранить галерею',
   retry: 'Попробовать снова',
   tooLarge: 'Файл больше 10 МБ',
+  linkError:
+    'Сайт не отдал картинку. Сохраните её на компьютер и перетащите файл.',
+  linkMissing: 'В перетащенном нет картинки',
   wrongType: 'Подходят только PNG, JPG, WebP и BMP',
   galleryFull: 'В галерее уже 50 картинок',
   moveUp: 'Раньше',
