@@ -1,8 +1,8 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { useWorkshopEditPage } from '~workshop/composables';
   import { WorkshopEditFrame } from '~workshop/entry-state';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import {
     fetchReferenceEntry,
     OPTION_EDITOR_TEXT,
@@ -38,7 +38,10 @@
 </script>
 
 <template>
-  <SectionLayout :title="OPTION_EDITOR_TEXT.editTitle">
+  <WorkshopEditorLayout
+    :title="OPTION_EDITOR_TEXT.editTitle"
+    :section-key="OPTIONS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
@@ -60,5 +63,5 @@
         </WorkshopEditFrame>
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

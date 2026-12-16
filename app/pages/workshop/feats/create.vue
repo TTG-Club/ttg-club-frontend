@@ -1,8 +1,8 @@
 <script setup lang="ts">
-  import { SectionLayout } from '~section/layout';
   import { useWorkshopCreatePage } from '~workshop/composables';
   import { FeatEditor } from '~workshop/feats';
   import { WorkshopAccessGate } from '~workshop/gate';
+  import { WorkshopEditorLayout } from '~workshop/layout';
   import { FEAT_EDITOR_TEXT, FEATS_WORKSHOP_KEY } from '~workshop/model';
 
   definePageMeta({ layout: 'section' });
@@ -17,14 +17,15 @@
 </script>
 
 <template>
-  <SectionLayout :title="FEAT_EDITOR_TEXT.createTitle">
+  <WorkshopEditorLayout
+    :title="FEAT_EDITOR_TEXT.createTitle"
+    :section-key="FEATS_WORKSHOP_KEY"
+  >
     <WorkshopAccessGate>
       <!-- Редактор разбирает разметку средствами браузера -->
       <ClientOnly>
-        <div class="max-w-5xl">
-          <FeatEditor @saved="handleSaved" />
-        </div>
+        <FeatEditor @saved="handleSaved" />
       </ClientOnly>
     </WorkshopAccessGate>
-  </SectionLayout>
+  </WorkshopEditorLayout>
 </template>

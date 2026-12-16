@@ -105,10 +105,9 @@ export const CLASS_EDITOR_TAB_TEXT = {
 
 /**
  * Вкладки полей формы класса: при ошибке открывается вкладка с ней.
- * Названия стоят над вкладками и видны всегда.
+ * Названия и источник стоят над вкладками и видны всегда.
  */
 export const CLASS_FIELD_TABS: Readonly<Record<string, string>> = {
-  accusativeName: CLASS_EDITOR_TAB.main,
   diceHp: CLASS_EDITOR_TAB.main,
   archetypeName: CLASS_EDITOR_TAB.main,
   enabledArhitypeLevel: CLASS_EDITOR_TAB.main,
@@ -135,9 +134,8 @@ export const CLASS_FIELD_TABS: Readonly<Record<string, string>> = {
   activeEffects: WORKSHOP_MECHANICS_TAB.activeEffects,
 };
 
-/** Вкладки полей формы архетипа. */
+/** Вкладки полей формы архетипа: названия стоят над вкладками. */
 export const ARCHETYPE_FIELD_TABS: Readonly<Record<string, string>> = {
-  genitiveName: CLASS_EDITOR_TAB.main,
   level: CLASS_EDITOR_TAB.main,
   page: CLASS_EDITOR_TAB.main,
   spellLevelType: CLASS_EDITOR_TAB.main,
@@ -147,6 +145,14 @@ export const ARCHETYPE_FIELD_TABS: Readonly<Record<string, string>> = {
   mechanics: WORKSHOP_MECHANICS_TAB.mechanics,
   activeEffects: WORKSHOP_MECHANICS_TAB.activeEffects,
 };
+
+/** Заголовки карточек редакторов класса и архетипа. */
+export const CLASS_EDITOR_CARD_TEXT = {
+  abilitiesAndSkills: 'Характеристики и навыки',
+  proficiencies: 'Владения',
+  spellcasting: 'Заклинательство',
+  equipment: 'Снаряжение',
+} as const;
 
 /** Подписи редактора классов. */
 export const CLASS_EDITOR_TEXT = {

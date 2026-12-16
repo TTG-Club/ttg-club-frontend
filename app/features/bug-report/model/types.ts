@@ -34,6 +34,14 @@ export interface BugReportRequest {
   type?: BugReportType;
 }
 
+/** Скриншот, приложенный в форме, но ещё не отправленный. */
+export interface BugReportScreenshot {
+  /** Ключ для миниатюры и холста: по нему пометки не путаются между снимками. */
+  id: string;
+  /** Адрес картинки для показа; освобождается, когда снимок убирают. */
+  url: string;
+}
+
 /** Цвет кисти. */
 export interface BrushColor {
   name: string;

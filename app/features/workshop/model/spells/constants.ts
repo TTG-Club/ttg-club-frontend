@@ -73,8 +73,6 @@ export const SPELL_TIME_CONDITION_SEPARATOR = ',';
 export const SPELL_EDITOR_TEXT = {
   createTitle: 'Создание заклинания',
   editTitle: 'Редактирование заклинания',
-  name: 'Название',
-  englishName: 'Английское название',
   level: 'Уровень',
   levelHelp: '0 — заговор',
   school: 'Школа',

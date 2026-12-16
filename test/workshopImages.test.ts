@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getDroppedImageUrl,
+  getRemoteImageName,
+  isWorkshopImageTypeAllowed,
   moveGalleryImage,
   parseWorkshopCover,
   parseWorkshopGallery,
@@ -34,6 +37,36 @@ describe('workshop images', () => {
       'second.webp',
       'third.webp',
     ]);
+  });
+
+  it('accepts only image types supported by the backend', () => {
+    expect(
+      isWorkshopImageTypeAllowed(
+        new File([], 'a.webp', { type: 'image/webp' }),
+      ),
+    ).toBe(true);
+
+    expect(
+      isWorkshopImageTypeAllowed(new File([], 'a.gif', { type: 'image/gif' })),
+    ).toBe(false);
+
+    expect(isWorkshopImageTypeAllowed(new File([], 'folder'))).toBe(false);
+  });
+
+  it('takes the image address from a dragged browser image', () => {
+    const page = 'https://site.example/post';
+    const image = 'https://cdn.example/a/dragon.png?w=200';
+
+    expect(getDroppedImageUrl(image, page)).toBe(image);
+    expect(getDroppedImageUrl(null, `# note\r\n${page}`)).toBe(page);
+
+    expect(getDroppedImageUrl('blob:https://site.example/1', '')).toBe(
+      undefined,
+    );
+
+    expect(getRemoteImageName(image)).toBe('dragon.png');
+    expect(getRemoteImageName('https://cdn.example/')).toBe('image');
+    expect(getRemoteImageName('data:image/png;base64,AA')).toBe('image');
   });
 
   it('parses backend responses', () => {

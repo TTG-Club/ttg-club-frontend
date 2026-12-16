@@ -17,7 +17,7 @@
 │   ├── assets/icons/           # Custom SVG icons (`ttg` collection)
 │   ├── composables/            # useTheme / useThemeHead (shared cookie with the legacy SPA, svifty7 and custom theme), useLayoutWidth (section width), useSectionFiltersCollapsed / useSectionColumnSides / useSectionCentered / useSectionSplitSize (wide-mode layouts), useListView (list columns), usePageMeta, useUser (session), useApi (API client)
 │   ├── features/               # DDD domains
-│   │   ├── bug-report/         # button (sidebar), modal (description, page, selected text, screenshot with marks), selection ("Ошибка в тексте" under a selection); posts to bug-report.api.ttg.club
+│   │   ├── bug-report/         # button (sidebar), modal (description, page, selected text, up to 5 screenshots with marks), selection ("Ошибка в тексте" under a selection); posts to bug-report.api.ttg.club
 │   │   ├── comments/           # section (discussion under an entry: collapsed preview, tree of replies, composer with cooldown, edit, delete, report, moderator restore, #comment-<id> links); talks to comments-service via /api/v1/comments
 │   │   ├── bookmarks/          # panel (sidebar), button (add to a group), guest storage and server groups
 │   │   ├── content/            # render (HTML from the DB without the Vue compiler, or core-api markup), detail-tooltip, entity-drawer, roll-table

@@ -9,6 +9,7 @@ import {
   BUG_REPORT_API_URL,
   BUG_REPORT_GUEST_ID_STORAGE_KEY,
   BUG_REPORT_ICON,
+  BUG_REPORT_SCREENSHOTS_FORM_FIELD,
   BUG_REPORT_SOURCE_PLATFORM,
   BUG_REPORT_TEXT,
   BUG_REPORT_TOO_MANY_REQUESTS_STATUS,
@@ -84,13 +85,13 @@ export function useBugReport() {
   /**
    * Отправляет баг-репорт или пожелание.
    * @param description - описание
-   * @param screenshot - скриншот с пометками
+   * @param screenshots - скриншоты с пометками в порядке миниатюр
    * @param type - баг или пожелание
    * @returns удалось ли отправить
    */
   async function submit(
     description: string,
-    screenshot: Blob | null,
+    screenshots: ReadonlyArray<Blob>,
     type: BugReportType,
   ): Promise<boolean> {
     const token = userToken.value;
@@ -113,8 +114,12 @@ export function useBugReport() {
       new Blob([JSON.stringify(request)], { type: 'application/json' }),
     );
 
-    if (screenshot) {
-      body.append('screenshot', screenshot, getScreenshotFileName(screenshot));
+    for (const screenshot of screenshots) {
+      body.append(
+        BUG_REPORT_SCREENSHOTS_FORM_FIELD,
+        screenshot,
+        getScreenshotFileName(screenshot),
+      );
     }
 
     try {

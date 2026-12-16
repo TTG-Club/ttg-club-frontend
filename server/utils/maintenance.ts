@@ -100,7 +100,9 @@ export async function getMaintenanceSettings(): Promise<MaintenanceSiteSettings>
  * @param event - Событие H3
  * @returns роли; `null` — посетитель не вошёл или сессия истекла
  */
-async function getVisitorRoles(event: H3Event): Promise<string[] | null> {
+export async function getVisitorRoles(
+  event: H3Event,
+): Promise<string[] | null> {
   if (!getCookie(event, USER_TOKEN_COOKIE)) {
     return null;
   }

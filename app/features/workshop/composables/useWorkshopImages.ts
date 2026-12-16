@@ -3,10 +3,12 @@ import type { ComputedRef, Ref } from 'vue';
 import type { WorkshopCover, WorkshopImageType } from '../model';
 
 import {
+  fetchRemoteImage,
   fetchWorkshopCover,
   fetchWorkshopGallery,
   getWorkshopErrorReason,
   isWorkshopImageTooLarge,
+  isWorkshopImageTypeAllowed,
   moveGalleryImage,
   removeGalleryImage,
   saveWorkshopGallery,
@@ -33,6 +35,17 @@ export interface UseWorkshopImagesReturn {
   load: () => Promise<void>;
   /** Открывает выбор файлов для галереи. */
   pickGalleryFiles: () => void;
+  /**
+   * Загружает файлы в галерею: так приходят перетащенные картинки.
+   * @param files - файлы в нужном порядке
+   */
+  uploadGalleryFiles: (files: ReadonlyArray<File>) => Promise<void>;
+  /**
+   * Скачивает картинку по ссылке и загружает в галерею: так приходят
+   * картинки из другого окна браузера.
+   * @param url - ссылка; `undefined`, если в перетащенном её не нашлось
+   */
+  uploadGalleryLink: (url: string | undefined) => Promise<void>;
   /** Открывает выбор файла обложки. */
   pickCoverFile: () => void;
   /**
@@ -147,6 +160,15 @@ export function useWorkshopImages(
           return;
         }
 
+        if (!isWorkshopImageTypeAllowed(file)) {
+          notifyError(
+            `${WORKSHOP_IMAGE_TEXT.uploadError}: ${file.name}`,
+            WORKSHOP_IMAGE_TEXT.wrongType,
+          );
+
+          continue;
+        }
+
         if (isWorkshopImageTooLarge(file)) {
           notifyError(
             `${WORKSHOP_IMAGE_TEXT.uploadError}: ${file.name}`,
@@ -171,6 +193,30 @@ export function useWorkshopImages(
           );
         }
       }
+    } finally {
+      isBusy.value = false;
+    }
+  }
+
+  async function uploadGalleryLink(url: string | undefined): Promise<void> {
+    if (!url) {
+      notifyError(
+        WORKSHOP_IMAGE_TEXT.uploadError,
+        WORKSHOP_IMAGE_TEXT.linkMissing,
+      );
+
+      return;
+    }
+
+    isBusy.value = true;
+
+    try {
+      await uploadGalleryFiles([await fetchRemoteImage(url)]);
+    } catch {
+      notifyError(
+        WORKSHOP_IMAGE_TEXT.uploadError,
+        WORKSHOP_IMAGE_TEXT.linkError,
+      );
     } finally {
       isBusy.value = false;
     }
@@ -270,6 +316,8 @@ export function useWorkshopImages(
     isGalleryFull,
     load,
     pickGalleryFiles,
+    uploadGalleryFiles,
+    uploadGalleryLink,
     pickCoverFile,
     move,
     remove,

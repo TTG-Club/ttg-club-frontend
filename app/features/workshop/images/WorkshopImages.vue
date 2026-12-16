@@ -7,6 +7,7 @@
     WorkshopImageType,
   } from '../model';
   import CreatureTokenField from './CreatureTokenField.vue';
+  import WorkshopImageDropZone from './WorkshopImageDropZone.vue';
   import WorkshopImageTile from './WorkshopImageTile.vue';
 
   /**
@@ -35,6 +36,8 @@
     isGalleryFull,
     load,
     pickGalleryFiles,
+    uploadGalleryFiles,
+    uploadGalleryLink,
     pickCoverFile,
     move,
     remove,
@@ -46,6 +49,7 @@
   /** Обложки по адресу может не быть: тогда показываем заглушку. */
   const isCoverBroken = ref(false);
   const confirmIndex = ref<number>();
+  const galleryTitleId = useId();
 
   const isCreature = computed(() => type === WorkshopImageType.CREATURE);
 
@@ -213,27 +217,27 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-col gap-1">
-            <h3 class="text-sm font-semibold text-highlighted">
-              {{ WORKSHOP_IMAGE_TEXT.galleryTitle }}
-            </h3>
+        <div class="flex flex-col gap-1">
+          <h3
+            :id="galleryTitleId"
+            class="text-sm font-semibold text-highlighted"
+          >
+            {{ WORKSHOP_IMAGE_TEXT.galleryTitle }}
+          </h3>
 
-            <p class="text-sm text-muted">
-              {{ WORKSHOP_IMAGE_TEXT.galleryDescription }}
-            </p>
-          </div>
-
-          <UButton
-            :label="WORKSHOP_IMAGE_TEXT.upload"
-            :icon="WORKSHOP_IMAGE_ICON.upload"
-            :loading="isBusy"
-            :disabled="isBusy || isGalleryFull"
-            color="neutral"
-            variant="subtle"
-            @click.left.exact.prevent="pickGalleryFiles"
-          />
+          <p class="text-sm text-muted">
+            {{ WORKSHOP_IMAGE_TEXT.galleryDescription }}
+          </p>
         </div>
+
+        <WorkshopImageDropZone
+          :is-busy="isBusy"
+          :is-full="isGalleryFull"
+          :described-by="galleryTitleId"
+          @pick="pickGalleryFiles"
+          @drop="uploadGalleryFiles"
+          @drop-link="uploadGalleryLink"
+        />
 
         <p
           v-if="!gallery.length"

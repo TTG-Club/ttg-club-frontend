@@ -108,16 +108,8 @@
 </script>
 
 <template>
+  <!-- Заголовок даёт карточка, в которой стоит история -->
   <section class="flex flex-col gap-3">
-    <h2 class="flex items-center gap-2 font-semibold text-highlighted">
-      <UIcon
-        :name="REVISION_ICON.title"
-        class="size-5 text-primary"
-      />
-
-      {{ REVISION_TEXT.title }}
-    </h2>
-
     <div
       v-if="isLoading"
       class="flex flex-col gap-2"

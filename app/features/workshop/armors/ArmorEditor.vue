@@ -8,8 +8,9 @@
 
   import { useWorkshopPreview, useWorkshopSave } from '../composables';
   import {
+    WorkshopBaseInfo,
     WorkshopFormActions,
-    WorkshopNameFields,
+    WorkshopFormCard,
     WorkshopSourceSelect,
   } from '../form';
   import { MarkupEditor } from '../markup-editor';
@@ -21,6 +22,7 @@
     createArmorForm,
     getArmorPayload,
     getWorkshopSectionRoute,
+    WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
     WORKSHOP_TEXT,
@@ -97,91 +99,94 @@
     ref="form"
     :schema="armorFormSchema"
     :state="state"
-    class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+    class="flex flex-col gap-8"
     @submit="submit"
   >
-    <WorkshopNameFields
+    <WorkshopBaseInfo
       v-model:name="state.name"
       v-model:english-name="state.englishName"
-    />
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.type"
-      name="type"
-      required
-      class="col-span-2"
     >
-      <USelect
-        v-model="state.type"
-        :items="typeItems"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="ARMOR_EDITOR_TEXT.armorClass"
-      name="armorClass"
-    >
-      <UInputNumber
-        v-model="state.armorClass"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="ARMOR_EDITOR_TEXT.cost"
-      name="cost"
-    >
-      <UInputNumber
-        v-model="state.cost"
-        :min="0"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.weight"
-      :help="WORKSHOP_FIELD_TEXT.weightHelp"
-      name="weight"
-    >
-      <UInputNumber
-        v-model="state.weight"
-        :min="0"
-        :step="WORKSHOP_WEIGHT_STEP"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField
-      :label="ARMOR_EDITOR_TEXT.forceRequirements"
-      name="forceRequirements"
-    >
-      <UInputNumber
-        v-model="state.forceRequirements"
-        :min="1"
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="flex items-center pt-6">
-      <UCheckbox
-        v-model="state.stealthHindrance"
-        :label="ARMOR_EDITOR_TEXT.stealthHindrance"
-      />
-    </div>
-
-    <UFormField
-      :label="WORKSHOP_FIELD_TEXT.description"
-      name="description"
-      class="col-span-full"
-    >
-      <MarkupEditor v-model="state.description" />
-    </UFormField>
-
-    <div class="col-span-full">
       <WorkshopSourceSelect v-model="source" />
-    </div>
+    </WorkshopBaseInfo>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.details">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.type"
+          name="type"
+          required
+          class="col-span-2"
+        >
+          <USelect
+            v-model="state.type"
+            :items="typeItems"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="ARMOR_EDITOR_TEXT.armorClass"
+          name="armorClass"
+        >
+          <UInputNumber
+            v-model="state.armorClass"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="ARMOR_EDITOR_TEXT.cost"
+          name="cost"
+        >
+          <UInputNumber
+            v-model="state.cost"
+            :min="0"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="WORKSHOP_FIELD_TEXT.weight"
+          :help="WORKSHOP_FIELD_TEXT.weightHelp"
+          name="weight"
+        >
+          <UInputNumber
+            v-model="state.weight"
+            :min="0"
+            :step="WORKSHOP_WEIGHT_STEP"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="ARMOR_EDITOR_TEXT.forceRequirements"
+          name="forceRequirements"
+        >
+          <UInputNumber
+            v-model="state.forceRequirements"
+            :min="1"
+            class="w-full"
+          />
+        </UFormField>
+
+        <div class="flex items-center pt-6">
+          <UCheckbox
+            v-model="state.stealthHindrance"
+            :label="ARMOR_EDITOR_TEXT.stealthHindrance"
+          />
+        </div>
+      </div>
+    </WorkshopFormCard>
+
+    <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
+      <UFormField
+        :label="WORKSHOP_FIELD_TEXT.description"
+        name="description"
+      >
+        <MarkupEditor v-model="state.description" />
+      </UFormField>
+    </WorkshopFormCard>
 
     <WorkshopFormActions
       :is-editing="!!armor"

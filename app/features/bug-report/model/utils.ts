@@ -1,6 +1,7 @@
 import type { BugReportType, TextSelection } from './types';
 
 import {
+  BUG_REPORT_TEXT,
   BUG_REPORT_TYPES,
   SCREENSHOT_EXPORT_MIME,
   SCREENSHOT_FILE_NAME,
@@ -53,6 +54,14 @@ export function getScreenshotFileName(blob: Blob): string {
   return blob.type === SCREENSHOT_EXPORT_MIME
     ? SCREENSHOT_FILE_NAME.webp
     : SCREENSHOT_FILE_NAME.png;
+}
+
+/**
+ * Подпись миниатюры скриншота: «Скриншот 2».
+ * @param index - номер скриншота, с нуля
+ */
+export function getScreenshotLabel(index: number): string {
+  return `${BUG_REPORT_TEXT.screenshotLabel} ${index + 1}`;
 }
 
 /**

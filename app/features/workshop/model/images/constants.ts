@@ -1,6 +1,12 @@
 /** Ручки картинок мастерской: загрузка в S3, галереи и обложки. */
 export const WORKSHOP_IMAGES_API_PATH = '/api/v1/workshop/images';
 
+/** Ручка сайта, которая скачивает картинку по ссылке. */
+export const WORKSHOP_REMOTE_IMAGE_API_PATH = '/api/workshop/remote-image';
+
+/** Имя файла, если из ссылки его не взять. */
+export const WORKSHOP_REMOTE_IMAGE_NAME = 'image';
+
 /** Последний сегмент ручки обложки: `/api/v1/workshop/images/CLASS/1/cover`. */
 export const WORKSHOP_IMAGES_COVER_SEGMENT = 'cover';
 
@@ -44,9 +50,16 @@ export const WORKSHOP_IMAGE_LIMIT = {
   maxGallery: 50,
 } as const;
 
+/** Типы файлов, которые принимает бэкенд. */
+export const WORKSHOP_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/bmp',
+]);
+
 /** Типы файлов в диалоге выбора. */
-export const WORKSHOP_IMAGE_ACCEPT =
-  'image/png,image/jpeg,image/webp,image/bmp';
+export const WORKSHOP_IMAGE_ACCEPT = [...WORKSHOP_IMAGE_MIME_TYPES].join(',');
 
 /** Подписи блока картинок. */
 export const WORKSHOP_IMAGE_TEXT = {
@@ -64,7 +77,8 @@ export const WORKSHOP_IMAGE_TEXT = {
   galleryDescription:
     'Картинки в карточке записи. Первая — главная, порядок меняется стрелками.',
   galleryEmpty: 'В галерее пока нет картинок',
-  upload: 'Загрузить',
+  drop: 'Перетащите картинки сюда или нажмите, чтобы выбрать файлы: PNG, JPG, WebP или BMP до 10 МБ',
+  dropBusy: 'Сохраняем изменения…',
   uploaded: 'Картинка загружена',
   coverUploaded: 'Обложка обновлена',
   saved: 'Галерея сохранена',
@@ -74,6 +88,10 @@ export const WORKSHOP_IMAGE_TEXT = {
   saveError: 'Не удалось сохранить галерею',
   retry: 'Попробовать снова',
   tooLarge: 'Файл больше 10 МБ',
+  linkError:
+    'Сайт не отдал картинку. Сохраните её на компьютер и перетащите файл.',
+  linkMissing: 'В перетащенном нет картинки',
+  wrongType: 'Подходят только PNG, JPG, WebP и BMP',
   galleryFull: 'В галерее уже 50 картинок',
   moveUp: 'Раньше',
   moveDown: 'Позже',
@@ -110,6 +128,7 @@ export const WORKSHOP_TOKEN_TEXT = {
 export const WORKSHOP_IMAGE_ICON = {
   title: 'tabler:photo',
   upload: 'tabler:upload',
+  busy: 'tabler:loader-2',
   moveUp: 'tabler:arrow-left',
   moveDown: 'tabler:arrow-right',
   remove: 'tabler:trash',
