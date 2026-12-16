@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isWorkshopImageTypeAllowed,
   moveGalleryImage,
   parseWorkshopCover,
   parseWorkshopGallery,
@@ -34,6 +35,20 @@ describe('workshop images', () => {
       'second.webp',
       'third.webp',
     ]);
+  });
+
+  it('accepts only image types supported by the backend', () => {
+    expect(
+      isWorkshopImageTypeAllowed(
+        new File([], 'a.webp', { type: 'image/webp' }),
+      ),
+    ).toBe(true);
+
+    expect(
+      isWorkshopImageTypeAllowed(new File([], 'a.gif', { type: 'image/gif' })),
+    ).toBe(false);
+
+    expect(isWorkshopImageTypeAllowed(new File([], 'folder'))).toBe(false);
   });
 
   it('parses backend responses', () => {
