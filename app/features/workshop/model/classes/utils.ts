@@ -5,6 +5,7 @@ import type {
   ClassTableColumn,
   ClassTrait,
   ClassTraitOption,
+  ClassTraitOptionList,
   ClassTraitOptionsChoice,
   ClassTraitOptionsStep,
   ClassTraitScaling,
@@ -41,11 +42,18 @@ export function createClassTrait(): ClassTrait {
     optional: false,
     child: '',
     scaling: [],
-    optionsType: '',
-    optionsName: '',
-    options: [],
-    optionsChoice: null,
+    optionLists: [],
     ...copyMechanicsFields(),
+  };
+}
+
+/** Новый пустой список вариантов умения. */
+export function createClassTraitOptionList(): ClassTraitOptionList {
+  return {
+    type: '',
+    name: '',
+    options: [],
+    choice: null,
   };
 }
 
@@ -128,17 +136,20 @@ function copyTraits(traits: ReadonlyArray<ClassTrait>): Array<ClassTrait> {
       ...row,
       description: [...row.description],
     })),
-    options: trait.options.map((option) => ({
-      ...option,
-      description: [...option.description],
-      ...copyMechanicsFields(option),
+    optionLists: trait.optionLists.map((list) => ({
+      ...list,
+      options: list.options.map((option) => ({
+        ...option,
+        description: [...option.description],
+        ...copyMechanicsFields(option),
+      })),
+      choice: list.choice
+        ? {
+            ...list.choice,
+            scaling: list.choice.scaling.map((step) => ({ ...step })),
+          }
+        : null,
     })),
-    optionsChoice: trait.optionsChoice
-      ? {
-          ...trait.optionsChoice,
-          scaling: trait.optionsChoice.scaling.map((step) => ({ ...step })),
-        }
-      : null,
     ...copyMechanicsFields(trait),
   }));
 }
@@ -151,6 +162,40 @@ function copyColumns(
   columns: ReadonlyArray<ClassTableColumn>,
 ): Array<ClassTableColumn> {
   return columns.map((column) => ({ ...column, levels: [...column.levels] }));
+}
+
+/**
+ * Список вариантов умения для бэкенда: пустые поля не отправляются, ступени
+ * роста выбора — по уровню.
+ * @param list - проверенный список
+ */
+function getOptionListPayload(
+  list: ClassTraitOptionList,
+): Record<string, unknown> {
+  return {
+    type: toOptionalText(list.type),
+    name: toOptionalText(list.name),
+    options: list.options.map((option) => ({
+      ...option,
+      name: option.name.trim(),
+      englishName: option.englishName.trim(),
+      altName: toOptionalText(option.altName),
+      prerequisite: toOptionalText(option.prerequisite),
+      additional: toOptionalText(option.additional),
+      description: option.description.filter((block) => block.trim()),
+      source: toOptionalText(option.source),
+      ...getMechanicsFieldsPayload(option, MECHANICS_KIND.class),
+    })),
+    choice: list.choice
+      ? {
+          label: toOptionalText(list.choice.label),
+          count: list.choice.count,
+          scaling: [...list.choice.scaling].sort(
+            (left, right) => left.level - right.level,
+          ),
+        }
+      : null,
+  };
 }
 
 /**
@@ -175,29 +220,8 @@ function getTraitsPayload(
         description: row.description.filter((block) => block.trim()),
         hideInSubclasses: row.hideInSubclasses,
       })),
-    optionsType: toOptionalText(trait.optionsType),
-    optionsName: toOptionalText(trait.optionsName),
-    // Список вариантов уходит всегда: по нему бэкенд отличает новую форму от старой
-    options: trait.options.map((option) => ({
-      ...option,
-      name: option.name.trim(),
-      englishName: option.englishName.trim(),
-      altName: toOptionalText(option.altName),
-      prerequisite: toOptionalText(option.prerequisite),
-      additional: toOptionalText(option.additional),
-      description: option.description.filter((block) => block.trim()),
-      source: toOptionalText(option.source),
-      ...getMechanicsFieldsPayload(option, MECHANICS_KIND.class),
-    })),
-    optionsChoice: trait.optionsChoice
-      ? {
-          label: toOptionalText(trait.optionsChoice.label),
-          count: trait.optionsChoice.count,
-          scaling: [...trait.optionsChoice.scaling].sort(
-            (left, right) => left.level - right.level,
-          ),
-        }
-      : null,
+    // Списки вариантов уходят всегда: по ним бэкенд отличает новую форму от старой
+    optionLists: trait.optionLists.map(getOptionListPayload),
     ...getMechanicsFieldsPayload(trait, MECHANICS_KIND.class),
   }));
 }

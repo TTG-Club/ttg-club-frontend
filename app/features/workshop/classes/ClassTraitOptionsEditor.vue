@@ -23,25 +23,32 @@
   } from '../model';
 
   /**
-   * Варианты умения, как в мастерской new.ttg.club: свёрнутый раздел со
-   * счётчиком и «Добавить вариант». Внутри — тип списка (связь с разделом
-   * «Особенности классов»), его название, перенос записей типа из раздела,
-   * настройка выбора для листа и сами варианты с механикой. Поля проверяет
-   * форма класса (`fieldName.*`).
+   * Один список вариантов умения, как в мастерской new.ttg.club: свёрнутый
+   * раздел с названием списка, счётчиком и «Добавить вариант». Внутри — тип
+   * списка (связь с разделом «Особенности классов»), его название, перенос
+   * записей типа из раздела, настройка выбора для листа и сами варианты с
+   * механикой. Поля проверяет форма класса (`fieldName.*`).
    */
   const {
     traitLevel,
     fieldName,
     typeItems,
     hasHideInSubclasses = false,
+    isRemovable = false,
   } = defineProps<{
     traitLevel: number;
-    /** Префикс полей умения для ошибок проверки. */
+    /** Префикс полей списка для ошибок проверки. */
     fieldName: string;
     /** Типы списков из фильтра раздела «Особенности классов». */
     typeItems: ReadonlyArray<{ label: string; value: string }>;
     /** Флажок «Скрывать в подклассе»: только у умений класса. */
     hasHideInSubclasses?: boolean;
+    /** Показывать кнопку «Убрать список». */
+    isRemovable?: boolean;
+  }>();
+
+  const emit = defineEmits<{
+    remove: [];
   }>();
 
   const optionsType = defineModel<string>('type', { required: true });
@@ -84,6 +91,14 @@
   ]);
 
   const chevronClass = computed(() => (isOpen.value ? 'rotate-90' : ''));
+
+  const title = computed(
+    () => optionsName.value.trim() || CLASS_OPTIONS_TEXT.title,
+  );
+
+  function removeList(): void {
+    emit('remove');
+  }
 
   const isSelectable = computed(() => choice.value !== null);
 
@@ -344,6 +359,10 @@
       ];
 
       if (!optionsName.value) {
+        // Варианты и название — два обновления модели: родитель собирает
+        // список из своих свойств, поэтому второе ждёт, пока придёт первое
+        await nextTick();
+
         const typeLabel =
           typeItems.find((item) => item.value === optionsType.value)?.label
           ?? '';
@@ -366,7 +385,7 @@
 
   /**
    * Имя поля для ошибок проверки.
-   * @param path - путь внутри умения
+   * @param path - путь внутри списка
    */
   function getFieldName(path: string): string {
     return `${fieldName}.${path}`;
@@ -396,8 +415,8 @@
           :class="chevronClass"
         />
 
-        <span class="text-sm font-medium text-highlighted">
-          {{ CLASS_OPTIONS_TEXT.title }}
+        <span class="truncate text-sm font-medium text-highlighted">
+          {{ title }}
         </span>
 
         <UBadge
@@ -424,6 +443,16 @@
         size="xs"
         @click.left.exact.prevent="addOption"
       />
+
+      <UButton
+        v-if="isRemovable"
+        :icon="CLASS_LIST_ICON.remove"
+        :aria-label="CLASS_OPTIONS_TEXT.removeList"
+        color="error"
+        variant="ghost"
+        size="xs"
+        @click.left.exact.prevent="removeList"
+      />
     </div>
 
     <div
@@ -446,7 +475,7 @@
 
         <UFormField
           :label="CLASS_OPTIONS_TEXT.name"
-          :name="getFieldName('optionsName')"
+          :name="getFieldName('name')"
         >
           <UInput
             v-model="optionsName"
@@ -493,7 +522,7 @@
             <UFormField
               :label="CLASS_OPTIONS_TEXT.count"
               :help="CLASS_OPTIONS_TEXT.countHint"
-              :name="getFieldName('optionsChoice.count')"
+              :name="getFieldName('choice.count')"
             >
               <UInputNumber
                 :model-value="choice.count"

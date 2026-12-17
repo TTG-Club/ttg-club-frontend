@@ -321,6 +321,17 @@ const classFeatureOptionSchema = z.object({
 
 export type ClassFeatureOption = z.infer<typeof classFeatureOptionSchema>;
 
+/** Список вариантов умения: у «Псионики» — таланты и дисциплины. */
+const classFeatureOptionListSchema = z.object({
+  type: z.string().nullish(),
+  name: z.string().nullish(),
+  options: z.array(classFeatureOptionSchema).catch([]),
+});
+
+export type ClassFeatureOptionList = z.infer<
+  typeof classFeatureOptionListSchema
+>;
+
 const classFeatureSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -335,9 +346,8 @@ const classFeatureSchema = z.object({
     .nullish(),
   /** Рост по уровням; у старых ответов поля нет. */
   scaling: z.array(classFeatureScalingSchema).catch([]),
-  /** Название списка вариантов; null — вариантов нет. */
-  optionsName: z.string().nullish(),
-  options: z.array(classFeatureOptionSchema).catch([]),
+  /** Списки вариантов; пусто — вариантов нет. */
+  optionLists: z.array(classFeatureOptionListSchema).catch([]),
 });
 
 export type ClassFeature = z.infer<typeof classFeatureSchema>;

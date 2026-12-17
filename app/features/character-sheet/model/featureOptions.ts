@@ -8,21 +8,24 @@ import { getClassFeatureSourceUrl } from './levelUp';
 import { catalogMechanicsSchema } from './mechanics';
 
 /**
- * Выбор из вариантов умения в механике умения карточки класса.
+ * Выборы из списков вариантов умения в механике умения карточки класса;
+ * `undefined` — в карточке у умения их нет.
  * @param detail - механика карточки класса или архетипа
  * @param featureId - идентификатор умения (`c33`, `a116`)
  */
-function findFeatureOptionsChoice(
+function findFeatureOptionsChoices(
   detail: ClassMechanicsDetail | undefined,
   featureId: string,
-): MechanicsChoice | undefined {
+): Array<MechanicsChoice> | undefined {
   const feature = detail?.traits?.features.find(
     (entry) => entry.id === featureId,
   );
 
-  return feature?.mechanics?.choices?.find((choice) =>
+  const choices = (feature?.mechanics?.choices ?? []).filter((choice) =>
     choice.key.startsWith(FEATURE_OPTIONS_CHOICE_PREFIX),
   );
+
+  return choices.length ? choices : undefined;
 }
 
 /**
@@ -79,25 +82,24 @@ export function syncFeatureOptionChoices(
 
     const featureId = source.url.slice(prefix.length);
 
-    const choice =
-      findFeatureOptionsChoice(getDetail(sheetClass.archetypeUrl), featureId)
-      ?? findFeatureOptionsChoice(getDetail(sheetClass.url), featureId);
+    const choices =
+      findFeatureOptionsChoices(getDetail(sheetClass.archetypeUrl), featureId)
+      ?? findFeatureOptionsChoices(getDetail(sheetClass.url), featureId)
+      ?? [];
 
-    if (!choice) {
-      return source;
-    }
+    return choices.reduce((result, choice) => {
+      const current = result.mechanics?.choices?.find(
+        (entry) => entry.key === choice.key,
+      );
 
-    const current = source.mechanics?.choices?.find(
-      (entry) => entry.key === choice.key,
-    );
+      if (current && isEqual(current, choice)) {
+        return result;
+      }
 
-    if (current && isEqual(current, choice)) {
-      return source;
-    }
+      isChanged = true;
 
-    isChanged = true;
-
-    return withChoice(source, choice);
+      return withChoice(result, choice);
+    }, source);
   });
 
   return isChanged ? { ...document, sources } : null;

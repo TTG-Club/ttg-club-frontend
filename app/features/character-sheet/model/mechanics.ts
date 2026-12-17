@@ -335,68 +335,105 @@ export const mechanicsClassFeatureSchema = z.object({
   scaling: z
     .array(z.object({ level: z.number(), name: z.string().nullish() }))
     .catch([]),
-  /** Варианты умения и выбор из них (воззвания, манёвры, боевые стили). */
-  optionsName: z.string().nullish(),
-  options: z
+  /** Списки вариантов умения и выбор из них (воззвания, манёвры, таланты). */
+  optionLists: z
     .array(
       z.object({
-        name: z.string(),
-        url: z.string(),
-        level: z.number().nullish(),
+        type: z.string().nullish(),
+        name: z.string().nullish(),
+        options: z
+          .array(
+            z.object({
+              name: z.string(),
+              url: z.string(),
+              level: z.number().nullish(),
+            }),
+          )
+          .catch([]),
+        choice: z
+          .object({
+            label: z.string().nullish(),
+            count: z.number().catch(0),
+            scaling: z
+              .array(z.object({ level: z.number(), count: z.number() }))
+              .catch([]),
+          })
+          .nullish()
+          .catch(null),
       }),
     )
     .catch([]),
-  optionsChoice: z
-    .object({
-      label: z.string().nullish(),
-      count: z.number().catch(0),
-      scaling: z
-        .array(z.object({ level: z.number(), count: z.number() }))
-        .catch([]),
-    })
-    .nullish()
-    .catch(null),
 });
 
 export type MechanicsClassFeature = z.infer<typeof mechanicsClassFeatureSchema>;
 
 /**
- * Механика умения вместе с выбором из его вариантов: варианты становятся
- * выбором вида «особенность класса» со списком их адресов в разделе
- * «Особенности классов», количество и его рост — из настройки выбора.
- * Ответ на такой выбор подтягивает особенность из раздела дочерним
- * источником со своей механикой.
+ * Ключ выбора из списка вариантов умения. Первый список — `featureOptions:c33`,
+ * как до появления нескольких списков, чтобы ответы в старых листах не
+ * потерялись; следующие — с типом списка (`featureOptions:c33:PSIONIC_TALANT`)
+ * или, без типа, с номером.
+ * @param featureId - идентификатор умения (`c33`, `a116`)
+ * @param list - список вариантов
+ * @param list.type - тип списка
+ * @param listIndex - номер списка в умении
+ */
+export function getFeatureOptionsChoiceKey(
+  featureId: string,
+  list: { type?: string | null },
+  listIndex: number,
+): string {
+  const key = `${FEATURE_OPTIONS_CHOICE_PREFIX}${featureId}`;
+
+  if (listIndex === 0) {
+    return key;
+  }
+
+  return `${key}:${list.type || listIndex}`;
+}
+
+/**
+ * Механика умения вместе с выбором из его вариантов: каждый список с
+ * настройкой выбора становится выбором вида «особенность класса» со списком
+ * адресов вариантов в разделе «Особенности классов», количество и его рост —
+ * из настройки выбора. Ответ на такой выбор подтягивает особенность из
+ * раздела дочерним источником со своей механикой.
  * @param feature - умение карточки класса
  */
-function withOptionsChoice(
+function withOptionsChoices(
   feature: MechanicsClassFeature,
 ): MechanicsClassFeature {
-  const choice = feature.optionsChoice;
+  const optionsChoices = feature.optionLists.flatMap((list, listIndex) => {
+    if (!list.choice || !list.options.length) {
+      return [];
+    }
 
-  if (!choice || !feature.options.length) {
+    return [
+      mechanicsChoiceSchema.parse({
+        key: getFeatureOptionsChoiceKey(feature.id, list, listIndex),
+        type: CHOICE_TYPE_OPTION,
+        label: list.choice.label || list.name || null,
+        count: list.choice.count,
+        scaling: list.choice.scaling,
+        options: list.options.map((option) => ({
+          value: option.url,
+          name: option.name,
+          level: option.level ?? null,
+        })),
+      }),
+    ];
+  });
+
+  if (!optionsChoices.length) {
     return feature;
   }
 
   const mechanics = catalogMechanicsSchema.parse(feature.mechanics ?? {});
   const base = mechanics ?? catalogMechanicsSchema.parse({});
 
-  const optionsChoice = mechanicsChoiceSchema.parse({
-    key: `${FEATURE_OPTIONS_CHOICE_PREFIX}${feature.id}`,
-    type: CHOICE_TYPE_OPTION,
-    label: choice.label || feature.optionsName || null,
-    count: choice.count,
-    scaling: choice.scaling,
-    options: feature.options.map((option) => ({
-      value: option.url,
-      name: option.name,
-      level: option.level ?? null,
-    })),
-  });
-
   return {
     ...feature,
     mechanics: base
-      ? { ...base, choices: [...(base.choices ?? []), optionsChoice] }
+      ? { ...base, choices: [...(base.choices ?? []), ...optionsChoices] }
       : null,
   };
 }
@@ -423,7 +460,7 @@ export const classMechanicsDetailSchema = z.object({
               return [];
             }
 
-            const parsed = { data: withOptionsChoice(result.data) };
+            const parsed = { data: withOptionsChoices(result.data) };
 
             // Повтор умения на другом уровне — отдельное умение уровня без
             // своей механики: выдачи умения уже сделаны на его уровне
@@ -435,8 +472,7 @@ export const classMechanicsDetailSchema = z.object({
               mechanics: null,
               activeEffects: [],
               scaling: [],
-              options: [],
-              optionsChoice: null,
+              optionLists: [],
             }));
 
             return [parsed.data, ...repeats];
