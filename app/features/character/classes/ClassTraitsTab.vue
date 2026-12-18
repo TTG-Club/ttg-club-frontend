@@ -219,11 +219,16 @@
             :content="feature.description"
           />
 
-          <ClassFeatureOptions
-            v-if="feature.options.length"
-            :name="feature.optionsName"
-            :options="feature.options"
-          />
+          <template
+            v-for="(list, listIndex) in feature.optionLists"
+            :key="list.type ?? listIndex"
+          >
+            <ClassFeatureOptions
+              v-if="list.options.length"
+              :name="list.name"
+              :options="list.options"
+            />
+          </template>
         </div>
       </details>
 
