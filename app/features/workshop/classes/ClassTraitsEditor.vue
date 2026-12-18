@@ -17,7 +17,7 @@
     MECHANICS_KIND,
     WORKSHOP_FIELD_TEXT,
   } from '../model';
-  import ClassTraitOptionsEditor from './ClassTraitOptionsEditor.vue';
+  import ClassTraitOptionListsEditor from './ClassTraitOptionListsEditor.vue';
   import ClassTraitScalingEditor from './ClassTraitScalingEditor.vue';
 
   /**
@@ -170,20 +170,15 @@
   }
 
   /**
-   * Меняет поле вариантов умения.
+   * Меняет списки вариантов умения.
    * @param traitIndex - номер умения
-   * @param update - изменённые поля вариантов
+   * @param optionLists - списки вариантов
    */
-  function changeOptions(
+  function changeOptionLists(
     traitIndex: number,
-    update: Partial<
-      Pick<
-        ClassTrait,
-        'optionsType' | 'optionsName' | 'options' | 'optionsChoice'
-      >
-    >,
+    optionLists: ClassTrait['optionLists'],
   ): void {
-    patchTrait(traitIndex, update);
+    patchTrait(traitIndex, { optionLists });
   }
 
   /**
@@ -350,21 +345,13 @@
         </div>
 
         <div class="md:col-span-3">
-          <ClassTraitOptionsEditor
-            :type="trait.optionsType"
-            :name="trait.optionsName"
-            :options="trait.options"
-            :choice="trait.optionsChoice"
+          <ClassTraitOptionListsEditor
+            :model-value="trait.optionLists"
             :trait-level="trait.level"
             :field-name="`${fieldName}.${traitIndex}`"
             :type-items="optionTypeItems"
             :has-hide-in-subclasses="hasOptional"
-            @update:type="changeOptions(traitIndex, { optionsType: $event })"
-            @update:name="changeOptions(traitIndex, { optionsName: $event })"
-            @update:options="changeOptions(traitIndex, { options: $event })"
-            @update:choice="
-              changeOptions(traitIndex, { optionsChoice: $event })
-            "
+            @update:model-value="changeOptionLists(traitIndex, $event)"
           />
         </div>
 

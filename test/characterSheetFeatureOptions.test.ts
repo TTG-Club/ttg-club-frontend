@@ -17,18 +17,55 @@ const WARLOCK = classMechanicsDetailSchema.parse({
         id: 'c33',
         name: 'Таинственные воззвания',
         level: 2,
-        optionsName: 'Воззвания',
-        options: [
-          { name: 'Мучительный взрыв', url: '/options/agonizing_blast' },
+        optionLists: [
           {
-            name: 'Жажда жизни',
-            url: '/options/thirsting_blade',
-            level: 5,
+            type: 'ELDRITCH_INVOCATION',
+            name: 'Воззвания',
+            options: [
+              { name: 'Мучительный взрыв', url: '/options/agonizing_blast' },
+              {
+                name: 'Жажда жизни',
+                url: '/options/thirsting_blade',
+                level: 5,
+              },
+            ],
+            choice: { count: 2, scaling: [{ level: 5, count: 3 }] },
           },
         ],
-        optionsChoice: { count: 2, scaling: [{ level: 5, count: 3 }] },
       },
       { id: 'c35', name: 'Увеличение характеристик', level: 4 },
+    ],
+  },
+});
+
+const MYSTIC = classMechanicsDetailSchema.parse({
+  traits: {
+    features: [
+      {
+        id: 'c428',
+        name: 'Псионика',
+        level: 1,
+        optionLists: [
+          {
+            type: 'PSIONIC_TALANT',
+            name: 'Псионические таланты',
+            options: [{ name: 'Маяк', url: '/options/beacon' }],
+            choice: { count: 1, scaling: [{ level: 3, count: 2 }] },
+          },
+          {
+            type: 'BONUS_DISCIPLINES',
+            name: 'Псионические дисциплины',
+            options: [
+              { name: 'Адаптивное тело', url: '/options/adaptive_body' },
+            ],
+            choice: { label: 'Выберите дисциплину', count: 1, scaling: [] },
+          },
+          {
+            name: 'Справка без выбора',
+            options: [{ name: 'Пси-очки', url: '/options/psi_points' }],
+          },
+        ],
+      },
     ],
   },
 });
@@ -123,6 +160,58 @@ describe('варианты умения в листе', () => {
     expect(synced?.sources[0]?.mechanics?.choices?.[0]?.key).toBe(
       'featureOptions:c33',
     );
+
+    expect(
+      synced ? syncFeatureOptionChoices(synced, getDetail) : 'none',
+    ).toBeNull();
+  });
+
+  it('каждый список с выбором — отдельный выбор умения', () => {
+    const choices = MYSTIC.traits?.features[0]?.mechanics?.choices ?? [];
+
+    expect(choices.map((choice) => [choice.key, choice.label])).toEqual([
+      ['featureOptions:c428', 'Псионические таланты'],
+      ['featureOptions:c428:BONUS_DISCIPLINES', 'Выберите дисциплину'],
+    ]);
+  });
+
+  it('старый лист получает выборы из всех списков', () => {
+    const source = createSource({
+      kind: 'classFeature',
+      name: 'Псионика',
+      url: '/classes/mystic#c428',
+      classId: 'mystic',
+      level: 1,
+      characterLevel: 1,
+      mechanics: null,
+      activeEffects: [],
+    });
+
+    const document: SheetDocument = {
+      ...makeDocument(1, source),
+      classes: [
+        {
+          id: 'mystic',
+          name: 'Мистик',
+          url: '/classes/mystic',
+          archetypeName: null,
+          archetypeUrl: null,
+          level: 1,
+          hitDie: 8,
+          hitPointGains: [],
+          spellcastingAbility: null,
+        },
+      ],
+    };
+
+    const getDetail = (url: string | null) =>
+      url === '/classes/mystic' ? MYSTIC : undefined;
+
+    const synced = syncFeatureOptionChoices(document, getDetail);
+
+    expect(
+      synced?.sources[0]?.mechanics?.choices?.map((choice) => choice.key),
+    ).toEqual(['featureOptions:c428', 'featureOptions:c428:BONUS_DISCIPLINES']);
 
     expect(
       synced ? syncFeatureOptionChoices(synced, getDetail) : 'none',

@@ -60,6 +60,13 @@ const classTraitOptionsChoiceSchema = z.object({
     .catch([]),
 });
 
+const classTraitOptionGroupSchema = z.object({
+  type: z.string().nullish(),
+  name: z.string().nullish(),
+  options: z.array(classTraitOptionSchema).catch([]),
+  choice: classTraitOptionsChoiceSchema.nullish().catch(null),
+});
+
 const classTraitSchema = z.object({
   id: z.number().nullish(),
   name: z.string(),
@@ -69,10 +76,7 @@ const classTraitSchema = z.object({
   optional: z.boolean().catch(false),
   child: z.string().nullish(),
   scaling: z.array(classTraitScalingSchema).catch([]),
-  optionsType: z.string().nullish(),
-  optionsName: z.string().nullish(),
-  options: z.array(classTraitOptionSchema).catch([]),
-  optionsChoice: classTraitOptionsChoiceSchema.nullish().catch(null),
+  optionLists: z.array(classTraitOptionGroupSchema).catch([]),
   mechanics: z.unknown().optional(),
   activeEffects: z.unknown().optional(),
 });
@@ -185,16 +189,18 @@ function toClassTrait(trait: z.infer<typeof classTraitSchema>): ClassTrait {
       description: row.description ?? [],
       hideInSubclasses: row.hideInSubclasses,
     })),
-    optionsType: trait.optionsType ?? '',
-    optionsName: trait.optionsName ?? '',
-    options: trait.options.map(toClassTraitOption),
-    optionsChoice: trait.optionsChoice
-      ? {
-          label: trait.optionsChoice.label ?? '',
-          count: trait.optionsChoice.count,
-          scaling: trait.optionsChoice.scaling,
-        }
-      : null,
+    optionLists: trait.optionLists.map((list) => ({
+      type: list.type ?? '',
+      name: list.name ?? '',
+      options: list.options.map(toClassTraitOption),
+      choice: list.choice
+        ? {
+            label: list.choice.label ?? '',
+            count: list.choice.count,
+            scaling: list.choice.scaling,
+          }
+        : null,
+    })),
     ...parseMechanicsFields(trait),
   };
 }
@@ -331,6 +337,14 @@ const classTraitOptionsChoiceFormSchema = z.object({
   ),
 });
 
+/** Список вариантов умения в форме. */
+const classTraitOptionGroupFormSchema = z.object({
+  type: z.string(),
+  name: z.string(),
+  options: z.array(classTraitOptionFormSchema),
+  choice: classTraitOptionsChoiceFormSchema.nullable(),
+});
+
 /** Умение в форме. */
 export const classTraitFormSchema = z.object({
   id: z.number().optional(),
@@ -341,10 +355,7 @@ export const classTraitFormSchema = z.object({
   optional: z.boolean(),
   child: z.string(),
   scaling: z.array(classTraitScalingFormSchema),
-  optionsType: z.string(),
-  optionsName: z.string(),
-  options: z.array(classTraitOptionFormSchema),
-  optionsChoice: classTraitOptionsChoiceFormSchema.nullable(),
+  optionLists: z.array(classTraitOptionGroupFormSchema),
   ...mechanicsFieldsFormSchema,
 });
 

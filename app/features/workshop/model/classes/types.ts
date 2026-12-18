@@ -55,6 +55,17 @@ export interface ClassTraitOptionsChoice {
   scaling: Array<ClassTraitOptionsStep>;
 }
 
+/** Список вариантов умения. */
+export interface ClassTraitOptionList {
+  /** Тип списка (код); пусто — раздел «Особенности классов» не обновляется. */
+  type: string;
+  /** Название списка: «Воззвания». */
+  name: string;
+  options: Array<ClassTraitOption>;
+  /** Выбор для листа; null — варианты только справка. */
+  choice: ClassTraitOptionsChoice | null;
+}
+
 export interface ClassTrait extends WorkshopMechanicsFields {
   id?: number;
   name: string;
@@ -67,13 +78,8 @@ export interface ClassTrait extends WorkshopMechanicsFields {
   child: string;
   /** Рост по уровням. */
   scaling: Array<ClassTraitScaling>;
-  /** Тип списка вариантов (код); пусто — у умения нет вариантов. */
-  optionsType: string;
-  /** Название списка вариантов: «Воззвания». */
-  optionsName: string;
-  options: Array<ClassTraitOption>;
-  /** Выбор для листа; null — варианты только справка. */
-  optionsChoice: ClassTraitOptionsChoice | null;
+  /** Списки вариантов: у «Псионики» — таланты и дисциплины. */
+  optionLists: Array<ClassTraitOptionList>;
 }
 
 /** Колонка таблицы прогрессии: значения по двадцати уровням. */

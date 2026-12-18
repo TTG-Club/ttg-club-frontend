@@ -10,6 +10,7 @@ import {
   createClassForm,
   createClassTrait,
   createClassTraitOption,
+  createClassTraitOptionList,
   createClassTraitOptionsStep,
   getClassPayload,
   parseWorkshopOption,
@@ -35,25 +36,34 @@ describe('варианты умения в мастерской', () => {
       name: 'Таинственные воззвания',
       level: 2,
       description: ['Текст'],
-      optionsType: 'ELDRITCH_INVOCATION',
-      optionsName: 'Воззвания',
-      options: [
+      optionLists: [
         {
-          ...createClassTraitOption(),
-          name: ' Мучительный взрыв ',
-          englishName: 'Agonizing Blast',
-          prerequisite: '',
-          description: ['', 'Описание'],
+          type: 'ELDRITCH_INVOCATION',
+          name: 'Воззвания',
+          options: [
+            {
+              ...createClassTraitOption(),
+              name: ' Мучительный взрыв ',
+              englishName: 'Agonizing Blast',
+              prerequisite: '',
+              description: ['', 'Описание'],
+            },
+          ],
+          choice: {
+            label: '',
+            count: 2,
+            scaling: [
+              { level: 7, count: 4 },
+              { level: 5, count: 3 },
+            ],
+          },
+        },
+        {
+          ...createClassTraitOptionList(),
+          type: 'BONUS_DISCIPLINES',
+          name: ' Дисциплины ',
         },
       ],
-      optionsChoice: {
-        label: '',
-        count: 2,
-        scaling: [
-          { level: 7, count: 4 },
-          { level: 5, count: 3 },
-        ],
-      },
     };
 
     const [payload] = getClassPayload(
@@ -62,23 +72,33 @@ describe('варианты умения в мастерской', () => {
     ).classTraits as Array<Record<string, unknown>>;
 
     expect(payload).toMatchObject({
-      optionsType: 'ELDRITCH_INVOCATION',
-      optionsName: 'Воззвания',
-      options: [
-        expect.objectContaining({
-          name: 'Мучительный взрыв',
-          prerequisite: undefined,
-          description: ['Описание'],
-        }),
+      optionLists: [
+        {
+          type: 'ELDRITCH_INVOCATION',
+          name: 'Воззвания',
+          options: [
+            expect.objectContaining({
+              name: 'Мучительный взрыв',
+              prerequisite: undefined,
+              description: ['Описание'],
+            }),
+          ],
+          choice: {
+            label: undefined,
+            count: 2,
+            scaling: [
+              { level: 5, count: 3 },
+              { level: 7, count: 4 },
+            ],
+          },
+        },
+        {
+          type: 'BONUS_DISCIPLINES',
+          name: 'Дисциплины',
+          options: [],
+          choice: null,
+        },
       ],
-      optionsChoice: {
-        label: undefined,
-        count: 2,
-        scaling: [
-          { level: 5, count: 3 },
-          { level: 7, count: 4 },
-        ],
-      },
     });
 
     const [empty] = getClassPayload(
@@ -86,11 +106,7 @@ describe('варианты умения в мастерской', () => {
       undefined,
     ).classTraits as Array<Record<string, unknown>>;
 
-    expect(empty).toMatchObject({
-      optionsType: undefined,
-      options: [],
-      optionsChoice: null,
-    });
+    expect(empty).toMatchObject({ optionLists: [] });
   });
 
   it('особенность, которая правится в умении, знает это умение', () => {
@@ -123,12 +139,22 @@ describe('варианты умения на странице класса', () 
             id: 'c33',
             name: 'Таинственные воззвания',
             level: 2,
-            optionsName: 'Воззвания',
-            options: [
+            optionLists: [
               {
-                name: 'Мучительный взрыв',
-                url: '/options/agonizing_blast',
-                prerequisite: 'Заклинание «Мистический заряд»',
+                type: 'ELDRITCH_INVOCATION',
+                name: 'Воззвания',
+                options: [
+                  {
+                    name: 'Мучительный взрыв',
+                    url: '/options/agonizing_blast',
+                    prerequisite: 'Заклинание «Мистический заряд»',
+                  },
+                ],
+              },
+              {
+                type: 'BONUS_DISCIPLINES',
+                name: 'Дисциплины',
+                options: [],
               },
             ],
           },
@@ -139,8 +165,16 @@ describe('варианты умения на странице класса', () 
 
     const [invocations, pact] = entry.traits?.features ?? [];
 
-    expect(invocations?.options[0]?.url).toBe('/options/agonizing_blast');
-    expect(pact?.options).toEqual([]);
+    expect(invocations?.optionLists.map((list) => list.name)).toEqual([
+      'Воззвания',
+      'Дисциплины',
+    ]);
+
+    expect(invocations?.optionLists[0]?.options[0]?.url).toBe(
+      '/options/agonizing_blast',
+    );
+
+    expect(pact?.optionLists).toEqual([]);
   });
 });
 
