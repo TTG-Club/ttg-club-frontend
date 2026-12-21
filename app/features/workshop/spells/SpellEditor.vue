@@ -23,6 +23,7 @@
     getSpellPayload,
     getWorkshopSectionRoute,
     SPELL_EDITOR_TEXT,
+    SPELL_FILTER_DAMAGE_TYPE_OPTIONS,
     SPELL_LINKS_TEXT,
     SPELL_MAX_LEVEL,
     SPELL_SCHOOL_OPTIONS,
@@ -59,6 +60,11 @@
     value,
   }));
 
+  const damageTypeItems = [...SPELL_FILTER_DAMAGE_TYPE_OPTIONS];
+
+  // Старый бэкенд не присылает типы урона: тогда их нельзя затереть пустыми
+  const isDamageTypeKnown = !spell || spell.damageType !== null;
+
   const isCantrip = computed(() => state.level === 0);
 
   const {
@@ -81,6 +87,7 @@
       form,
       source.value,
       isLinksReady.value ? links.value : undefined,
+      isDamageTypeKnown,
     );
   }
 
@@ -281,6 +288,23 @@
         >
           <UInput
             v-model="state.duration"
+            class="w-full"
+          />
+        </UFormField>
+
+        <UFormField
+          :label="SPELL_EDITOR_TEXT.damageType"
+          :help="SPELL_EDITOR_TEXT.damageTypeHelp"
+          name="damageType"
+          class="col-span-full"
+        >
+          <USelectMenu
+            v-model="state.damageType"
+            :items="damageTypeItems"
+            :placeholder="SPELL_EDITOR_TEXT.damageTypePlaceholder"
+            :disabled="!isDamageTypeKnown"
+            value-key="value"
+            multiple
             class="w-full"
           />
         </UFormField>
