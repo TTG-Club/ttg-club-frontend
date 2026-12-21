@@ -148,6 +148,8 @@ export interface TavernSettings {
 /** Настройки и заполненность зала: от неё зависят слухи, событие, столики. */
 export interface TavernBase extends TavernSettings {
   visitors: number;
+  /** Доля занятых столиков в процентах; без неё — по атмосфере. */
+  occupancy: number | undefined;
 }
 
 /** Сгенерированная таверна: HTML каждой части из бэкенда. */

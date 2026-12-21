@@ -17,6 +17,7 @@
     patchTavern,
     resolveTavernSettings,
     TAVERN_HABITATS,
+    TAVERN_OCCUPANCY_LEVELS,
     TAVERN_SERVICE_LEVELS,
     TAVERN_TEXT,
     TAVERN_TYPES,
@@ -41,6 +42,23 @@
   const type = ref<TavernType>();
   const habitat = ref<TavernHabitat>();
   const serviceLevel = ref<TavernServiceLevel>();
+
+  /** Позиция ползунка загруженности в `TAVERN_OCCUPANCY_LEVELS`. */
+  const occupancyLevel = ref(0);
+
+  /** USlider отдаёт значение массивом даже с одним бегунком. */
+  const occupancyModel = computed({
+    get: () => occupancyLevel.value,
+    set: (value: number | Array<number> | undefined) => {
+      occupancyLevel.value = (Array.isArray(value) ? value[0] : value) ?? 0;
+    },
+  });
+
+  const occupancyMax = TAVERN_OCCUPANCY_LEVELS.length - 1;
+
+  const occupancyItem = computed(
+    () => TAVERN_OCCUPANCY_LEVELS[occupancyLevel.value],
+  );
 
   /** Обновляемые части по ключу результата. */
   const pending = ref<Record<number, Array<TavernField>>>({});
@@ -75,7 +93,9 @@
         serviceLevel: serviceLevel.value,
       });
 
-      const empty: TavernBase = { ...settings, visitors: 0 };
+      const occupancy = occupancyItem.value?.occupancy;
+
+      const empty: TavernBase = { ...settings, visitors: 0, occupancy };
 
       const [name, menu, atmosphere, bartender] = await Promise.all([
         fetchPart('name', empty, signal),
@@ -88,6 +108,7 @@
       const base: TavernBase = {
         ...settings,
         visitors: parseTavernVisitors(atmosphere),
+        occupancy,
       };
 
       const [rumors, event, tables] = await Promise.all([
@@ -209,6 +230,19 @@
           value-key="value"
           clear
           class="w-full"
+        />
+      </UFormField>
+
+      <UFormField
+        :label="TAVERN_TEXT.occupancy"
+        :hint="occupancyItem?.label"
+      >
+        <USlider
+          v-model="occupancyModel"
+          :min="0"
+          :max="occupancyMax"
+          :step="1"
+          class="py-2"
         />
       </UFormField>
     </template>
