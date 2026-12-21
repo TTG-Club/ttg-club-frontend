@@ -232,6 +232,24 @@ describe('форма заклинания', () => {
     expect(getSpellPayload(createSpellForm(), '', links)).toMatchObject(links);
   });
 
+  it('берёт типы урона для фильтра из записи и отправляет их', () => {
+    const spell = parseWorkshopSpell({ ...SPELL, damageType: ['FAIR'] });
+    const form = createSpellForm(spell);
+
+    expect(form.damageType).toEqual(['FAIR']);
+    expect(getSpellPayload(form, '').damageType).toEqual(['FAIR']);
+  });
+
+  it('не трогает типы урона, если сервер их не прислал', () => {
+    const spell = parseWorkshopSpell(SPELL);
+
+    expect(spell.damageType).toBeNull();
+
+    expect(
+      getSpellPayload(createSpellForm(spell), '', undefined, false).damageType,
+    ).toBeUndefined();
+  });
+
   it('уровень нового подкласса берёт по кругу заклинания', () => {
     const subclass = {
       id: 1,

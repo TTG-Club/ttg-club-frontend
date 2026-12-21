@@ -180,6 +180,7 @@ export function createSpellForm(spell?: WorkshopSpell): SpellForm {
     duration: spell?.duration ?? '',
     description: spell?.description ?? [],
     upper: spell?.upper ?? [],
+    damageType: [...(spell?.damageType ?? [])],
     damage: createSpellDamageForm(spell?.damage),
   };
 }
@@ -189,15 +190,18 @@ export function createSpellForm(spell?: WorkshopSpell): SpellForm {
  * @param form - проверенная форма
  * @param source - аббревиатура книги-источника
  * @param links - классы, подклассы и расы; без них связи не меняются
+ * @param isDamageTypeKnown - типы урона загружены; иначе бэкенд их не трогает
  */
 export function getSpellPayload(
   form: SpellForm,
   source: string | undefined,
   links?: SpellLinks,
+  isDamageTypeKnown = true,
 ): Record<string, unknown> {
   return {
     ...form,
     ...links,
+    damageType: isDamageTypeKnown ? form.damageType : undefined,
     source: toOptionalText(source),
     additionalType: toOptionalText(form.additionalType),
     materialComponent: toOptionalText(form.materialComponent),

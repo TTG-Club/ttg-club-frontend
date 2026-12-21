@@ -88,6 +88,9 @@ export const SPELL_EDITOR_TEXT = {
   timeCondition: 'Условие времени',
   range: 'Дистанция',
   duration: 'Длительность',
+  damageType: 'Тип урона для фильтра',
+  damageTypeHelp: 'По нему заклинание находится фильтром «Тип урона» в списке',
+  damageTypePlaceholder: 'Без типа',
   description: 'Описание',
   upper: 'На больших уровнях',
   created: 'Заклинание создано',
@@ -141,6 +144,31 @@ export const SPELL_DAMAGE_TYPE_OPTIONS: ReadonlyArray<{
   { label: 'Психическая энергия', value: 'PSYCHIC' },
   { label: 'Излучение', value: 'RADIANT' },
   { label: 'Силовое поле', value: 'FORCE' },
+];
+
+/**
+ * Типы урона для фильтра списка заклинаний. Коды — те, что хранит база и
+ * шлёт фильтр бэкенда (`DamageType.getSpellDamage()`): легаси `NECTOTIC`
+ * и `SOUND` вместо `NECROTIC` и `THUNDER`, иначе фильтр запись не найдёт.
+ */
+export const SPELL_FILTER_DAMAGE_TYPE_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: string;
+}> = [
+  { label: 'Без урона', value: 'NO_DAMAGE' },
+  { label: 'Дробящий', value: 'BLUDGEONING' },
+  { label: 'Колющий', value: 'PIERCING' },
+  { label: 'Рубящий', value: 'SLASHING' },
+  { label: 'Огонь', value: 'FAIR' },
+  { label: 'Холод', value: 'COLD' },
+  { label: 'Электричество', value: 'LIGHTNING' },
+  { label: 'Яд', value: 'POISON' },
+  { label: 'Кислота', value: 'ACID' },
+  { label: 'Звук', value: 'SOUND' },
+  { label: 'Некротическая энергия', value: 'NECTOTIC' },
+  { label: 'Излучение', value: 'RADIANT' },
+  { label: 'Силовое поле', value: 'FORCE' },
+  { label: 'Психическая энергия', value: 'PSYCHIC' },
 ];
 
 /** Сообщения проверки формы заклинания. */
