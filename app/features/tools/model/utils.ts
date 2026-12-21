@@ -42,6 +42,7 @@ import {
   POINTS_FORMS,
   RACE_BONUS_TYPE,
   TAVERN_HABITATS,
+  TAVERN_OCCUPANCY_LEVELS,
   TAVERN_PATH,
   TAVERN_SERVICE_LEVELS,
   TAVERN_TYPES,
@@ -609,7 +610,7 @@ export function getTavernRequest(
   field: TavernField,
   tavern: TavernBase,
 ): TavernRequest {
-  const { type, habitat, serviceLevel, visitors } = tavern;
+  const { type, habitat, serviceLevel, visitors, occupancy } = tavern;
 
   const queries: Record<TavernField, TavernRequest['query']> = {
     name: { tavernaType: type },
@@ -622,6 +623,7 @@ export function getTavernRequest(
       atmosphereVisitors: visitors,
       serviceLevel,
       habitat,
+      ...(occupancy === undefined ? {} : { occupancy }),
     },
     bartender: { habitat },
   };
@@ -652,14 +654,20 @@ export function patchTavern(
 }
 
 /**
- * Метки карточки таверны: тип, территория и уровень обслуживания.
+ * Метки карточки таверны: тип, территория, уровень обслуживания и выбранная
+ * загруженность.
  * @param settings - настройки таверны
  */
-export function getTavernTags(settings: TavernSettings): Array<string> {
+export function getTavernTags(settings: TavernBase): Array<string> {
   return [
     TAVERN_TYPES.find((item) => item.value === settings.type)?.short,
     TAVERN_HABITATS.find((item) => item.value === settings.habitat)?.label,
     TAVERN_SERVICE_LEVELS.find((item) => item.value === settings.serviceLevel)
       ?.label,
+    settings.occupancy === undefined
+      ? undefined
+      : TAVERN_OCCUPANCY_LEVELS.find(
+          (item) => item.occupancy === settings.occupancy,
+        )?.label,
   ].filter((label) => label !== undefined);
 }

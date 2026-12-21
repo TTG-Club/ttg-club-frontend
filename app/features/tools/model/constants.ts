@@ -300,6 +300,7 @@ export const TAVERN_TEXT = {
   habitatPlaceholder: 'Случайная территория',
   serviceLevel: 'Уровень обслуживания',
   serviceLevelPlaceholder: 'Случайный уровень',
+  occupancy: 'Загруженность',
   reroll: 'Обновить',
   rerollName: 'Обновить название',
 } as const;
@@ -351,6 +352,19 @@ export const TAVERN_SERVICE_LEVELS = [
   { value: 'ORDINARY', label: 'Обычное' },
   { value: 'EXPENSIVE', label: 'Дорогое' },
   { value: 'ELITE', label: 'Элитное' },
+] as const;
+
+/**
+ * Степени загруженности по позициям ползунка: подпись и доля занятых столиков
+ * в процентах для бэкенда. Без доли загруженность берётся из атмосферы.
+ */
+export const TAVERN_OCCUPANCY_LEVELS = [
+  { label: 'По атмосфере', occupancy: undefined },
+  { label: 'Почти пусто', occupancy: 10 },
+  { label: 'Тихо', occupancy: 30 },
+  { label: 'Средне', occupancy: 55 },
+  { label: 'Оживлённо', occupancy: 80 },
+  { label: 'Битком', occupancy: 100 },
 ] as const;
 
 /** Части таверны и их ручки; у атмосферы бэкенд ждёт слэш на конце. */
