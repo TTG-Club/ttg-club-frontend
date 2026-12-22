@@ -65,6 +65,7 @@ import {
   SPELL_TEXT,
   SPELLS_SECTION,
 } from './constants';
+import { getStartingEquipmentInlineMarkup } from './startingEquipment';
 
 /** Признак HTML в старом ответе API: тег вида `<a`, `<p`. */
 const HTML_TAG_PATTERN = /<[a-z]/iu;
@@ -92,13 +93,23 @@ export function getBackgroundLanguages(background: BackgroundDetail): string {
  * @param background - предыстория
  */
 /**
- * Снаряжение предыстории для вывода в строку: куски перечисления через
- * запятую. Новый API отдаёт куски разметки core-api (блок), старый — HTML.
+ * Снаряжение предыстории для вывода в строку. Снаряжение данными выводится
+ * вместо текста: ссылки на карточки и выборы. Иначе — куски перечисления
+ * через запятую: новый API отдаёт куски разметки core-api (блок), старый —
+ * HTML.
  * @param background - предыстория
  */
 export function getBackgroundEquipment(
   background: BackgroundDetail,
 ): ContentDescription | undefined {
+  const structured = getStartingEquipmentInlineMarkup(
+    background.startingEquipment ?? [],
+  );
+
+  if (structured.length) {
+    return structured;
+  }
+
   const items = (background.equipments ?? []).filter((item) => item.trim());
 
   if (!items.length) {

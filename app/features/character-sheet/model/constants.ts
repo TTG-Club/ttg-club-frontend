@@ -1933,6 +1933,25 @@ export const INNATE_SPELL_SOURCE_KINDS: ReadonlyArray<string> = [
   'asi',
 ];
 
+/**
+ * Тип таблицы заклинаний архетипа, где уровень — уровень класса: домен жреца,
+ * клятва паладина, круг друида. Такие заклинания выдаются всегда
+ * подготовленными; таблица по кругам заклинаний (покровитель колдуна) только
+ * расширяет список и не выдаётся.
+ */
+export const ARCHETYPE_SPELL_TABLE_CLASS_LEVEL = 'CLASS_LEVEL';
+
+/**
+ * Виды источников-классов: их выданные заклинания по умолчанию всегда
+ * подготовлены и предел не тратят (`ClassMechanics.spells` бэкенда).
+ */
+export const CLASS_SPELL_GRANT_SOURCE_KINDS: ReadonlyArray<string> = [
+  'class',
+  'subclass',
+  'classFeature',
+  'option',
+];
+
 /** Иконка заклинания: квадрат в начале строки, он же переключатель подготовки. */
 export const SPELL_ICON = 'tabler:wand';
 
@@ -3112,6 +3131,7 @@ export const WIZARD_GRANT_LABELS = {
   weapons: 'Оружие',
   tools: 'Инструменты',
   languages: 'Языки',
+  spells: 'Заклинания',
 } as const;
 
 /**

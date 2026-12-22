@@ -13,6 +13,7 @@ export * from './effects';
 export * from './equipment';
 export * from './featureOptions';
 export * from './features';
+export * from './grantedSpells';
 export * from './grants';
 export * from './health';
 export * from './import';

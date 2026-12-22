@@ -28,6 +28,7 @@
     LIFE_STYLE_OPTIONS,
     MECHANICS_KIND,
     MECHANICS_TEXT,
+    STARTING_EQUIPMENT_SOURCE,
     WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
     WORKSHOP_ICON,
@@ -35,6 +36,7 @@
     WORKSHOP_TEXT,
   } from '../model';
   import { WorkshopPreviewDrawer } from '../preview';
+  import { StartingEquipmentEditor } from '../starting-equipment';
   import PersonalizationTablesEditor from './PersonalizationTablesEditor.vue';
 
   /** Форма предыстории: без записи — создание новой. */
@@ -215,6 +217,13 @@
         </UFormField>
       </div>
     </WorkshopFormCard>
+
+    <StartingEquipmentEditor
+      v-model="state.startingEquipment"
+      :equipment-text="state.equipments"
+      :source="STARTING_EQUIPMENT_SOURCE.background"
+      field-name="startingEquipment"
+    />
 
     <WorkshopFormCard :title="WORKSHOP_CARD_TEXT.description">
       <UFormField

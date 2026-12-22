@@ -1,6 +1,7 @@
 import type { SpellDetail } from '~character/model';
 import type { ContentDescription } from '~content/model';
 
+import type { RaceTrait } from '../raceTraits';
 import type { SheetClassDetail, SheetDocument } from '../schema';
 import type { PdfCatalog } from './types';
 
@@ -10,7 +11,8 @@ import { z } from 'zod';
 import { spellDetailSchema } from '~character/model';
 import { contentDescriptionSchema } from '~content/model';
 
-import { fetchCatalogEntry } from '../api';
+import { fetchCatalogEntry, fetchCatalogRaw } from '../api';
+import { parseRaceTraits } from '../raceTraits';
 import { sheetClassDetailSchema } from '../schema';
 import { PDF_CATALOG_REQUEST_BATCH_SIZE } from './constants';
 
@@ -27,6 +29,35 @@ const itemDescriptionSchema = z.object({
 const classCache = new Map<string, SheetClassDetail>();
 const spellCache = new Map<string, SpellDetail>();
 const itemCache = new Map<string, ContentDescription>();
+const raceTraitsCache = new Map<string, Array<RaceTrait>>();
+
+/**
+ * Умения расы из её карточки; ошибка — умений нет, в кэш не пишется.
+ *
+ * @param url адрес расы или разновидности; null — расы нет.
+ * @returns умения расы.
+ */
+async function loadRaceTraits(url: string | null): Promise<Array<RaceTrait>> {
+  if (!url) {
+    return [];
+  }
+
+  const cached = raceTraitsCache.get(url);
+
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const traits = parseRaceTraits(await fetchCatalogRaw(url));
+
+    raceTraitsCache.set(url, traits);
+
+    return traits;
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Загрузка одной записи справочника. Отказ не роняет экспорт: без записи лист
@@ -126,7 +157,8 @@ export async function loadPdfCatalog(
   const spellUrls = document.spells.map((spell) => spell.url);
   const itemUrls = document.inventory.map((item) => item.url);
 
-  await Promise.all([
+  const [raceTraits] = await Promise.all([
+    loadRaceTraits(document.race?.url ?? null),
     processInBatches(getPendingUrls(classUrls, classCache), async (url) => {
       const detail = await fetchCatalogSafe(url, sheetClassDetailSchema);
 
@@ -156,5 +188,6 @@ export async function loadPdfCatalog(
     classes: pickCached(classUrls, classCache),
     spells: pickCached(spellUrls, spellCache),
     items: pickCached(itemUrls, itemCache),
+    raceTraits,
   };
 }

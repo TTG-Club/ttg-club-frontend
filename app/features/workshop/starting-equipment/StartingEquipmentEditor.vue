@@ -1,5 +1,8 @@
 <script setup lang="ts">
-  import type { StartingEquipmentLineForm } from '../model';
+  import type {
+    StartingEquipmentLineForm,
+    StartingEquipmentSource,
+  } from '../model';
 
   import { STARTING_EQUIPMENT_LIMITS } from '~character/model';
 
@@ -12,19 +15,22 @@
     replaceListEntry,
     STARTING_EQUIPMENT_EDITOR_ICON,
     STARTING_EQUIPMENT_EDITOR_TEXT,
+    STARTING_EQUIPMENT_SOURCE_TEXT,
   } from '../model';
-  import ClassStartingEquipmentLineCard from './ClassStartingEquipmentLineCard.vue';
+  import StartingEquipmentLineCard from './StartingEquipmentLineCard.vue';
 
   /**
-   * Стартовое снаряжение класса данными: строки → варианты → позиции. Его
-   * можно разобрать из текста снаряжения; заполненное заменяется только
-   * после подтверждения.
+   * Стартовое снаряжение класса или предыстории данными: строки → варианты
+   * → позиции. Его можно разобрать из текста снаряжения; заполненное
+   * заменяется только после подтверждения.
    */
-  const { fieldName, equipmentText } = defineProps<{
+  const { fieldName, equipmentText, source } = defineProps<{
     /** Поле формы со строками: по нему показываются ошибки. */
     fieldName: string;
-    /** Текст снаряжения класса блоками разметки: источник разбора. */
+    /** Текст снаряжения записи блоками разметки: источник разбора. */
     equipmentText: Array<string>;
+    /** Чьё снаряжение: от этого зависят разбор текста и подписи. */
+    source: StartingEquipmentSource;
   }>();
 
   const lines = defineModel<Array<StartingEquipmentLineForm>>({
@@ -33,6 +39,8 @@
 
   const toast = useToast();
   const isConfirmOpen = ref(false);
+
+  const sourceText = computed(() => STARTING_EQUIPMENT_SOURCE_TEXT[source]);
 
   const isLinesFull = computed(
     () => lines.value.length >= STARTING_EQUIPMENT_LIMITS.lines,
@@ -72,7 +80,7 @@
   function applyParsed(): void {
     isConfirmOpen.value = false;
 
-    const parsed = parseStartingEquipmentText(equipmentText);
+    const parsed = parseStartingEquipmentText(equipmentText, source);
 
     if (!parsed.length) {
       toast.add({
@@ -111,17 +119,17 @@
   <div class="flex flex-col gap-3">
     <WorkshopListSection
       :title="STARTING_EQUIPMENT_EDITOR_TEXT.title"
-      :description="STARTING_EQUIPMENT_EDITOR_TEXT.description"
+      :description="sourceText.description"
       :add-label="STARTING_EQUIPMENT_EDITOR_TEXT.addLine"
       :add-icon="STARTING_EQUIPMENT_EDITOR_ICON.add"
       :is-add-disabled="isLinesFull"
       :is-empty="!lines.length"
-      :empty-text="STARTING_EQUIPMENT_EDITOR_TEXT.empty"
+      :empty-text="sourceText.empty"
       @add="addLine"
     >
       <UFormField :name="fieldName">
         <div class="flex flex-col gap-3">
-          <ClassStartingEquipmentLineCard
+          <StartingEquipmentLineCard
             v-for="(line, index) in lines"
             :key="index"
             :model-value="line"

@@ -416,6 +416,7 @@ export function createSheetSpell(name: string, url: string | null): SheetSpell {
     notes: '',
     sourceId: null,
     alwaysPrepared: false,
+    isGranted: false,
     spellcastingAbility: null,
     castingTime: '',
     range: '',

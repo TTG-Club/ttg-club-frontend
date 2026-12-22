@@ -2,8 +2,10 @@ import type { WorkshopBackground } from './types';
 
 import { z } from 'zod';
 
+import { parseStartingEquipment } from '~character/model';
 import { markupBlocksSchema } from '~content/model';
 
+import { startingEquipmentFormSchema } from '../classes';
 import { WORKSHOP_LIST_JOINER, WORKSHOP_VALIDATION } from '../constants';
 import { mechanicsFieldsFormSchema, parseMechanicsFields } from '../mechanics';
 import {
@@ -43,6 +45,7 @@ const workshopBackgroundSchema = z.object({
   toolOwnership: markupBlocksSchema.nullish(),
   equipments: z.array(z.string()).nullish(),
   startGold: z.number().nullish(),
+  startingEquipment: z.unknown().optional(),
   description: markupBlocksSchema.nullish(),
   skillName: z.string().nullish(),
   skillDescription: markupBlocksSchema.nullish(),
@@ -76,6 +79,8 @@ export function parseWorkshopBackground(input: unknown): WorkshopBackground {
     toolOwnership: background.toolOwnership ?? [],
     equipments: toEquipmentBlocks(background.equipments),
     startGold: background.startGold ?? null,
+    startingEquipment:
+      parseStartingEquipment(background.startingEquipment) ?? [],
     description: background.description ?? [],
     skillName: background.skillName ?? '',
     skillDescription: background.skillDescription ?? [],
@@ -108,6 +113,7 @@ export const backgroundFormSchema = z.object({
     .int(WORKSHOP_VALIDATION.notNegative)
     .min(0, WORKSHOP_VALIDATION.notNegative)
     .nullable(),
+  startingEquipment: startingEquipmentFormSchema,
   languages: z.string(),
   language: z.string(),
   lifeStyle: z.string().optional(),

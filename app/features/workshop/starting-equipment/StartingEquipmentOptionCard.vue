@@ -15,7 +15,7 @@
     STARTING_EQUIPMENT_EDITOR_ICON,
     STARTING_EQUIPMENT_EDITOR_TEXT,
   } from '../model';
-  import ClassStartingEquipmentItemRow from './ClassStartingEquipmentItemRow.vue';
+  import StartingEquipmentItemRow from './StartingEquipmentItemRow.vue';
 
   /**
    * Вариант строки стартового снаряжения: позиции и монеты. Позиция
@@ -147,7 +147,7 @@
 
     <UFormField :name="`${fieldName}.items`">
       <div class="flex flex-col gap-2">
-        <ClassStartingEquipmentItemRow
+        <StartingEquipmentItemRow
           v-for="(item, itemIndex) in option.items"
           :key="itemIndex"
           :model-value="item"
