@@ -21,7 +21,7 @@ import {
 } from './constants';
 
 /**
- * Стартовое снаряжение класса данными: строки из вариантов, варианты из
+ * Стартовое снаряжение класса или предыстории данными: строки из вариантов, варианты из
  * позиций справочника, своих предметов и выборов из категории. Разбор
  * терпимый — незнакомые значения становятся пустыми, битые позиции
  * отбрасываются, а не роняют карточку класса.
@@ -150,7 +150,7 @@ function toStartingEquipmentOption(
 }
 
 /**
- * Стартовое снаряжение из ответа сервера (деталь класса или мастерская).
+ * Стартовое снаряжение из ответа сервера (деталь класса или предыстории, мастерская).
  * @param input - поле `startingEquipment`
  * @returns строки снаряжения; null — снаряжение не заполнено
  */
@@ -337,4 +337,22 @@ export function getStartingEquipmentMarkup(
     .map((text) => `{@li ${text}}`);
 
   return items.length ? [`{@list ${items.join('')}}`] : [];
+}
+
+/**
+ * Снаряжение одной строкой разметки для вывода в перечне, как на странице
+ * предыстории: строки через точку с запятой, предметы справочника —
+ * ссылками на карточки.
+ * @param lines - строки снаряжения
+ * @returns блок разметки; пусто — выводить нечего
+ */
+export function getStartingEquipmentInlineMarkup(
+  lines: ReadonlyArray<ClassStartingEquipmentLine>,
+): Array<string> {
+  const text = lines
+    .map((line) => formatLine(line, 'markup'))
+    .filter(Boolean)
+    .join(STARTING_EQUIPMENT_FORMAT.lineSeparator);
+
+  return text ? [text] : [];
 }

@@ -293,12 +293,45 @@ export const CLASS_LIST_ICON = {
   remove: 'tabler:trash',
 } as const;
 
+/** Запись, чьё стартовое снаряжение правит редактор. */
+export const STARTING_EQUIPMENT_SOURCE = {
+  class: 'class',
+  background: 'background',
+} as const;
+
+export type StartingEquipmentSource =
+  (typeof STARTING_EQUIPMENT_SOURCE)[keyof typeof STARTING_EQUIPMENT_SOURCE];
+
+/** Подписи редактора стартового снаряжения, зависящие от записи. */
+export const STARTING_EQUIPMENT_SOURCE_TEXT = {
+  class: {
+    description:
+      'Данными для страницы класса и листа персонажа. Пока строк нет, '
+      + 'показывается текст снаряжения выше.',
+    empty: 'Строк нет — на странице класса выводится текст.',
+  },
+  background: {
+    description:
+      'Данными для страницы предыстории и листа персонажа. Пока строк нет, '
+      + 'показывается текст снаряжения выше. Монеты вариантов добавляются '
+      + 'к стартовому золоту.',
+    empty: 'Строк нет — на странице предыстории выводится текст.',
+  },
+} as const;
+
+/**
+ * Разбор перечисления снаряжения предыстории: запятые внутри маркеров
+ * разметки `{@…}` не разделяют предметы.
+ */
+export const STARTING_EQUIPMENT_LIST_SPLIT = {
+  separator: ',',
+  markerOpen: '{',
+  markerClose: '}',
+} as const;
+
 /** Подписи редактора стартового снаряжения. */
 export const STARTING_EQUIPMENT_EDITOR_TEXT = {
   title: 'Стартовое снаряжение',
-  description:
-    'Данными для страницы класса и листа персонажа. Пока строк нет, '
-    + 'показывается текст снаряжения выше.',
   addLine: 'Добавить строку',
   removeLine: 'Удалить строку',
   moveUp: 'Выше',
@@ -321,11 +354,10 @@ export const STARTING_EQUIPMENT_EDITOR_TEXT = {
   itemDescription: 'Уточнение',
   descriptionPlaceholder: 'Например: по вашему выбору',
   coins: 'Монеты, зм',
-  empty: 'Строк нет — на странице класса выводится текст.',
   emptyOption: 'Позиций нет',
   preview: 'Как будет выглядеть',
   parse: 'Разобрать из текста',
-  parseEmpty: 'В тексте снаряжения не нашлось строк со списком.',
+  parseEmpty: 'В тексте снаряжения не нашлось предметов.',
   parseDone: 'Снаряжение разобрано из текста — проверьте позиции.',
   parseConfirmTitle: 'Заменить снаряжение?',
   parseConfirmDescription:

@@ -461,6 +461,7 @@ export const STARTING_EQUIPMENT_FORMAT = {
   or: 'или',
   and: 'и',
   itemSeparator: ', ',
+  lineSeparator: '; ',
   coinsPrefix: '+',
   coins: 'зм',
 } as const;

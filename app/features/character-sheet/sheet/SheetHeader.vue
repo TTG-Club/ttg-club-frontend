@@ -50,7 +50,6 @@
     getSheetRoute,
     loadBackgroundSources,
     loadRaceSources,
-    parseBackgroundStartingEquipment,
     RACE_TREE,
     removeSources,
     replaceRaceBonuses,
@@ -590,10 +589,7 @@
       const stripped = stripBackground(document.value);
       const hadBackground = Boolean(document.value.background);
 
-      backgroundEquipment.reset(
-        parseBackgroundStartingEquipment(equipment.equipments),
-        equipment.startGold,
-      );
+      backgroundEquipment.reset(equipment.lines, equipment.startGold);
 
       // При смене предыстории снаряжение уже на руках — новое не предлагаем
       backgroundEquipment.isEnabled.value = !hadBackground;
@@ -1091,6 +1087,7 @@
 
           <SheetStartingEquipment
             v-model:choices="backgroundEquipment.choices.value"
+            v-model:picks="backgroundEquipment.picks.value"
             v-model:enabled="backgroundEquipment.isEnabled.value"
             :lines="backgroundEquipment.lines.value"
             :gold="backgroundEquipment.gold.value"
