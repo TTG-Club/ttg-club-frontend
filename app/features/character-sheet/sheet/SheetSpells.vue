@@ -2,6 +2,7 @@
   import type { DropdownMenuItem } from '@nuxt/ui';
 
   import type {
+    AbilityKey,
     CatalogRow,
     PreparedKind,
     SheetSpell,
@@ -52,6 +53,7 @@
     PREPARED_KINDS,
     PREPARED_TEXT,
     PROFICIENCY_MODAL_TEXT,
+    ROLL_ACTION_LABELS,
     SHEET_GROUP_LABEL_CLASS,
     SHEET_HEADER_STAT_CLASS,
     SHEET_ICON,
@@ -87,7 +89,7 @@
     () => stats.value.unproficientArmor.length > 0,
   );
 
-  const { openSpellDamageDialog } = useSheetRollDialogs();
+  const { openCheckDialog, openSpellDamageDialog } = useSheetRollDialogs();
   const spellDetails = useSpellDetails();
 
   const {
@@ -147,6 +149,8 @@
       className: rows.value.length > 1 ? row.className : '',
       saveDc: row.saveDc === null ? '—' : String(row.saveDc),
       attack: row.attack === null ? '—' : formatModifier(row.attack),
+      attackBonus: row.attack,
+      abilityKey: row.ability,
       ability: row.ability ? ABILITY_LABELS[row.ability].short : '',
       ariaLabel: row.classId
         ? `${SPELL_TAB_TEXT.editSpellcasting}: ${row.className}`
@@ -449,6 +453,7 @@
       characterLevel: stats.value.level,
       spellLevel: spell.level,
       slotLevel: spell.level,
+      effectDamage: stats.value.spellDamage,
     });
   }
 
@@ -724,6 +729,41 @@
   }
 
   /**
+   * Окно броска атаки заклинанием.
+   * @param tile - плитка заклинательства
+   * @param tile.className - класс; '' — заклинатель один
+   * @param tile.attackBonus - бонус атаки; null — характеристика не выбрана
+   * @param tile.abilityKey - заклинательная характеристика
+   * @param event - клик: Shift — с преимуществом, Ctrl/Cmd — с помехой
+   */
+  function rollSpellAttack(
+    tile: {
+      className: string;
+      attackBonus: number | null;
+      abilityKey: AbilityKey | null;
+    },
+    event: MouseEvent,
+  ): void {
+    if (tile.attackBonus === null || !tile.abilityKey) {
+      return;
+    }
+
+    const label = [SPELL_TAB_TEXT.rollAttack, tile.className]
+      .filter(Boolean)
+      .join(': ');
+
+    void openCheckDialog({
+      title: label,
+      rollLabel: label,
+      modifier: tile.attackBonus,
+      ability: tile.abilityKey,
+      actionLabel: ROLL_ACTION_LABELS.attack,
+      context: { kind: 'attack', attackType: 'spell' },
+      event,
+    });
+  }
+
+  /**
    * Бросок плитки: заговор открывает окно урона сразу, заклинание круга —
    * через выбор ячейки.
    * @param spell - заклинание
@@ -914,47 +954,57 @@
     />
 
     <div class="@container flex flex-wrap items-center gap-2">
-      <UTooltip
+      <div
         v-for="tile in spellcastingTiles"
         :key="tile.key"
-        :text="SPELL_TAB_TEXT.editSpellcasting"
+        :class="SHEET_HEADER_STAT_CLASS"
       >
-        <button
-          type="button"
-          :class="SHEET_HEADER_STAT_CLASS"
-          :aria-label="tile.ariaLabel"
-          @click.left.exact.prevent="openSpellcasting(tile.classId)"
-        >
-          <span
-            v-if="tile.className"
-            class="max-w-24 truncate text-[10px] font-bold tracking-wider text-muted uppercase"
+        <UTooltip :text="SPELL_TAB_TEXT.editSpellcasting">
+          <button
+            type="button"
+            class="-mx-1 flex h-full cursor-pointer items-center gap-3 rounded-sm px-1"
+            :aria-label="tile.ariaLabel"
+            @click.left.exact.prevent="openSpellcasting(tile.classId)"
           >
-            {{ tile.className }}
-          </span>
-
-          <span
-            v-if="tile.ability"
-            class="text-[10px] font-bold tracking-wider text-primary uppercase"
-          >
-            {{ tile.ability }}
-          </span>
-
-          <span class="flex items-center gap-1.5">
             <span
-              class="text-[10px] font-bold tracking-wider text-muted uppercase"
-              :title="SPELL_TAB_TEXT.saveDc.full"
+              v-if="tile.className"
+              class="max-w-24 truncate text-[10px] font-bold tracking-wider text-muted uppercase"
             >
-              {{ SPELL_TAB_TEXT.saveDc.short }}
+              {{ tile.className }}
             </span>
 
-            <span class="text-xs font-bold text-highlighted">
-              {{ tile.saveDc }}
+            <span
+              v-if="tile.ability"
+              class="text-[10px] font-bold tracking-wider text-primary uppercase"
+            >
+              {{ tile.ability }}
             </span>
-          </span>
 
-          <span class="h-5 w-px bg-default/60" />
+            <span class="flex items-center gap-1.5">
+              <span
+                class="text-[10px] font-bold tracking-wider text-muted uppercase"
+                :title="SPELL_TAB_TEXT.saveDc.full"
+              >
+                {{ SPELL_TAB_TEXT.saveDc.short }}
+              </span>
 
-          <span class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-highlighted">
+                {{ tile.saveDc }}
+              </span>
+            </span>
+          </button>
+        </UTooltip>
+
+        <span class="h-5 w-px bg-default/60" />
+
+        <UTooltip :text="SPELL_TAB_TEXT.rollAttack">
+          <button
+            type="button"
+            class="-mx-1 flex h-full cursor-pointer items-center gap-1.5 rounded-sm px-1 disabled:cursor-default"
+            :aria-label="`${SPELL_TAB_TEXT.rollAttack} ${tile.attack}`"
+            :disabled="tile.attackBonus === null"
+            @click.left.prevent="rollSpellAttack(tile, $event)"
+          >
             <span
               class="text-[10px] font-bold tracking-wider text-muted uppercase"
               :title="SPELL_TAB_TEXT.attack.full"
@@ -965,9 +1015,9 @@
             <span class="text-xs font-bold text-highlighted">
               {{ tile.attack }}
             </span>
-          </span>
-        </button>
-      </UTooltip>
+          </button>
+        </UTooltip>
+      </div>
 
       <UTooltip
         v-for="tile in preparedTiles"

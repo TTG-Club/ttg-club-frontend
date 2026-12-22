@@ -1716,6 +1716,7 @@ export const FORMULA_TOKENS = {
   level: '@level',
   classLevel: '@classlevel',
   abilityPrefix: '@mod.',
+  speedPrefix: '@speed.',
 } as const;
 
 /** Сокращения характеристик в формулах: `@mod.dex`. */
@@ -1952,6 +1953,7 @@ export const SPELL_GROUP_TEXT = {
 export const SPELL_TAB_TEXT = {
   saveDc: { short: 'Сл', full: 'Сл спасброска от заклинаний' },
   attack: { short: 'Атака', full: 'Бонус атаки заклинанием' },
+  rollAttack: 'Атака заклинанием',
   character: 'Персонаж',
   editSpellcasting: 'Настроить заклинательную характеристику',
   add: 'Добавить',
@@ -2693,6 +2695,12 @@ export const EFFECT_KEYS = {
   spellAttack: 'attack.spell',
   meleeAttack: 'attack.melee',
   rangedAttack: 'attack.ranged',
+  itemAttack: 'attack.weapon',
+  meleeDamage: 'damage.melee',
+  rangedDamage: 'damage.ranged',
+  spellDamage: 'damage.spell',
+  allDamage: 'damage.all',
+  itemDamage: 'damage.weapon',
   hitPointsMax: 'hitPoints.max',
   abilityPrefix: 'ability.',
   savePrefix: 'save.',
@@ -3770,4 +3778,6 @@ export const SHEET_DAMAGE_MODAL_LABELS = {
   basePrefix: 'Основа:',
   /** Слагаемое магического бонуса оружия в подписи: «оружие +1». */
   weaponBonus: 'оружие',
+  /** Слагаемое прибавки эффектов в подписи: «эффекты +2». */
+  effectBonus: 'эффекты',
 } as const;

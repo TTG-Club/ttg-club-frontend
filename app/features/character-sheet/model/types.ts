@@ -108,6 +108,8 @@ export interface WeaponAttack {
   abilityModifier: number;
   proficiency: number;
   magicBonus: number;
+  /** Плоская прибавка эффектов к урону (ярость). */
+  effectDamageBonus: number;
 }
 
 /** Кости хитов одного размера. */
@@ -345,6 +347,23 @@ export interface FormulaContext {
   abilityModifiers: Readonly<Record<AbilityKey, number>>;
   /** Уровни классов листа по идентификатору класса. */
   classLevels: Readonly<Record<string, number>>;
+  /** Скорости листа для `@speed.walk`; неизвестная делает формулу непонятной. */
+  speeds?: Readonly<Partial<Record<SpeedKey, number>>>;
+}
+
+/** Прибавка эффектов к урону: плоский бонус и дополнительный урон. */
+export interface EffectDamage {
+  bonus: number;
+  /** Дополнительные кости и урон с типом: «1к6+2»; '' — нет. */
+  extra: string;
+  /** Типы дополнительного урона подписью; '' — тип не назван. */
+  extraType: string;
+}
+
+/** Прибавки эффектов к броскам одним оружием. */
+export interface WeaponEffects {
+  attack: number;
+  damage: EffectDamage;
 }
 
 /** Состояние доспеха: категория надетой брони и наличие щита. */
@@ -439,8 +458,10 @@ export interface SheetStats {
   spellAttack: number | null;
   /** Сл и атака заклинаний от каждой характеристики (мультикласс, черты). */
   spellcastingByAbility: Record<AbilityKey, { saveDc: number; attack: number }>;
-  meleeAttackBonus: number;
-  rangedAttackBonus: number;
+  /** Прибавки эффектов к атаке и урону по идентификатору оружия. */
+  weaponEffects: Readonly<Record<string, WeaponEffects>>;
+  /** Прибавка эффектов к урону заклинаний. */
+  spellDamage: EffectDamage;
   flags: ReadonlySet<string>;
 }
 
@@ -471,6 +492,8 @@ export interface DamageRollSource {
   notation: string;
   /** Магический бонус оружия; 0 — бонуса нет. */
   weaponBonus: number;
+  /** Прибавка эффектов листа; 0 — нет. */
+  effectBonus: number;
   /** Характеристика, чей модификатор входит в урон; null — не входит. */
   ability: AbilityKey | null;
   /** Модификатор этой характеристики по правилам; 0 — не входит. */

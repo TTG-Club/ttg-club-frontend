@@ -6,7 +6,7 @@ import type {
   SheetResource,
   SheetSource,
 } from './schema';
-import type { AbilityKey, FormulaContext } from './types';
+import type { AbilityKey, FormulaContext, SpeedKey } from './types';
 
 import { clamp } from 'es-toolkit';
 
@@ -18,6 +18,7 @@ import {
   RECHARGE_EVENTS,
   RESOURCE_RESET_BY_RECOVERY,
   SHORT_REST_ONE_AMOUNT,
+  SPEED_KEYS,
 } from './constants';
 import { getLongRestHitDiceRecovery } from './health';
 import {
@@ -32,7 +33,8 @@ import {
  * Ресурсы со счётчиком (`mechanics.counters`): максимум формулой или
  * ступенями, восстановление на отдыхе. Формула та же, что у значений
  * активных эффектов: сумма слагаемых, каждое — число или переменная листа
- * (`@prof`, `@level`, `@classLevel`, `@mod.<сокращение>`) с множителем.
+ * (`@prof`, `@level`, `@classLevel`, `@mod.<сокращение>`, `@speed.<вид>`) с
+ * множителем.
  */
 
 /** Сокращения характеристик формулы по ключу. */
@@ -101,6 +103,14 @@ function evaluateFormulaToken(
     );
 
     return ability ? context.abilityModifiers[ability] : null;
+  }
+
+  if (token.startsWith(FORMULA_TOKENS.speedPrefix)) {
+    const name = token.slice(FORMULA_TOKENS.speedPrefix.length);
+
+    const speed: SpeedKey | undefined = SPEED_KEYS.find((key) => key === name);
+
+    return (speed && context.speeds?.[speed]) ?? null;
   }
 
   return null;

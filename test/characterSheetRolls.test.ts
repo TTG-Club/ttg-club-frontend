@@ -37,6 +37,7 @@ const LONGSWORD: WeaponAttack = {
   abilityModifier: 3,
   proficiency: 2,
   magicBonus: 1,
+  effectDamageBonus: 0,
 };
 
 describe('parseDamageNotation', () => {
@@ -134,6 +135,7 @@ describe('разбор урона для окна', () => {
     expect(getWeaponDamageSource(LONGSWORD)).toEqual({
       notation: '1к8',
       weaponBonus: 1,
+      effectBonus: 0,
       ability: 'STRENGTH',
       abilityModifier: 3,
       typeLabel: 'Рубящий',
