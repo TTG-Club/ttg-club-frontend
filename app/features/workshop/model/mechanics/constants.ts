@@ -60,6 +60,7 @@ export const MECHANICS_KIND_BLOCKS: Readonly<
     MECHANICS_BLOCK.choices,
     MECHANICS_BLOCK.modifiers,
     MECHANICS_BLOCK.counters,
+    MECHANICS_BLOCK.spells,
     MECHANICS_BLOCK.spellList,
   ],
   feat: [
