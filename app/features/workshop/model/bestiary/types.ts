@@ -25,6 +25,15 @@ export interface CreatureBlock {
   sharedUsageCount?: number;
 }
 
+/** Описание тега (группы существ): общее для всех существ с этим тегом. */
+export interface CreatureTagDescription {
+  name: string;
+  /** Описание в HTML: у тегов оно ещё не переведено на разметку. */
+  description: string;
+  /** Описание из базы: на сервер уходят только изменённые. */
+  savedDescription: string;
+}
+
 /** Легендарное действие: у них нет английского названия. */
 export interface CreatureLegendaryAction {
   name: string;
