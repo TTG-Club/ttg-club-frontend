@@ -4,6 +4,7 @@ import type { ContentDescription } from '~content/model';
 import type { SheetDocument, SheetSource, SheetSpell } from './schema';
 import type {
   AbilityKey,
+  EffectDamage,
   PactMagic,
   PreparedBreakdown,
   PreparedKind,
@@ -261,6 +262,8 @@ export interface SpellDamageContext {
   spellLevel: number;
   /** Круг ячейки; меньше круга заклинания — без повышения. */
   slotLevel: number;
+  /** Прибавка эффектов листа: идёт в первый бросок урона, не лечения. */
+  effectDamage?: EffectDamage;
 }
 
 /**
@@ -288,22 +291,30 @@ export function getSpellDamageTiles(
       ? Math.max(0, context.slotLevel - context.spellLevel)
       : 0;
 
+  const firstDamageIndex = damage.rolls.findIndex((roll) => !roll.healing);
+
   return damage.rolls.flatMap((roll, index) => {
     const isFirst = index === 0;
 
-    const dice = getDiceText(
+    const effects =
+      index === firstDamageIndex ? context.effectDamage : undefined;
+
+    const ownDice = getDiceText(
       roll.dice ?? '',
       multiplier,
       isFirst ? (damage.upcastDice ?? '') : '',
       isFirst ? upcastTimes : 0,
     );
 
-    const bonus =
+    const ownBonus =
       roll.bonus + (roll.abilityModifier ? context.abilityModifier : 0);
 
-    if (!dice && !bonus) {
+    if (!ownDice && !ownBonus) {
       return [];
     }
+
+    const dice = [ownDice, effects?.extra].filter(Boolean).join('+');
+    const bonus = ownBonus + (effects?.bonus ?? 0);
 
     let formula = String(bonus);
 
@@ -315,9 +326,14 @@ export function getSpellDamageTiles(
       {
         key: String(index),
         formula: getDamageFormula(formula),
-        typeLabel: roll.types
-          .map((type) => DAMAGE_TYPE_INFO[type]?.label ?? type)
-          .join(' / '),
+        typeLabel: [
+          roll.types
+            .map((type) => DAMAGE_TYPE_INFO[type]?.label ?? type)
+            .join(' / '),
+          effects?.extraType,
+        ]
+          .filter(Boolean)
+          .join(' + '),
         conditionLabel: roll.condition ?? '',
         isHealing: roll.healing,
       },

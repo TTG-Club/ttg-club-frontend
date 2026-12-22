@@ -96,6 +96,7 @@
       characterLevel: stats.value.level,
       spellLevel: current.level,
       slotLevel: selectedOption.value?.level ?? current.level,
+      effectDamage: stats.value.spellDamage,
     });
   });
 

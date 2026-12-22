@@ -18,6 +18,7 @@ import type {
   SkillKey,
   SkillRow,
   WeaponAttack,
+  WeaponEffects,
 } from './types';
 
 import { clamp, range } from 'es-toolkit';
@@ -355,11 +356,13 @@ export function getInitiativeBonus(document: SheetDocument): number {
  * @param document - лист персонажа
  * @param item - оружие из снаряжения
  * @param proficiencyBonus - бонус мастерства
+ * @param effects - прибавки эффектов листа к этому оружию
  */
 export function getWeaponAttack(
   document: SheetDocument,
   item: SheetItem,
   proficiencyBonus: number,
+  effects?: WeaponEffects,
 ): WeaponAttack | null {
   const { weapon } = item;
 
@@ -381,17 +384,20 @@ export function getWeaponAttack(
 
   const abilityModifier = getModifierOf(document.abilities, ability);
 
-  const damageBonus = abilityModifier + weapon.bonus;
-
-  const damageModifier = damageBonus
-    ? ` ${damageBonus < 0 ? MINUS_SIGN : '+'} ${Math.abs(damageBonus)}`
-    : '';
-
   // Универсальное оружие двумя руками бьёт второй костью
   const dice =
     item.useTwoHands && weapon.versatileDamage
       ? weapon.versatileDamage
       : weapon.damage;
+
+  // Оружию без урона (сеть) прибавлять эффекты не к чему
+  const effectDamage = dice ? effects?.damage : undefined;
+  const effectDamageBonus = effectDamage?.bonus ?? 0;
+  const damageBonus = abilityModifier + weapon.bonus + effectDamageBonus;
+
+  const damageModifier = damageBonus
+    ? ` ${damageBonus < 0 ? MINUS_SIGN : '+'} ${Math.abs(damageBonus)}`
+    : '';
 
   const proficiency = isWeaponProficient(document, item) ? proficiencyBonus : 0;
 
@@ -399,16 +405,22 @@ export function getWeaponAttack(
     id: item.id,
     name: item.name,
     url: item.url,
-    attackBonus: abilityModifier + weapon.bonus + proficiency,
+    attackBonus:
+      abilityModifier + weapon.bonus + proficiency + (effects?.attack ?? 0),
     damage: dice ? `${dice}${damageModifier}` : '',
     damageDice: dice,
     damageType: weapon.damageType,
-    extraDamage: weapon.extraDamage,
-    extraDamageType: weapon.extraDamageType,
+    extraDamage: [weapon.extraDamage, effectDamage?.extra]
+      .filter(Boolean)
+      .join('+'),
+    extraDamageType: [weapon.extraDamageType, effectDamage?.extraType]
+      .filter(Boolean)
+      .join(' + '),
     ability,
     abilityModifier,
     proficiency,
     magicBonus: weapon.bonus,
+    effectDamageBonus,
   };
 }
 

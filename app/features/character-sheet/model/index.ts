@@ -8,6 +8,7 @@ export * from './choices';
 export * from './constants';
 export * from './counters';
 export * from './editAccess';
+export * from './effectDamage';
 export * from './effects';
 export * from './equipment';
 export * from './featureOptions';

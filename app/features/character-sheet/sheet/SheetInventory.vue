@@ -202,9 +202,7 @@
    * @param item - предмет
    */
   function getAttackEffects(item: SheetItem): number {
-    return item.weapon?.isRanged
-      ? stats.value.rangedAttackBonus
-      : stats.value.meleeAttackBonus;
+    return stats.value.weaponEffects[item.id]?.attack ?? 0;
   }
 
   /**
@@ -212,20 +210,12 @@
    * @param item - предмет
    */
   function getAttack(item: SheetItem): WeaponAttack | null {
-    const attack = getWeaponAttack(
+    return getWeaponAttack(
       { ...document.value, abilities: stats.value.abilities },
       item,
       stats.value.proficiencyBonus,
+      stats.value.weaponEffects[item.id],
     );
-
-    if (!attack || !item.weapon) {
-      return attack;
-    }
-
-    return {
-      ...attack,
-      attackBonus: attack.attackBonus + getAttackEffects(item),
-    };
   }
 
   /**

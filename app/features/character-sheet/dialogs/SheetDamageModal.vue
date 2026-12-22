@@ -102,7 +102,10 @@
   /** Бонус базового броска: плоские слагаемые формулы плюс характеристика. */
   const baseBonus = computed(
     () =>
-      baseNotation.flatBonus + props.damage.weaponBonus + abilityModifier.value,
+      baseNotation.flatBonus
+      + props.damage.weaponBonus
+      + props.damage.effectBonus
+      + abilityModifier.value,
   );
 
   const formula = computed(() =>

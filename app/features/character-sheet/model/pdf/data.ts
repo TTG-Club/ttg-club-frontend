@@ -341,15 +341,16 @@ export function getPdfWeaponRows(sheet: PdfSheet): string[][] {
   return sortItemsByName(
     document.inventory.filter((item) => item.weapon && item.quantity > 0),
   ).flatMap((item) => {
-    const attack = getWeaponAttack(effective, item, stats.proficiencyBonus);
+    const attack = getWeaponAttack(
+      effective,
+      item,
+      stats.proficiencyBonus,
+      stats.weaponEffects[item.id],
+    );
 
     if (!attack) {
       return [];
     }
-
-    const effectBonus = item.weapon?.isRanged
-      ? stats.rangedAttackBonus
-      : stats.meleeAttackBonus;
 
     const damage = [
       [attack.damage, attack.damageType].filter(Boolean).join(' '),
@@ -358,9 +359,7 @@ export function getPdfWeaponRows(sheet: PdfSheet): string[][] {
       .filter(Boolean)
       .join(' + ');
 
-    return [
-      [item.name, formatModifier(attack.attackBonus + effectBonus), damage],
-    ];
+    return [[item.name, formatModifier(attack.attackBonus), damage]];
   });
 }
 
@@ -416,6 +415,7 @@ export function getPdfResourceRows(sheet: PdfSheet): PdfResourceRow[] {
   const context = {
     ...createFormulaContext(document, stats.abilities),
     proficiencyBonus: stats.proficiencyBonus,
+    speeds: stats.speeds,
   };
 
   return document.resources.map((resource) => {

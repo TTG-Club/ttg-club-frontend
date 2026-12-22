@@ -176,6 +176,7 @@ export function getWeaponDamageSource(
       ? `${attack.damageDice}+${attack.extraDamage}`
       : attack.damageDice,
     weaponBonus: attack.magicBonus,
+    effectBonus: attack.effectDamageBonus,
     ability: attack.ability,
     abilityModifier: attack.abilityModifier,
     typeLabel: [attack.damageType, attack.extraDamageType]
@@ -198,6 +199,7 @@ export function getFormulaDamageSource(
   return {
     notation: formula,
     weaponBonus: 0,
+    effectBonus: 0,
     ability: null,
     abilityModifier: 0,
     typeLabel,
@@ -221,6 +223,12 @@ export function getDamageBaseHint(
   if (source.weaponBonus !== 0) {
     parts.push(
       `${SHEET_DAMAGE_MODAL_LABELS.weaponBonus} ${formatModifier(source.weaponBonus)}`,
+    );
+  }
+
+  if (source.effectBonus !== 0) {
+    parts.push(
+      `${SHEET_DAMAGE_MODAL_LABELS.effectBonus} ${formatModifier(source.effectBonus)}`,
     );
   }
 
