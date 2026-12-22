@@ -46,6 +46,7 @@
   import CreatureBlocksEditor from './CreatureBlocksEditor.vue';
   import CreatureBonusesEditor from './CreatureBonusesEditor.vue';
   import CreatureLegendaryEditor from './CreatureLegendaryEditor.vue';
+  import CreatureTagsEditor from './CreatureTagsEditor.vue';
 
   /** Форма существа: без записи — создание нового. */
   const { creature = undefined } = defineProps<{
@@ -601,6 +602,11 @@
         <MarkupEditor v-model="state.description" />
       </UFormField>
     </WorkshopFormCard>
+
+    <CreatureTagsEditor
+      v-model="state.tagDescriptions"
+      :tags="state.tags"
+    />
 
     <CreatureBlocksEditor
       v-for="section in CREATURE_BLOCK_SECTIONS"
