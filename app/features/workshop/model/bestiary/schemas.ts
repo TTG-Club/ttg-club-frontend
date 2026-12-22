@@ -101,7 +101,9 @@ const workshopCreatureSchema = z.object({
     .nullish(),
   mysticalActions: nameValueList,
   description: markupBlocksSchema.nullish(),
-  tags: z.array(z.object({ name: z.string() })).nullish(),
+  tags: z
+    .array(z.object({ name: z.string(), description: z.string().nullish() }))
+    .nullish(),
   environment: textList,
   source: workshopSourceSchema,
 });
@@ -366,6 +368,11 @@ export function parseWorkshopCreature(input: unknown): WorkshopCreature {
     tags: (creature.tags ?? [])
       .map((tag) => tag.name)
       .join(WORKSHOP_LIST_JOINER),
+    tagDescriptions: (creature.tags ?? []).map((tag) => ({
+      name: tag.name,
+      description: tag.description ?? '',
+      savedDescription: tag.description ?? '',
+    })),
     damageResistances: getValuesByLabels(
       creature.damageResistances,
       CREATURE_DAMAGE_OPTIONS,
@@ -468,6 +475,13 @@ export const creatureFormSchema = z.object({
   languages: z.string(),
   language: z.string(),
   tags: z.string(),
+  tagDescriptions: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string(),
+      savedDescription: z.string(),
+    }),
+  ),
   damageResistances: z.array(z.string()),
   damageImmunities: z.array(z.string()),
   damageVulnerabilities: z.array(z.string()),

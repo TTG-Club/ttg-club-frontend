@@ -6,9 +6,14 @@ import type {
   StartingEquipmentSection,
 } from '~character/model';
 
+import type { StartingEquipmentSource } from './constants';
+
 import { z } from 'zod';
 
-import { parseClassStartingEquipment } from '~character-sheet/model';
+import {
+  parseBackgroundStartingEquipment,
+  parseClassStartingEquipment,
+} from '~character-sheet/model';
 import {
   formatStartingEquipmentLine,
   getStartingEquipmentSection,
@@ -22,13 +27,15 @@ import {
 import { WORKSHOP_VALIDATION } from '../constants';
 import {
   STARTING_EQUIPMENT_CATEGORY_PATTERNS,
+  STARTING_EQUIPMENT_LIST_SPLIT,
+  STARTING_EQUIPMENT_SOURCE,
   STARTING_EQUIPMENT_VALIDATION,
 } from './constants';
 
 /**
- * Стартовое снаряжение в редакторе класса: строки → варианты → позиции.
- * Пустой список — снаряжение не заполнено, тогда отправляется null и
- * страница класса выводит текст.
+ * Стартовое снаряжение в редакторе класса или предыстории: строки →
+ * варианты → позиции. Пустой список — снаряжение не заполнено, тогда
+ * страница выводит текст.
  */
 
 /** Количество позиции: целое от 1 до 1000. */
@@ -107,7 +114,7 @@ const startingEquipmentLineFormSchema = z.object({
     ),
 });
 
-/** Стартовое снаряжение в форме класса: не больше двадцати строк. */
+/** Стартовое снаряжение в форме: не больше двадцати строк. */
 export const startingEquipmentFormSchema = z
   .array(startingEquipmentLineFormSchema)
   .max(
@@ -246,17 +253,15 @@ function toStartingEquipmentItemPayload(
 }
 
 /**
- * Снаряжение для сохранения класса.
+ * Снаряжение для сохранения класса или предыстории. Отправляется всегда:
+ * бэкенд считает null «оставить как есть», а пустой список снимает
+ * снаряжение, заполненное раньше.
  * @param lines - строки формы
- * @returns строки; null — снаряжение не заполнено
+ * @returns строки; пусто — снаряжение не заполнено
  */
 export function getStartingEquipmentPayload(
   lines: ReadonlyArray<StartingEquipmentLineForm>,
-): Array<ClassStartingEquipmentLine> | null {
-  if (!lines.length) {
-    return null;
-  }
-
+): Array<ClassStartingEquipmentLine> {
   return lines.map((line) => ({
     options: line.options.map((option) => ({
       items: option.items.map(toStartingEquipmentItemPayload),
@@ -310,15 +315,67 @@ function toParsedEquipmentItem(
 }
 
 /**
- * Снаряжение формы из текста класса: строки списка разбираются тем же
- * разбором, что и в листе персонажа. Лишние строки, варианты и позиции
- * сверх ограничений отбрасываются, количество зажимается в допустимое.
+ * Перечисление снаряжения предыстории по запятым вне маркеров разметки:
+ * «{@link кошель | url:/items/pouch}, 15 зм» → два куска.
+ * @param block - блок разметки
+ */
+export function splitStartingEquipmentList(block: string): Array<string> {
+  const parts: Array<string> = [];
+
+  let depth = 0;
+  let current = '';
+
+  for (const char of block) {
+    if (char === STARTING_EQUIPMENT_LIST_SPLIT.markerOpen) {
+      depth += 1;
+    } else if (char === STARTING_EQUIPMENT_LIST_SPLIT.markerClose) {
+      depth = Math.max(depth - 1, 0);
+    }
+
+    if (char === STARTING_EQUIPMENT_LIST_SPLIT.separator && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  parts.push(current);
+
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/**
+ * Строки снаряжения из текста записи тем же разбором, что и в листе
+ * персонажа: у класса — пункты списка, у предыстории — куски перечисления.
  * @param blocks - блоки разметки снаряжения
+ * @param source - чьё снаряжение
+ */
+function parseEquipmentLines(
+  blocks: ReadonlyArray<string>,
+  source: StartingEquipmentSource,
+): Array<StartingEquipmentLine> {
+  if (source === STARTING_EQUIPMENT_SOURCE.background) {
+    return parseBackgroundStartingEquipment(
+      blocks.flatMap(splitStartingEquipmentList),
+    );
+  }
+
+  return parseClassStartingEquipment(blocks);
+}
+
+/**
+ * Снаряжение формы из текста класса или предыстории. Лишние строки,
+ * варианты и позиции сверх ограничений отбрасываются, количество
+ * зажимается в допустимое.
+ * @param blocks - блоки разметки снаряжения
+ * @param source - чьё снаряжение
  */
 export function parseStartingEquipmentText(
   blocks: ReadonlyArray<string>,
+  source: StartingEquipmentSource,
 ): Array<StartingEquipmentLineForm> {
-  return parseClassStartingEquipment(blocks)
+  return parseEquipmentLines(blocks, source)
     .slice(0, STARTING_EQUIPMENT_LIMITS.lines)
     .map((line) => ({
       options: line.options
@@ -404,7 +461,7 @@ export function moveListEntry<Entry>(
 export function formatStartingEquipmentFormLine(
   line: StartingEquipmentLineForm,
 ): string {
-  const [payload] = getStartingEquipmentPayload([line]) ?? [];
+  const [payload] = getStartingEquipmentPayload([line]);
 
   return payload ? formatStartingEquipmentLine(payload) : '';
 }

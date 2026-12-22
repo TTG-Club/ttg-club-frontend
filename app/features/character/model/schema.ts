@@ -54,6 +54,8 @@ export const backgroundDetailSchema = backgroundLinkSchema
     /** Перечисление снаряжения: куски разметки core-api (или HTML у старого API). */
     equipments: z.array(z.string()).nullish(),
     startGold: z.number().nullish(),
+    /** Стартовое снаряжение данными; null — не заполнено, выводится текст. */
+    startingEquipment: z.unknown().optional().transform(parseStartingEquipment),
     description: contentDescriptionSchema.nullish(),
     skillName: z.string().nullish(),
     skillDescription: contentDescriptionSchema.nullish(),

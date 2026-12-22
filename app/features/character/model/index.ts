@@ -63,6 +63,7 @@ export {
 export {
   formatStartingEquipmentLine,
   formatStartingEquipmentOption,
+  getStartingEquipmentInlineMarkup,
   getStartingEquipmentMarkup,
   getStartingEquipmentSection,
   parseStartingEquipment,

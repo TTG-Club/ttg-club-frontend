@@ -1,6 +1,10 @@
 import type { BackgroundForm } from './schemas';
 import type { PersonalizationTable, WorkshopBackground } from './types';
 
+import {
+  getStartingEquipmentPayload,
+  toStartingEquipmentForm,
+} from '../classes';
 import { WORKSHOP_LIST_JOINER, WORKSHOP_SKILL_OPTIONS } from '../constants';
 import {
   copyMechanicsFields,
@@ -89,6 +93,9 @@ export function createBackgroundForm(
     toolOwnership: [...(background?.toolOwnership ?? [])],
     equipments: [...(background?.equipments ?? [])],
     startGold: background?.startGold ?? null,
+    startingEquipment: toStartingEquipmentForm(
+      background?.startingEquipment ?? [],
+    ),
     languages: background?.languages ?? '',
     language: background?.language ?? '',
     lifeStyle: background?.lifeStyle || undefined,
@@ -121,6 +128,8 @@ export function getBackgroundPayload(
     toolOwnership: toOptionalMarkup(form.toolOwnership),
     equipments: toOptionalMarkup(form.equipments),
     startGold: form.startGold ?? undefined,
+    // Отправляется всегда: пустой список снимает снаряжение, заполненное раньше
+    startingEquipment: getStartingEquipmentPayload(form.startingEquipment),
     languages: splitList(form.languages),
     language: toOptionalText(form.language),
     lifeStyle: toOptionalText(form.lifeStyle),

@@ -18,12 +18,12 @@
     STARTING_EQUIPMENT_EDITOR_ICON,
     STARTING_EQUIPMENT_EDITOR_TEXT,
   } from '../model';
-  import ClassStartingEquipmentOptionCard from './ClassStartingEquipmentOptionCard.vue';
+  import StartingEquipmentOptionCard from './StartingEquipmentOptionCard.vue';
 
   /**
    * Строка стартового снаряжения: один вариант — набор без выбора,
    * несколько — «а) … или б) …». Под заголовком — строка, как её увидят
-   * на странице класса.
+   * на странице записи.
    */
   const { fieldName, index, isLast } = defineProps<{
     /** Имя поля строки в форме: по нему показываются ошибки. */
@@ -174,7 +174,7 @@
 
     <UFormField :name="`${fieldName}.options`">
       <div class="flex flex-col gap-2">
-        <ClassStartingEquipmentOptionCard
+        <StartingEquipmentOptionCard
           v-for="(option, optionIndex) in line.options"
           :key="optionIndex"
           :model-value="option"
