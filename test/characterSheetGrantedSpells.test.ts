@@ -22,8 +22,10 @@ import {
   loadFeatSource,
   removeClassLevel,
   removeSources,
+  replaceSourceSpells,
   resetSpellIndex,
   resolveMechanicsSpells,
+  setSourceAnswers,
   syncGrantedSpells,
   withArchetypeSpells,
 } from '~character-sheet/model';
@@ -217,6 +219,63 @@ describe('заклинания без выбора: выдача из механ
     document = removeClassLevel(document, sheetClass.id);
 
     expect(document.spells).toHaveLength(0);
+  });
+
+  it('характеристика заклинаний берётся из ответа игрока и меняется с ним', () => {
+    const race = makeSource('raceFeature', {
+      spells: { spells: [{ url: '/spells/misty_step', name: '' }] },
+      choices: [
+        {
+          key: 'spell-ability',
+          type: 'SPELLCASTING_ABILITY',
+          count: 1,
+          options: [{ value: 'WISDOM' }, { value: 'CHARISMA' }],
+        },
+      ],
+    });
+
+    let document = addSources(makeDocument(), [race]);
+
+    expect(document.spells[0]?.spellcastingAbility).toBeNull();
+
+    document = setSourceAnswers(document, race.id, 'spell-ability', ['WISDOM']);
+
+    expect(document.spells[0]?.spellcastingAbility).toBe('WISDOM');
+
+    document = setSourceAnswers(document, race.id, 'spell-ability', [
+      'CHARISMA',
+    ]);
+
+    expect(document.spells[0]?.spellcastingAbility).toBe('CHARISMA');
+
+    // Поменянное игроком вручную ответ не трогает
+    document = {
+      ...document,
+      spells: document.spells.map((spell) => ({
+        ...spell,
+        spellcastingAbility: 'INTELLIGENCE' as const,
+      })),
+    };
+
+    document = setSourceAnswers(document, race.id, 'spell-ability', ['WISDOM']);
+
+    expect(document.spells[0]?.spellcastingAbility).toBe('INTELLIGENCE');
+  });
+
+  it('выбранное заклинание получает характеристику источника', () => {
+    const race = makeSource('raceFeature', {
+      spells: { spellcastingAbility: 'INTELLIGENCE' },
+      choices: [{ key: 'cantrip', type: 'CANTRIP', count: 1 }],
+    });
+
+    const document = replaceSourceSpells(
+      addSources(makeDocument(), [race]),
+      race.id,
+      [],
+      [createSheetSpell('Свет', '/spells/light')],
+    );
+
+    expect(document.spells[0]?.spellcastingAbility).toBe('INTELLIGENCE');
   });
 
   it('не найденное в справочнике заклинание не выдаётся', () => {
