@@ -453,6 +453,17 @@ export function getPdfFeatureRows(sheet: PdfSheet): PdfFeatureRow[] {
       description: null,
     }));
 
+  // Умения расы строками, как на вкладке «Особенности»: из карточки расы
+  const raceName = document.race?.name ?? '';
+
+  const raceRows: PdfFeatureRow[] = catalog.raceTraits.map((trait) => ({
+    name: trait.name,
+    source: raceName,
+    origin: 'race',
+    choice: '',
+    description: trait.description,
+  }));
+
   const classRows: PdfFeatureRow[] = document.classes
     .flatMap((sheetClass) =>
       getClassFeatureEntries(
@@ -480,7 +491,7 @@ export function getPdfFeatureRows(sheet: PdfSheet): PdfFeatureRow[] {
     description: feature.description,
   }));
 
-  return [...sourceRows, ...classRows, ...customRows]
+  return [...sourceRows, ...raceRows, ...classRows, ...customRows]
     .map((row, index) => ({ row, index }))
     .sort(
       (left, right) =>
