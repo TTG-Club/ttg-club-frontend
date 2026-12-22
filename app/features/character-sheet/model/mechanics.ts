@@ -224,15 +224,38 @@ export const mechanicsModifiersSchema = z
 
 export type MechanicsModifiers = z.infer<typeof mechanicsModifiersSchema>;
 
+/**
+ * Снимок заклинания справочника у выданной ссылки: круг, школа, ритуал и
+ * концентрация. В механике бэкенда его нет — лист добирает его из
+ * справочника при загрузке записи и хранит в снимке источника, чтобы
+ * выдавать заклинание по уровню без запроса.
+ */
+export const grantedSpellCatalogSchema = z
+  .object({
+    level: z.number().catch(0),
+    school: z.string().catch(''),
+    ritual: z.boolean().catch(false),
+    concentration: z.boolean().catch(false),
+  })
+  .nullish()
+  .catch(null);
+
+export type GrantedSpellCatalog = z.infer<typeof grantedSpellCatalogSchema>;
+
 /** Заклинание, выданное без выбора. */
-const grantedSpellRefSchema = entityRefSchema.extend({
+export const grantedSpellRefSchema = entityRefSchema.extend({
   requiredLevel: nullableNumberSchema,
   spellcastingAbility: nullableStringSchema,
   alwaysPrepared: nullableBooleanSchema,
+  limitedBySlots: nullableBooleanSchema,
+  /** Снимок записи справочника; null — заклинание ещё не найдено. */
+  catalog: grantedSpellCatalogSchema,
 });
 
+export type GrantedSpellRef = z.infer<typeof grantedSpellRefSchema>;
+
 /** Заклинания, которые запись выдаёт без выбора. */
-const mechanicsSpellGrantSchema = z
+export const mechanicsSpellGrantSchema = z
   .object({
     spells: z.array(grantedSpellRefSchema).nullish().catch(null),
     spellcastingAbility: nullableStringSchema,
@@ -240,6 +263,8 @@ const mechanicsSpellGrantSchema = z
   })
   .nullish()
   .catch(null);
+
+export type MechanicsSpellGrant = z.infer<typeof mechanicsSpellGrantSchema>;
 
 /** Расширение списка заклинаний класса. */
 const mechanicsSpellListSchema = z
@@ -439,6 +464,37 @@ function withOptionsChoices(
 }
 
 /**
+ * Таблица заклинаний архетипа в карточке архетипа: уровень (класса или
+ * круга заклинаний) и заклинания со ссылками.
+ */
+export const archetypeSpellTableSchema = z
+  .object({
+    levelType: nullableStringSchema,
+    levels: z
+      .array(
+        z.object({
+          level: z.number().catch(0),
+          spells: z
+            .array(
+              z.object({
+                name: z.string().catch(''),
+                url: z.string().catch(''),
+                advanced: nullableStringSchema,
+              }),
+            )
+            .catch([]),
+        }),
+      )
+      .catch([]),
+  })
+  .nullish()
+  .catch(null);
+
+export type ArchetypeSpellTableMechanics = z.infer<
+  typeof archetypeSpellTableSchema
+>;
+
+/**
  * Механика карточки класса или архетипа: верхний блок, умения и архетип в
  * `traits`. Разбирается отдельно от схемы раздела, чтобы битая механика не
  * роняла таблицу класса.
@@ -446,6 +502,8 @@ function withOptionsChoices(
 export const classMechanicsDetailSchema = z.object({
   id: z.number().nullish().catch(null),
   ...mechanicsCarrierShape,
+  /** Таблица заклинаний архетипа: домен жреца, клятва паладина, круг друида. */
+  archetypeSpellTable: archetypeSpellTableSchema,
   traits: z
     .object({
       features: z

@@ -25,7 +25,8 @@ export interface WizardGrantRow {
 
 /**
  * Что дали источники мастера без выборов и с уже сделанными выборами:
- * прибавки к характеристикам и владения из журнала выдач.
+ * прибавки к характеристикам, владения из журнала выдач и заклинания без
+ * выбора.
  * @param document - черновик мастера
  * @param sourceIds - источники, добавленные мастером
  */
@@ -114,6 +115,18 @@ export function getWizardGrantRows(
       key: 'languages',
       label: WIZARD_GRANT_LABELS.languages,
       values: uniq(grants.flatMap((grant) => grant.languages)),
+    },
+    {
+      key: 'spells',
+      label: WIZARD_GRANT_LABELS.spells,
+      values: uniq(
+        document.spells
+          .filter(
+            (spell) =>
+              spell.isGranted && spell.sourceId && ids.has(spell.sourceId),
+          )
+          .map((spell) => spell.name),
+      ),
     },
   ];
 

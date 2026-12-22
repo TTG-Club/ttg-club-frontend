@@ -25,6 +25,7 @@ import {
   RACE_ABILITY_VARIANT_ITEM_PREFIX,
 } from './constants';
 import { syncSourceResources } from './counters';
+import { syncGrantedSpells, syncSourceGrantedSpells } from './grantedSpells';
 import { applyProficiencyGrant, removeProficiencyGrant } from './grants';
 import { createSheetElementId, toAbilityKey } from './utils';
 
@@ -171,7 +172,7 @@ function applySourceSpellcastingAbility(
 
 /**
  * Применяет источник к листу заново: владения, прибавки к характеристикам,
- * ресурсы и заклинательную характеристику.
+ * ресурсы, заклинательную характеристику и заклинания без выбора.
  * @param document - лист персонажа
  * @param sourceId - идентификатор источника
  */
@@ -194,8 +195,11 @@ export function applySource(
   const withAbilities = applySourceAbilityIncreases(granted, source);
   const current = findSource(withAbilities, sourceId) ?? source;
 
-  return applySourceSpellcastingAbility(
-    syncSourceResources(withAbilities, current),
+  return syncSourceGrantedSpells(
+    applySourceSpellcastingAbility(
+      syncSourceResources(withAbilities, current),
+      current,
+    ),
     current,
   );
 }
@@ -275,7 +279,9 @@ export function removeSources(
     return { ...removeProficiencyGrant(current, id), abilities };
   }, document);
 
-  return {
+  // Заклинание, которое выдавали и снятый, и оставшийся источник, остаётся
+  // за оставшимся
+  return syncGrantedSpells({
     ...stripped,
     sources: stripped.sources.filter((source) => !ids.has(source.id)),
     resources: stripped.resources.filter(
@@ -284,7 +290,7 @@ export function removeSources(
     spells: stripped.spells.filter(
       (spell) => !spell.sourceId || !ids.has(spell.sourceId),
     ),
-  };
+  });
 }
 
 /**
