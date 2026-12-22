@@ -276,6 +276,13 @@ export const CREATURE_BLOCK_TEXT = {
   empty: 'Нет блоков',
 } as const;
 
+/** Подписи описаний тегов. */
+export const CREATURE_TAG_TEXT = {
+  title: 'Описание группы',
+  shared:
+    'Описание общее для группы: правка изменит его у всех существ с этим тегом',
+} as const;
+
 /** Иконки списков редактора существ. */
 export const CREATURE_LIST_ICON = {
   add: 'tabler:plus',
