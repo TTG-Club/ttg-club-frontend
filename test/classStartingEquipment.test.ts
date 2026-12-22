@@ -271,7 +271,7 @@ describe('текст стартового снаряжения', () => {
 
 describe('стартовое снаряжение в мастерской', () => {
   it('разбор из текста: ссылки — справочник, категории — выбор', () => {
-    const lines = parseStartingEquipmentText(FIGHTER_TEXT);
+    const lines = parseStartingEquipmentText(FIGHTER_TEXT, 'class');
 
     expect(lines).toHaveLength(2);
 
@@ -325,7 +325,7 @@ describe('стартовое снаряжение в мастерской', () =
   });
 
   it('текст без списка — пусто', () => {
-    expect(parseStartingEquipmentText(['Просто текст'])).toEqual([]);
+    expect(parseStartingEquipmentText(['Просто текст'], 'class')).toEqual([]);
   });
 
   it('категория по тексту позиции', () => {
@@ -344,12 +344,12 @@ describe('стартовое снаряжение в мастерской', () =
     expect(findStartingEquipmentCategory('священный символ')).toBeNull();
   });
 
-  it('форма и обратно: пустое уточнение — null, пусто — не заполнено', () => {
+  it('форма и обратно: пустое уточнение — null, пусто — пустой список', () => {
     const form = toStartingEquipmentForm(STRUCTURED);
 
     expect(form[0]?.options[0]?.items[0]?.description).toBe('');
     expect(getStartingEquipmentPayload(form)).toEqual(STRUCTURED);
-    expect(getStartingEquipmentPayload([])).toBeNull();
+    expect(getStartingEquipmentPayload([])).toEqual([]);
   });
 
   it('свой предмет без записи теряет раздел, выбор — адрес', () => {
@@ -426,7 +426,7 @@ describe('стартовое снаряжение в мастерской', () =
 
     expect(
       getClassPayload(createClassForm(), undefined).startingEquipment,
-    ).toBeNull();
+    ).toEqual([]);
   });
 
   it('проверка формы: категория у выбора, позиция или монеты у варианта', () => {

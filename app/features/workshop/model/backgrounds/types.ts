@@ -1,3 +1,5 @@
+import type { ClassStartingEquipmentLine } from '~character/model';
+
 import type { WorkshopMechanicsFields } from '../mechanics';
 
 /** Таблица персонализации: тип и строки по порядку броска. */
@@ -22,6 +24,8 @@ export interface WorkshopBackground extends WorkshopMechanicsFields {
   /** Снаряжение: блоки разметки core-api, перечисление через запятую. */
   equipments: Array<string>;
   startGold: number | null;
+  /** Стартовое снаряжение данными; пусто — не заполнено. */
+  startingEquipment: Array<ClassStartingEquipmentLine>;
   /** Блоки разметки core-api. */
   description: Array<string>;
   skillName: string;

@@ -48,6 +48,7 @@
     MECHANICS_TEXT,
     OPTION_TYPES_FILTER_KEY,
     OPTIONS_FILTER_PATH,
+    STARTING_EQUIPMENT_SOURCE,
     WORKSHOP_ABILITY_OPTIONS,
     WORKSHOP_CARD_TEXT,
     WORKSHOP_FIELD_TEXT,
@@ -61,7 +62,7 @@
     WorkshopImageType,
   } from '../model';
   import { WorkshopPreviewDrawer } from '../preview';
-  import ClassStartingEquipmentEditor from './ClassStartingEquipmentEditor.vue';
+  import { StartingEquipmentEditor } from '../starting-equipment';
   import ClassTableEditor from './ClassTableEditor.vue';
   import ClassTraitsEditor from './ClassTraitsEditor.vue';
 
@@ -537,9 +538,10 @@
             </UFormField>
           </WorkshopFormCard>
 
-          <ClassStartingEquipmentEditor
+          <StartingEquipmentEditor
             v-model="state.startingEquipment"
             :equipment-text="state.equipment"
+            :source="STARTING_EQUIPMENT_SOURCE.class"
             field-name="startingEquipment"
           />
         </div>

@@ -3,6 +3,7 @@ import type {
   CreatureBlock,
   CreatureBonus,
   CreatureLegendaryAction,
+  CreatureTagDescription,
   WorkshopCreature,
 } from './types';
 
@@ -97,6 +98,7 @@ export function createCreatureForm(creature?: WorkshopCreature): CreatureForm {
     languages: '',
     language: '',
     tags: '',
+    tagDescriptions: [],
     damageResistances: [],
     damageImmunities: [],
     damageVulnerabilities: [],
@@ -188,6 +190,32 @@ function toDescriptions(blocks: ReadonlyArray<CreatureBlock>): Array<unknown> {
 }
 
 /**
+ * Тег указан в поле тегов формы: снятый тег описание не показывает и не
+ * сохраняет.
+ * @param tags - поле тегов через запятую
+ * @param name - название тега
+ */
+export function hasCreatureTag(tags: string, name: string): boolean {
+  return splitList(tags).includes(name.trim());
+}
+
+/**
+ * Изменённые описания тегов существа. Описание общее для группы, поэтому
+ * нетронутые не отправляются — иначе они затёрли бы чужую правку.
+ * @param form - проверенная форма
+ */
+function getChangedTagDescriptions(
+  form: CreatureForm,
+): Array<Pick<CreatureTagDescription, 'name' | 'description'>> {
+  return form.tagDescriptions.flatMap((tag) =>
+    tag.description !== tag.savedDescription
+    && hasCreatureTag(form.tags, tag.name)
+      ? [{ name: tag.name, description: tag.description }]
+      : [],
+  );
+}
+
+/**
  * Тело запроса сохранения существа.
  * @param form - проверенная форма
  * @param id - идентификатор существа при правке
@@ -268,6 +296,7 @@ export function getCreaturePayload(
     },
     description: toOptionalMarkup(form.description),
     tags: splitList(form.tags),
+    tagDescriptions: getChangedTagDescriptions(form),
     environment: form.environment,
     npc: form.npc,
     source: toOptionalText(source),
