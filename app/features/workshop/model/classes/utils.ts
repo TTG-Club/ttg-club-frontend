@@ -306,7 +306,7 @@ export function getClassPayload(
     weapon: toOptionalMarkup(form.weapon),
     tools: toOptionalMarkup(form.tools),
     equipment: toOptionalMarkup(form.equipment),
-    // Отправляется всегда: null снимает снаряжение, заполненное раньше
+    // Отправляется всегда: пустой список снимает снаряжение, заполненное раньше
     startingEquipment: getStartingEquipmentPayload(form.startingEquipment),
     classTraits: getTraitsPayload(form.classTraits),
     tableColumns: getColumnsPayload(form.tableColumns),
