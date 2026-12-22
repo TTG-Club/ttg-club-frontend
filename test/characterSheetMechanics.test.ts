@@ -299,6 +299,70 @@ describe('лист персонажа: выборы', () => {
     expect(document.skills.STEALTH).toBe('expertise');
   });
 
+  it('компетентность без «только то, чем владеет» даёт и владение', () => {
+    const source = makeSource(
+      'classFeature',
+      { choices: [{ key: 'k', type: 'SKILL', grants: 'EXPERTISE' }] },
+      { id: 'f' },
+    );
+
+    let document = addSources(makeDocument(), [source]);
+
+    const [choice] = getSourceChoices(source, 1);
+
+    const nature = (
+      choice
+        ? getStaticChoiceOptions(choice, buildChoiceContext(document, 'f'))
+        : null
+    )?.find((option) => option.value === 'NATURE');
+
+    expect(nature?.disabled).toBeFalsy();
+
+    document = setSourceAnswers(document, 'f', 'k', ['NATURE']);
+    expect(document.skills.NATURE).toBe('expertise');
+
+    document = removeSources(document, ['f']);
+    expect(document.skills.NATURE ?? 'none').toBe('none');
+  });
+
+  it('компетентность «только то, чем владеет» закрыта без владения', () => {
+    const source = makeSource(
+      'classFeature',
+      {
+        choices: [
+          {
+            key: 'k',
+            type: 'SKILL',
+            grants: 'EXPERTISE',
+            onlyIfProficient: true,
+          },
+        ],
+      },
+      { id: 'f' },
+    );
+
+    let document = addSources(
+      makeDocument({ skills: { STEALTH: 'proficient' } }),
+      [source],
+    );
+
+    const [choice] = getSourceChoices(source, 1);
+
+    const options = choice
+      ? getStaticChoiceOptions(choice, buildChoiceContext(document, 'f'))
+      : null;
+
+    expect(options?.find((option) => option.value === 'NATURE')?.disabled).toBe(
+      true,
+    );
+
+    document = setSourceAnswers(document, 'f', 'k', ['STEALTH']);
+    expect(document.skills.STEALTH).toBe('expertise');
+
+    document = removeSources(document, ['f']);
+    expect(document.skills.STEALTH).toBe('proficient');
+  });
+
   it('количество растёт ступенями, выбор открывается с уровня', () => {
     const source = makeSource('classFeature', {
       choices: [

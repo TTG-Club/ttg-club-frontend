@@ -518,7 +518,11 @@ function getSkillOptionState(
       return { hint: CHOICE_HINTS.expertise, disabled: true };
     }
 
-    return proficiency === 'proficient' ? {} : { disabled: true };
+    // «Получаете владение, и бонус мастерства удваивается»: без отметки
+    // «только то, чем владеет» выбор даёт и владение, и компетентность
+    return proficiency === 'proficient' || !choice.onlyIfProficient
+      ? {}
+      : { disabled: true };
   }
 
   if (!isSkillProficient(proficiency)) {
@@ -701,7 +705,13 @@ export function getChoiceGrantedProficiencies(
       };
     }
     case 'expertise': {
-      return { ...granted, expertise: skills };
+      return {
+        ...granted,
+        skills: choice.onlyIfProficient
+          ? []
+          : skills.filter((skill) => !isSkillProficient(context.skills[skill])),
+        expertise: skills,
+      };
     }
     case 'savingThrow': {
       return {
