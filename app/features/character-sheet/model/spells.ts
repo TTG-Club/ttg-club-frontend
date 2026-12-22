@@ -536,6 +536,7 @@ export function copySpellAsCustom(
     url: null,
     sourceId: null,
     alwaysPrepared: false,
+    isGranted: false,
     castingTime: detail.time ?? '',
     range: detail.range ?? '',
     components: getComponentsText(detail.components),

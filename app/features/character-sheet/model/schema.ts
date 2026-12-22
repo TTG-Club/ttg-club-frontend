@@ -388,6 +388,12 @@ export const sheetSpellSchema = z.object({
   sourceId: z.string().nullable().catch(null),
   /** Заклинание всегда подготовлено и не занимает места в пределе. */
   alwaysPrepared: z.boolean().catch(false),
+  /**
+   * Заклинание выдано источником без выбора (`mechanics.spells`, таблица
+   * заклинаний архетипа): лист сам добавляет его по уровню и снимает вместе
+   * с источником.
+   */
+  isGranted: z.boolean().catch(false),
   /** Своя заклинательная характеристика; null — как у класса. */
   spellcastingAbility: abilityKeySchema.nullable().catch(null),
   /* Характеристики и описание своего заклинания; у справочного пусто. */

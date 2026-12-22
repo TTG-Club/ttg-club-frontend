@@ -27,6 +27,7 @@ import {
   MULTICLASS_PROFICIENCIES,
   MULTICLASS_SKILLS_CHOICE_KEY,
 } from './constants';
+import { syncGrantedSpells } from './grantedSpells';
 import { catalogMechanicsSchema } from './mechanics';
 import { addSources, createSource, removeSources } from './sources';
 import {
@@ -322,7 +323,8 @@ export function applyLevelUpStep(
     },
   };
 
-  return addSources(updated, step.sources);
+  // Новый уровень открывает выданные заклинания и у прежних источников
+  return syncGrantedSpells(addSources(updated, step.sources));
 }
 
 /**
@@ -367,7 +369,8 @@ export function removeClassLevel(
 
   const max = Math.max(0, stripped.health.max - gain);
 
-  return {
+  // Сниженный уровень закрывает выданные заклинания выше него
+  return syncGrantedSpells({
     ...stripped,
     classes: stripped.classes.map((candidate) =>
       candidate.id === classId
@@ -388,7 +391,7 @@ export function removeClassLevel(
         max || stripped.health.current,
       ),
     },
-  };
+  });
 }
 
 /**
@@ -419,7 +422,8 @@ export function removeClass(
   const gains = sheetClass.hitPointGains.reduce((sum, gain) => sum + gain, 0);
   const max = Math.max(0, stripped.health.max - gains);
 
-  return {
+  // Уровень персонажа снизился: выданное расой и чертами по уровню уходит
+  return syncGrantedSpells({
     ...stripped,
     classes: stripped.classes.filter((candidate) => candidate.id !== classId),
     health: {
@@ -430,7 +434,7 @@ export function removeClass(
         max || stripped.health.current,
       ),
     },
-  };
+  });
 }
 
 /**
