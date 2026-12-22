@@ -33,6 +33,7 @@ const workshopSpellSchema = z.object({
   upper: markupBlocksSchema.nullish(),
   source: z.object({ shortName: z.string() }).nullish(),
   damage: spellDamageSchema.nullish().catch(null),
+  damageType: z.array(z.string()).nullish().catch(null),
 });
 
 /**
@@ -62,6 +63,7 @@ export function parseWorkshopSpell(input: unknown): WorkshopSpell {
     upper: spell.upper ?? [],
     source: spell.source?.shortName,
     damage: spell.damage ?? null,
+    damageType: spell.damageType ?? null,
   };
 }
 
@@ -120,6 +122,7 @@ export const spellFormSchema = z.object({
   duration: requiredText,
   description: markupBlocksSchema.min(1, SPELL_VALIDATION.required),
   upper: markupBlocksSchema,
+  damageType: z.array(z.string()),
   damage: spellDamageFormSchema,
 });
 

@@ -25,6 +25,11 @@ export interface WorkshopSpell {
   source?: string;
   /** Урон для листа персонажа; null — не заполнен. */
   damage: SpellDamageData | null;
+  /**
+   * Типы урона для фильтра списка; null — сервер их не прислал, и
+   * редактор их не меняет.
+   */
+  damageType: Array<string> | null;
 }
 
 /** Время накладывания, разобранное из карточки. */

@@ -232,6 +232,24 @@ describe('форма заклинания', () => {
     expect(getSpellPayload(createSpellForm(), '', links)).toMatchObject(links);
   });
 
+  it('берёт типы урона для фильтра из записи и отправляет их', () => {
+    const spell = parseWorkshopSpell({ ...SPELL, damageType: ['FAIR'] });
+    const form = createSpellForm(spell);
+
+    expect(form.damageType).toEqual(['FAIR']);
+    expect(getSpellPayload(form, '').damageType).toEqual(['FAIR']);
+  });
+
+  it('не трогает типы урона, если сервер их не прислал', () => {
+    const spell = parseWorkshopSpell(SPELL);
+
+    expect(spell.damageType).toBeNull();
+
+    expect(
+      getSpellPayload(createSpellForm(spell), '', undefined, false).damageType,
+    ).toBeUndefined();
+  });
+
   it('уровень нового подкласса берёт по кругу заклинания', () => {
     const subclass = {
       id: 1,
@@ -1018,7 +1036,7 @@ describe('редактор существ', () => {
       },
     ],
     legendary: { list: [{ name: 'Рывок', value: ['Бег.'] }], count: 3 },
-    tags: [{ name: 'Гоблин', description: '' }],
+    tags: [{ name: 'Гоблин', description: '<p>Старое.</p>' }],
     environment: ['лес', 'холмы'],
     source: { shortName: 'MM' },
   });
@@ -1106,6 +1124,28 @@ describe('редактор существ', () => {
       npc: false,
       source: 'MM',
     });
+  });
+
+  it('отправляет только изменённые описания оставшихся тегов', () => {
+    const form = createCreatureForm(creature);
+
+    expect(getCreaturePayload(form, 5, 'MM').tagDescriptions).toEqual([]);
+
+    const changed = {
+      ...form,
+      tagDescriptions: form.tagDescriptions.map((tag) => ({
+        ...tag,
+        description: '<p>Новое.</p>',
+      })),
+    };
+
+    expect(getCreaturePayload(changed, 5, 'MM').tagDescriptions).toEqual([
+      { name: 'Гоблин', description: '<p>Новое.</p>' },
+    ]);
+
+    expect(
+      getCreaturePayload({ ...changed, tags: '' }, 5, 'MM').tagDescriptions,
+    ).toEqual([]);
   });
 
   it('новое существо — средний гуманоид без мировоззрения', () => {
