@@ -1315,6 +1315,9 @@ export const PROFICIENCY_MODAL_TEXT = {
   toolCheckTitle: 'Проверка инструментом',
   toolCheckHint:
     'Выберите характеристику: к броску прибавятся её модификатор и бонус мастерства.',
+  toolExpertise: 'Компетентность: бонус мастерства удваивается',
+  toolExpertiseMark: 'компетентность',
+  allToolsExpertise: 'Все инструменты',
   toolCheckRoll: 'Проверка',
   openCatalog: 'Открыть в справочнике',
   unproficient: 'Нет владения',
@@ -1658,6 +1661,23 @@ export const CHOICE_KIND_BY_API_TYPE = {
 /** Что даёт выбор навыка у бэкенда: компетентность вместо владения. */
 export const CHOICE_GRANT_EXPERTISE = 'EXPERTISE';
 
+/**
+ * Виды, которые запись может предложить одним выбором: «навык или инструмент
+ * на ваш выбор». Прочие виды (заклинания, черты) выбираются только отдельно.
+ */
+export const MIXED_CHOICE_KINDS = [
+  'skill',
+  'expertise',
+  'savingThrow',
+  'tool',
+  'language',
+  'weapon',
+  'armor',
+] as const satisfies ReadonlyArray<(typeof CHOICE_KINDS)[number]>;
+
+/** Пометка «все инструменты, которыми владеет» в списке компетентности. */
+export const ALL_TOOLS_EXPERTISE = '*';
+
 export const CHOICE_KIND_LABELS = {
   skill: 'Навыки',
   expertise: 'Компетентность',
@@ -1695,6 +1715,8 @@ export const CHOICE_TEXT = {
   loading: 'Загрузка вариантов…',
   search: 'Поиск',
   spellSearchHint: 'Начните вводить название заклинания',
+  mixedSearchHint:
+    'Инструменты и оружие ищутся в справочнике: начните вводить название',
   levelRequired: 'с уровня',
   clear: 'Сбросить',
   done: 'Готово',

@@ -276,6 +276,11 @@ function getProficienciesPayload(
     skills: toOptionalList(proficiencies.skills),
     tools: getEntityRefsPayload(proficiencies.tools),
     languages: toOptionalList(proficiencies.languages),
+    otherLanguages: toOptionalList(
+      proficiencies.otherLanguages.map(toOptionalText),
+    ),
+    toolExpertise: getEntityRefsPayload(proficiencies.toolExpertise),
+    allToolsExpertise: toOptionalFlag(proficiencies.allToolsExpertise),
   });
 }
 

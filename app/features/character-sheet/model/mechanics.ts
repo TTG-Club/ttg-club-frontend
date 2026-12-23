@@ -55,6 +55,9 @@ export const mechanicsProficienciesSchema = z
     skills: stringListSchema,
     tools: entityRefListSchema,
     languages: stringListSchema,
+    otherLanguages: stringListSchema,
+    toolExpertise: entityRefListSchema,
+    allToolsExpertise: z.boolean().nullish().catch(null),
   })
   .nullish()
   .catch(null);

@@ -7,8 +7,8 @@
     answerSourceChoice,
     CHOICE_TEXT,
     findSource,
+    getChoiceAnswerLabel,
     getChoiceAnswers,
-    getChoiceValueLabel,
     getSourceChoices,
     getSourceLevel,
     SHEET_TEXT,
@@ -62,10 +62,6 @@
   function getAnswerLabel(choice: SheetChoice, value: string): string {
     const listed = choice.options.find((option) => option.value === value);
 
-    if (listed) {
-      return listed.label;
-    }
-
     const spell = document.spells.find(
       (candidate) => candidate.sourceId === sourceId && candidate.url === value,
     );
@@ -73,7 +69,10 @@
     const child = children.value.find((candidate) => candidate.url === value);
 
     return (
-      spell?.name ?? child?.name ?? getChoiceValueLabel(choice.kind, value)
+      listed?.label
+      ?? spell?.name
+      ?? child?.name
+      ?? getChoiceAnswerLabel(choice, value)
     );
   }
 

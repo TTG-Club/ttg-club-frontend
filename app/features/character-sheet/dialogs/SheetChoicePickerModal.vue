@@ -67,26 +67,45 @@
 
   const isWide = useMediaQuery(LAYOUT_DRAWER_QUERY);
 
-  const { options, needsSearch, searchTerm, isLoading, reset } = useChoicePool(
+  const {
+    staticOptions,
+    searchOptions,
+    needsSearch,
+    searchTerm,
+    isLoading,
+    reset,
+  } = useChoicePool(
     () => document,
     () => source,
     () => choice,
   );
 
-  /** Поиск по справочнику или отбор среди перечисленных вариантов. */
+  const options = computed(() => [
+    ...staticOptions.value,
+    ...searchOptions.value,
+  ]);
+
+  /**
+   * Одна строка на отбор среди перечисленных вариантов и на поиск по
+   * справочнику: у «навык или инструмент» нужно и то и другое.
+   */
   const term = computed({
-    get: () => (needsSearch.value ? searchTerm.value : localTerm.value),
+    get: () => localTerm.value,
     set: (value: string) => {
+      localTerm.value = value;
+
       if (needsSearch.value) {
         searchTerm.value = value;
-      } else {
-        localTerm.value = value;
       }
     },
   });
 
+  const isMixedSearch = computed(
+    () => needsSearch.value && staticOptions.value.length > 0,
+  );
+
   const searchPlaceholder = computed(() =>
-    needsSearch.value
+    needsSearch.value && !isMixedSearch.value
       ? CHOICE_TEXT.spellSearchHint
       : CHOICE_TEXT.searchPlaceholder,
   );
@@ -118,15 +137,19 @@
   const filtered = computed(() => {
     const query = localTerm.value.trim().toLowerCase();
 
-    if (needsSearch.value || !query) {
+    if (!query) {
       return options.value;
     }
 
-    return options.value.filter(
-      (option) =>
-        option.label.toLowerCase().includes(query)
-        || (option.caption ?? '').toLowerCase().includes(query),
-    );
+    // Найденное справочником уже отобрано запросом
+    return [
+      ...staticOptions.value.filter(
+        (option) =>
+          option.label.toLowerCase().includes(query)
+          || (option.caption ?? '').toLowerCase().includes(query),
+      ),
+      ...searchOptions.value,
+    ];
   });
 
   const displayed = computed(() =>
@@ -339,6 +362,13 @@
         :loading="isLoading"
         class="w-full"
       />
+
+      <p
+        v-if="isMixedSearch"
+        class="text-xs text-muted"
+      >
+        {{ CHOICE_TEXT.mixedSearchHint }}
+      </p>
 
       <UTabs
         v-if="isMultiple"

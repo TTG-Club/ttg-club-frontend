@@ -1,5 +1,6 @@
 import type {
   CatalogSearchSource,
+  ChoiceKind,
   SheetChoice,
   SheetChoiceOption,
   SheetDocument,
@@ -9,15 +10,17 @@ import type {
 import { range, uniq } from 'es-toolkit';
 
 import {
-  buildChoiceContext,
   decorateChoiceOptions,
   FEAT_SEARCH,
+  getChoiceContext,
+  getSearchedChoiceKinds,
   getStaticChoiceOptions,
-  ITEM_SEARCH,
   loadClassDetails,
   OPTION_SEARCH,
   SPELL_LEVEL,
   SPELL_SEARCH,
+  toChoiceAnswer,
+  TOOL_SEARCH,
   WEAPON_SEARCH,
   withChoiceOptionDetail,
 } from '../model';
@@ -62,11 +65,11 @@ function getSpellLevels(choice: SheetChoice): Array<number> {
 }
 
 /**
- * Раздел справочника, в котором ищут варианты выбора; null — поиск не нужен.
- * @param choice - выбор
+ * Раздел справочника, в котором ищут варианты вида; null — поиск не нужен.
+ * @param kind - вид выбора
  */
-function getChoiceSearch(choice: SheetChoice): CatalogSearchSource | null {
-  switch (choice.kind) {
+function getKindSearch(kind: ChoiceKind): CatalogSearchSource | null {
+  switch (kind) {
     case 'spell':
     case 'cantrip': {
       return SPELL_SEARCH;
@@ -78,7 +81,7 @@ function getChoiceSearch(choice: SheetChoice): CatalogSearchSource | null {
       return OPTION_SEARCH;
     }
     case 'tool': {
-      return ITEM_SEARCH;
+      return TOOL_SEARCH;
     }
     case 'weapon': {
       return WEAPON_SEARCH;
@@ -93,6 +96,7 @@ function getChoiceSearch(choice: SheetChoice): CatalogSearchSource | null {
  * Варианты выбора: перечисленные записью и значения вида — сразу, заклинания,
  * черты, особенности и инструменты без списка — поиском по справочнику.
  * Заклинания ищутся с фильтром круга, школы и класса из ограничения выбора.
+ * У смешанного выбора («навык или инструмент») есть и то и другое.
  * @param document - лист или черновик мастера
  * @param source - источник выбора
  * @param choice - выбор
@@ -104,36 +108,39 @@ export function useChoicePool(
 ) {
   const classIds = ref<Array<number>>([]);
 
-  const context = computed(() => {
-    const currentSource = toValue(source);
-    const currentChoice = toValue(choice);
-
-    return {
-      ...buildChoiceContext(toValue(document), currentSource.id),
-      takenValues: Object.entries(currentSource.choiceAnswers)
-        .filter(([key]) => key !== currentChoice.key)
-        .flatMap(([, values]) => values),
-    };
-  });
+  const context = computed(() =>
+    getChoiceContext(toValue(document), toValue(source), toValue(choice)),
+  );
 
   const staticOptions = computed(() => {
     const currentChoice = toValue(choice);
 
     return (
       getStaticChoiceOptions(currentChoice, context.value)?.map((option) =>
-        withChoiceOptionDetail(currentChoice.kind, option),
-      ) ?? null
+        withChoiceOptionDetail(currentChoice.kinds, option),
+      ) ?? []
     );
   });
 
-  const searchSource = computed<CatalogSearchSource>(() => {
-    const currentChoice = toValue(choice);
-    const base = getChoiceSearch(currentChoice) ?? SPELL_SEARCH;
+  /** Виды, варианты которых ищут в справочнике: их не больше двух. */
+  const searchKinds = computed(() =>
+    getSearchedChoiceKinds(toValue(choice), context.value).filter(
+      (kind) => getKindSearch(kind) !== null,
+    ),
+  );
+
+  /**
+   * Раздел поиска вида с ограничениями выбора.
+   * @param kind - вид выбора
+   */
+  function getSearchSource(kind: ChoiceKind | undefined): CatalogSearchSource {
+    const base = (kind && getKindSearch(kind)) || SPELL_SEARCH;
 
     if (base !== SPELL_SEARCH) {
       return base;
     }
 
+    const currentChoice = toValue(choice);
     const levels = getSpellLevels(currentChoice);
     const schools = currentChoice.spellFilter?.schools ?? [];
 
@@ -145,45 +152,64 @@ export function useChoicePool(
         ...(classIds.value.length ? { class: classIds.value } : {}),
       },
     };
-  });
+  }
 
-  const needsSearch = computed(
-    () =>
-      staticOptions.value === null && getChoiceSearch(toValue(choice)) !== null,
+  const needsSearch = computed(() => searchKinds.value.length > 0);
+
+  // «Инструмент или оружие» ищется сразу в двух разделах
+  const primary = useCatalogSearch(() => getSearchSource(searchKinds.value[0]));
+
+  const secondary = useCatalogSearch(() =>
+    getSearchSource(searchKinds.value[1]),
   );
 
-  const {
-    searchTerm,
-    options: found,
-    isLoading,
-    reset,
-  } = useCatalogSearch(searchSource);
+  const searchTerm = computed({
+    get: () => primary.searchTerm.value,
+    set: (term: string) => {
+      primary.searchTerm.value = term;
+      secondary.searchTerm.value = searchKinds.value[1] ? term : '';
+    },
+  });
+
+  const isLoading = computed(
+    () => primary.isLoading.value || secondary.isLoading.value,
+  );
 
   /** Найденное поиском: у заклинаний и черт значение — адрес, у прочего — название. */
   const searchOptions = computed<Array<SheetChoiceOption>>(() => {
     const currentChoice = toValue(choice);
+    const found = [primary.options.value, secondary.options.value];
 
-    const byName =
-      currentChoice.kind === 'tool' || currentChoice.kind === 'weapon';
+    return searchKinds.value.flatMap((kind, index) => {
+      const byName = kind === 'tool' || kind === 'weapon';
 
-    return decorateChoiceOptions(
-      currentChoice,
-      context.value,
-      found.value.map((option) =>
-        withChoiceOptionDetail(
-          currentChoice.kind,
-          {
-            value: byName ? option.name : option.url,
-            label: option.name,
-            caption: option.caption,
-          },
-          option.url,
+      return decorateChoiceOptions(
+        currentChoice,
+        context.value,
+        (found[index] ?? []).map((option) =>
+          withChoiceOptionDetail(
+            currentChoice.kinds,
+            {
+              value: toChoiceAnswer(
+                currentChoice,
+                kind,
+                byName ? option.name : option.url,
+              ),
+              label: option.name,
+              caption: option.caption,
+            },
+            option.url,
+          ),
         ),
-      ),
-    );
+      );
+    });
   });
 
-  const options = computed(() => staticOptions.value ?? searchOptions.value);
+  /** Сбрасывает поиск, например при закрытии окна. */
+  function reset(): void {
+    primary.reset();
+    secondary.reset();
+  }
 
   watch(
     () => {
@@ -210,5 +236,12 @@ export function useChoicePool(
     { immediate: true },
   );
 
-  return { options, needsSearch, searchTerm, isLoading, reset };
+  return {
+    staticOptions,
+    searchOptions,
+    needsSearch,
+    searchTerm,
+    isLoading,
+    reset,
+  };
 }
