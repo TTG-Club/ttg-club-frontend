@@ -161,6 +161,12 @@ function catalogList(url: string): unknown {
             source,
             type: { name: 'PHB', order: 0 },
           },
+          {
+            name: { rus: 'Дварф (холмовой)', eng: 'Hill dwarf' },
+            url: '/races/dwarf/hill',
+            source,
+            type: { name: 'PHB', order: 0 },
+          },
         ],
       },
     ];
@@ -181,6 +187,24 @@ vi.stubGlobal(
 );
 
 describe('импорт из Long Story Short', () => {
+  it('находит разновидность, записанную в справочнике в скобках', async () => {
+    const result = await importExternalSheet(
+      {
+        ...lssFile,
+        data: JSON.stringify({
+          ...lssCharacter,
+          info: {
+            ...lssCharacter.info,
+            race: { value: 'Дварф (холмовой)' },
+          },
+        }),
+      },
+      'файл',
+    );
+
+    expect(result?.sheet.data.race?.url).toBe('/races/dwarf/hill');
+  });
+
   it('переносит персонажа и привязывает справочник', async () => {
     const result = await importExternalSheet(lssFile, 'файл');
 
