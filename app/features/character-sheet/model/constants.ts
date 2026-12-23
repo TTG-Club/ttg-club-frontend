@@ -1715,6 +1715,9 @@ export const CHOICE_TEXT = {
   loading: 'Загрузка вариантов…',
   search: 'Поиск',
   spellSearchHint: 'Начните вводить название заклинания',
+  searchHint: 'Начните вводить название',
+  toolSearchHint: 'Инструменты ищутся в справочнике: начните вводить название',
+  weaponSearchHint: 'Оружие ищется в справочнике: начните вводить название',
   mixedSearchHint:
     'Инструменты и оружие ищутся в справочнике: начните вводить название',
   levelRequired: 'с уровня',
@@ -1905,6 +1908,12 @@ export const KNOWN_SPELLS_COLUMN = 'Известные заклинания';
 
 /** Колонка таблицы класса с числом известных заговоров. */
 export const KNOWN_CANTRIPS_COLUMN = 'Известные заговоры';
+
+/** Тип заклинателя у класса без заклинаний. */
+export const NO_SPELLCASTER_TYPE = 'NONE';
+
+/** Вид вкладки «Заклинания» в карточке класса или подкласса. */
+export const CLASS_SPELLS_TAB_TYPE = 'spells';
 
 /** Виды счёта заклинаний: круги 1+ и заговоры считаются порознь. */
 export const PREPARED_KINDS = ['spells', 'cantrips'] as const;

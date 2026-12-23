@@ -11,11 +11,11 @@ import {
   CLASS_TABLE_EMPTY,
   getClassFeatureEntries,
   getClassProgression,
+  getClassSpellAbility,
   KNOWN_CANTRIPS_COLUMN,
   KNOWN_SPELLS_COLUMN,
   loadClassDetails,
   syncFeatureOptionChoices,
-  toAbilityKey,
 } from '../model';
 import { useCharacterSheet } from './useCharacterSheet';
 
@@ -216,9 +216,7 @@ export const useSheetClassData = createSharedComposable(() => {
 
       return {
         classId: sheetClass.id,
-        autoAbility: toAbilityKey(
-          archetype?.spellAbility ?? base?.spellAbility ?? null,
-        ),
+        autoAbility: getClassSpellAbility(base, archetype),
       };
     }),
   );
