@@ -13,7 +13,7 @@ import { spellLinkSchema, SPELLS_SECTION } from '~character/model';
 import { buildListRequest, SECTION_PAGE_SIZE_ALL } from '~section/model';
 
 import { createSheetSpell } from './catalog';
-import { getSourceLevel } from './choices';
+import { getSourceLevel, getSourceSpellcastingAbility } from './choices';
 import {
   ARCHETYPE_SPELL_TABLE_CLASS_LEVEL,
   CLASS_SPELL_GRANT_SOURCE_KINDS,
@@ -359,7 +359,7 @@ export async function enrichClassMechanicsDetail(
  * класса, уровень персонажа у остальных), без повторов по адресу.
  * Подготовка — у ссылки, затем у выдачи, а у источников класса по
  * умолчанию «всегда подготовлено»; характеристика — у ссылки, затем у
- * выдачи.
+ * выдачи, затем из ответа игрока («Интеллект, Мудрость или Харизма»).
  * @param document - лист персонажа
  * @param source - источник механики
  */
@@ -375,6 +375,7 @@ export function getSourceGrantedSpells(
 
   const level = getSourceLevel(document, source);
   const isClassGrant = CLASS_SPELL_GRANT_SOURCE_KINDS.includes(source.kind);
+  const sourceAbility = getSourceSpellcastingAbility(source, level);
   const seen = new Set<string>();
 
   return grant.spells.flatMap((ref) => {
@@ -407,9 +408,8 @@ export function getSourceGrantedSpells(
         // Заклинания вида и черт предел не тратят и стоят готовыми, выдачу
         // класса без отметки игрок готовит сам
         isPrepared: alwaysPrepared || !isClassGrant,
-        spellcastingAbility: toAbilityKey(
-          ref.spellcastingAbility ?? grant.spellcastingAbility,
-        ),
+        spellcastingAbility:
+          toAbilityKey(ref.spellcastingAbility) ?? sourceAbility,
       },
     ];
   });

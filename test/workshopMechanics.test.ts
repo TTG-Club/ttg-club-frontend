@@ -126,9 +126,10 @@ describe('механика мастерской: разбор и тело зап
 
     expect(classPayload.abilityBonuses).toBeUndefined();
     expect(classPayload.feats).toEqual([{ url: 'alert', name: 'Бдительный' }]);
-    expect(racePayload.spells).toBeUndefined();
+    expect(racePayload.feats).toBeUndefined();
+    expect(racePayload.spells).toEqual(FEAT_MECHANICS.spells);
     expect(racePayload.abilityBonuses).toEqual(FEAT_MECHANICS.abilityBonuses);
-    expect(getMechanicsFilledCount(form, MECHANICS_KIND.race)).toBe(6);
+    expect(getMechanicsFilledCount(form, MECHANICS_KIND.race)).toBe(7);
   });
 
   it('пустая и битая механика — пустая форма и пустой объект', () => {

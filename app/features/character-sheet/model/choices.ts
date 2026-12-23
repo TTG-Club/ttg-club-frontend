@@ -188,6 +188,7 @@ export function toSheetChoice(
         ? {
             level: kind === 'cantrip' ? 0 : (filter?.level ?? null),
             maxLevel: filter?.maxLevel ?? null,
+            schools: filter?.schools ?? [],
             classes: filter?.classes ?? [],
             classesFromChoiceKey: filter?.classesFromChoiceKey ?? null,
           }
@@ -452,6 +453,30 @@ export function getSourceChoices(
     ...getAbilityBonusVariantChoices(source),
     ...choices,
   ];
+}
+
+/**
+ * Характеристика заклинаний источника: заданная записью либо выбранная
+ * игроком («Интеллект, Мудрость или Харизма» у рас и черт); null — запись
+ * её не задаёт или игрок ещё не ответил.
+ * @param source - источник механики
+ * @param level - уровень источника
+ */
+export function getSourceSpellcastingAbility(
+  source: SheetSource,
+  level: number,
+): AbilityKey | null {
+  const fixed = toAbilityKey(source.mechanics?.spells?.spellcastingAbility);
+
+  if (fixed) {
+    return fixed;
+  }
+
+  const choice = getSourceChoices(source, level).find(
+    (candidate) => candidate.kind === 'spellcastingAbility',
+  );
+
+  return toAbilityKey(choice ? source.choiceAnswers[choice.key]?.[0] : null);
 }
 
 /**

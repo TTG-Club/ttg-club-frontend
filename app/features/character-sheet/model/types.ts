@@ -272,6 +272,8 @@ export interface SpellChoiceFilter {
   level: number | null;
   /** Наибольший круг; null — не задан. */
   maxLevel: number | null;
+  /** Коды школ магии (`DIVINATION`); пусто — любая. */
+  schools: Array<string>;
   /** Классы, из списков которых идёт выбор. */
   classes: Array<EntityRef>;
   /** Ключ выбора, ответ на который называет класс списка. */

@@ -92,7 +92,7 @@ function getChoiceSearch(choice: SheetChoice): CatalogSearchSource | null {
 /**
  * Варианты выбора: перечисленные записью и значения вида — сразу, заклинания,
  * черты, особенности и инструменты без списка — поиском по справочнику.
- * Заклинания ищутся с фильтром круга и класса из ограничения выбора.
+ * Заклинания ищутся с фильтром круга, школы и класса из ограничения выбора.
  * @param document - лист или черновик мастера
  * @param source - источник выбора
  * @param choice - выбор
@@ -135,11 +135,13 @@ export function useChoicePool(
     }
 
     const levels = getSpellLevels(currentChoice);
+    const schools = currentChoice.spellFilter?.schools ?? [];
 
     return {
       ...base,
       filter: {
         ...(levels.length ? { level: levels } : {}),
+        ...(schools.length ? { school: schools } : {}),
         ...(classIds.value.length ? { class: classIds.value } : {}),
       },
     };
