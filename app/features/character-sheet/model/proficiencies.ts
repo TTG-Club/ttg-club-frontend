@@ -8,6 +8,7 @@ import type {
 import { uniq } from 'es-toolkit';
 
 import {
+  ALL_TOOLS_EXPERTISE,
   ARMOR_PROFICIENCY_LABELS,
   UNPROFICIENT_ARMOR_ABILITIES,
   WEAPON_CATEGORY_GROUPS,
@@ -206,6 +207,91 @@ export function withUnproficientArmorFlags(
       `save.disadvantage.${ability}`,
     ]),
   ]);
+}
+
+/**
+ * Есть ли инструмент в списке названий; «*» в списке — любой инструмент.
+ * @param names - названия
+ * @param tool - инструмент
+ */
+export function includesTool(
+  names: ReadonlyArray<string>,
+  tool: string,
+): boolean {
+  const key = normalizeProficiencyName(tool);
+
+  return names.some(
+    (name) =>
+      name === ALL_TOOLS_EXPERTISE || normalizeProficiencyName(name) === key,
+  );
+}
+
+/**
+ * Выдана ли источниками компетентность в инструменте.
+ * @param document - лист персонажа
+ * @param tool - инструмент, которым персонаж владеет
+ */
+export function isToolExpertiseGranted(
+  document: SheetDocument,
+  tool: string,
+): boolean {
+  return document.proficiencyGrants.some((grant) =>
+    includesTool(grant.toolExpertise, tool),
+  );
+}
+
+/**
+ * Удваивается ли бонус мастерства с инструментом: по источникам или по
+ * отметке игрока.
+ * @param document - лист персонажа
+ * @param tool - инструмент, которым персонаж владеет
+ */
+export function hasToolExpertise(
+  document: SheetDocument,
+  tool: string,
+): boolean {
+  return (
+    isToolExpertiseGranted(document, tool)
+    || includesTool(document.ownToolExpertise, tool)
+  );
+}
+
+/**
+ * Ставит или снимает отметку игрока о компетентности в инструменте.
+ * @param document - лист персонажа
+ * @param tool - инструмент
+ * @param isExpert - есть ли компетентность
+ */
+export function setOwnToolExpertise(
+  document: SheetDocument,
+  tool: string,
+  isExpert: boolean,
+): SheetDocument {
+  const key = normalizeProficiencyName(tool);
+
+  const others = document.ownToolExpertise.filter(
+    (name) => normalizeProficiencyName(name) !== key,
+  );
+
+  return {
+    ...document,
+    ownToolExpertise: isExpert ? [...others, tool] : others,
+  };
+}
+
+/**
+ * Бонус проверки инструментом: модификатор характеристики и бонус
+ * мастерства, при компетентности — удвоенный.
+ * @param abilityModifier - модификатор характеристики
+ * @param proficiencyBonus - бонус мастерства
+ * @param isExpert - компетентность в инструменте
+ */
+export function getToolCheckBonus(
+  abilityModifier: number,
+  proficiencyBonus: number,
+  isExpert: boolean,
+): number {
+  return abilityModifier + proficiencyBonus * (isExpert ? 2 : 1);
 }
 
 /**

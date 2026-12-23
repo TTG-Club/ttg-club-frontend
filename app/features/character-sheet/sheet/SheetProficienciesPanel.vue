@@ -4,7 +4,9 @@
   import { useCharacterSheet, useSheetStats } from '../composables';
   import { SheetProficiencyModal, SheetToolCheckModal } from '../dialogs';
   import {
+    hasToolExpertise,
     normalizeProficiencyName,
+    PROFICIENCY_MODAL_TEXT,
     SHEET_BODY_LABELS,
     SHEET_LABELS,
     SHEET_REVEAL_CONTROL_CLASS,
@@ -68,10 +70,27 @@
     });
   }
 
+  /**
+   * Запись группы с пометкой компетентности: она бывает только у
+   * инструментов.
+   * @param key - группа владений
+   * @param entry - запись
+   */
+  function toEntryRow(key: SheetProficiencyGroup, entry: SheetToolProficiency) {
+    const isExpert =
+      key === 'tools' && hasToolExpertise(document.value, entry.name);
+
+    return {
+      entry,
+      trailingIcon: isExpert ? 'tabler:chevrons-up' : undefined,
+      title: isExpert ? PROFICIENCY_MODAL_TEXT.toolExpertise : undefined,
+    };
+  }
+
   const groups = computed(() =>
     PROFICIENCY_GROUPS.map((group) => ({
       ...group,
-      entries: getEntries(group.key),
+      rows: getEntries(group.key).map((entry) => toEntryRow(group.key, entry)),
       isRollable: group.key === 'tools',
     })),
   );
@@ -127,27 +146,29 @@
         </h4>
 
         <div
-          v-if="group.entries.length"
+          v-if="group.rows.length"
           class="flex flex-wrap gap-1.5"
         >
           <template v-if="group.isRollable">
             <UButton
-              v-for="entry in group.entries"
-              :key="entry.name"
-              :label="entry.name"
+              v-for="row in group.rows"
+              :key="row.entry.name"
+              :label="row.entry.name"
               color="neutral"
               variant="subtle"
               size="xs"
               icon="tabler:dice-5"
-              @click.left.exact.prevent="openToolCheck(entry)"
+              :trailing-icon="row.trailingIcon"
+              :title="row.title"
+              @click.left.exact.prevent="openToolCheck(row.entry)"
             />
           </template>
 
           <template v-else>
             <UBadge
-              v-for="entry in group.entries"
-              :key="entry.name"
-              :label="entry.name"
+              v-for="row in group.rows"
+              :key="row.entry.name"
+              :label="row.entry.name"
               color="neutral"
               variant="subtle"
               size="sm"

@@ -570,6 +570,8 @@ export const proficiencyGrantSchema = z.object({
   armor: lenientList(z.string()),
   weapons: lenientList(z.string()),
   tools: lenientList(z.string()),
+  /** Инструменты с компетентностью; «*» — все, которыми персонаж владеет. */
+  toolExpertise: lenientList(z.string()),
   languages: lenientList(z.string()),
 });
 
@@ -669,6 +671,8 @@ export const sheetDocumentSchema = z.object({
   /* Поля механики: у листов до неё их нет, и они открываются пустыми. */
   sources: lenientList(sheetSourceSchema),
   proficiencyGrants: lenientList(proficiencyGrantSchema),
+  /** Инструменты, компетентность в которых отметил сам игрок. */
+  ownToolExpertise: lenientList(z.string().trim().min(1)),
   /** Свои эффекты и наложенные состояния. */
   activeEffects: catalogEffectsSchema,
   exhaustion: integerSchema.min(0).max(MAX_EXHAUSTION_LEVEL).catch(0),

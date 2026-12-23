@@ -7,8 +7,10 @@ import { getSourceAbilityIncreases } from './choices';
 import {
   ABILITY_KEYS,
   ABILITY_LABELS,
+  ALL_TOOLS_EXPERTISE,
   MULTICLASS_MIN_SCORE,
   MULTICLASS_REQUIREMENTS,
+  PROFICIENCY_MODAL_TEXT,
   SKILL_INFO,
   WIZARD_GRANT_LABELS,
   WIZARD_TEXT,
@@ -82,9 +84,14 @@ export function getWizardGrantRows(
       key: 'expertise',
       label: WIZARD_GRANT_LABELS.expertise,
       values: uniq(
-        grants.flatMap((grant) =>
-          grant.expertise.map((skill) => SKILL_INFO[skill].names[0]),
-        ),
+        grants.flatMap((grant) => [
+          ...grant.expertise.map((skill) => SKILL_INFO[skill].names[0]),
+          ...grant.toolExpertise.map((tool) =>
+            tool === ALL_TOOLS_EXPERTISE
+              ? PROFICIENCY_MODAL_TEXT.allToolsExpertise
+              : tool,
+          ),
+        ]),
       ),
     },
     {

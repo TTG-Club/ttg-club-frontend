@@ -287,7 +287,10 @@ export interface SpellChoiceFilter {
 export interface SheetChoice {
   /** Ключ выбора внутри источника: по нему лежат ответы. */
   key: string;
+  /** Основной вид выбора. */
   kind: ChoiceKind;
+  /** Все виды: у «навык или инструмент» их несколько, основной — первый. */
+  kinds: ReadonlyArray<ChoiceKind>;
   label: string;
   count: number;
   /** Перечисленные варианты; пусто — все значения своего вида. */
@@ -298,8 +301,10 @@ export interface SheetChoice {
   onlyIfNotProficient: boolean;
   /** Только то, чем персонаж уже владеет. */
   onlyIfProficient: boolean;
-  /** Владение навыком превращает выбор в компетентность. */
+  /** Уже имеющееся владение выбор превращает в компетентность. */
   expertiseIfProficient: boolean;
+  /** Выбор даёт компетентность, а не только владение. */
+  grantsExpertise: boolean;
   spellFilter: SpellChoiceFilter | null;
   /** Выбранные заклинания всегда подготовлены. */
   alwaysPrepared: boolean;
@@ -329,7 +334,12 @@ export interface ChoiceContext {
   skills: SkillProficiencies;
   savingThrows: ReadonlyArray<AbilityKey>;
   languages: ReadonlyArray<string>;
+  /** Инструменты, выданные другими источниками. */
   tools: ReadonlyArray<string>;
+  /** Инструменты, вписанные игроком: владение есть, но взять его можно. */
+  ownTools: ReadonlyArray<string>;
+  /** Инструменты с компетентностью; «*» — все. */
+  toolExpertise: ReadonlyArray<string>;
   spellNames: ReadonlyArray<string>;
   /** Ответы соседних выборов источника: взятое ими не предлагается. */
   takenValues: ReadonlyArray<string>;

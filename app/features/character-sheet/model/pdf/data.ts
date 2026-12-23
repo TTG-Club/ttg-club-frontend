@@ -18,6 +18,7 @@ import {
   FEATURE_ORIGIN_LABELS,
   HIT_DIE_LABEL_PREFIX,
   INVENTORY_GROUPS,
+  PROFICIENCY_MODAL_TEXT,
   RESOURCE_RESET_LABELS,
   SHEET_BODY_LABELS,
   SHEET_TEXT,
@@ -38,6 +39,7 @@ import { getInventoryGroupKey, sortItemsByName } from '../inventory';
 import { getClassFeatureEntries, getClassProgression } from '../levelUp';
 import {
   getProficiencyNames,
+  hasToolExpertise,
   normalizeProficiencyName,
 } from '../proficiencies';
 import { formatDistance } from '../settings';
@@ -263,6 +265,10 @@ export function getPdfProficiencyGroups(
     label: group.label,
     values: uniqBy(getProficiencyNames(sheet.document, group.key), (name) =>
       normalizeProficiencyName(name),
+    ).map((name) =>
+      group.key === 'tools' && hasToolExpertise(sheet.document, name)
+        ? `${name} (${PROFICIENCY_MODAL_TEXT.toolExpertiseMark})`
+        : name,
     ),
   }));
 }
