@@ -36,7 +36,11 @@ import {
   getSourceFeatureOrigin,
 } from '../features';
 import { getInventoryGroupKey, sortItemsByName } from '../inventory';
-import { getClassFeatureEntries, getClassProgression } from '../levelUp';
+import {
+  getClassFeatureEntries,
+  getClassProgression,
+  getClassSpellAbility,
+} from '../levelUp';
 import {
   getProficiencyNames,
   hasToolExpertise,
@@ -56,7 +60,6 @@ import {
   getSkillProficiency,
   getSpellSlotsMax,
   getWeaponAttack,
-  toAbilityKey,
 } from '../utils';
 import { PDF_LABELS, PDF_NOTE_SEPARATOR, PDF_SPELL_LABELS } from './constants';
 
@@ -390,8 +393,7 @@ export function getPdfSpellcasting(sheet: PdfSheet): PdfSpellcasting | null {
       : undefined;
 
     const ability =
-      sheetClass.spellcastingAbility
-      ?? toAbilityKey(archetype?.spellAbility ?? base?.spellAbility ?? null);
+      sheetClass.spellcastingAbility ?? getClassSpellAbility(base, archetype);
 
     return ability ? [{ name: sheetClass.name, ability }] : [];
   });

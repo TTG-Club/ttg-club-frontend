@@ -923,6 +923,7 @@ export type ClassTableColumn = z.infer<typeof classTableColumnSchema>;
  */
 export const sheetClassDetailSchema = classDetailSchema.extend({
   spellAbility: abilityKeySchema.nullish(),
+  spellcasterType: z.string().nullish(),
   availableSkillsRaw: z.array(z.string()).nullish(),
   enabledArhitypeLevel: z.number().nullish(),
   tableColumns: z.array(classTableColumnSchema).nullish(),

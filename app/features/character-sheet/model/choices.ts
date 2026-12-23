@@ -31,6 +31,7 @@ import {
   CHOICE_HINTS,
   CHOICE_KIND_BY_API_TYPE,
   CHOICE_KIND_LABELS,
+  CHOICE_TEXT,
   DAMAGE_TYPE_CHOICE_KEYS,
   DAMAGE_TYPE_INFO,
   LANGUAGE_CHOICE_KEYS,
@@ -777,7 +778,7 @@ function getToolOptionState(
 
   // Вписанное игроком взять можно: выбор и оформит это владение
   return includesTool(context.tools, tool)
-    ? { hint: CHOICE_HINTS.known, disabled: true }
+    ? { hint: CHOICE_HINTS.proficient, disabled: true }
     : {};
 }
 
@@ -987,6 +988,37 @@ export function getSearchedChoiceKinds(
   return choice.kinds.filter(
     (kind) => getKindOptions(choice, kind, context) === null,
   );
+}
+
+/**
+ * Подсказка поля, когда варианты выбора есть только в справочнике.
+ * @param kinds - виды, которые ищут в справочнике
+ */
+export function getChoiceSearchPlaceholder(
+  kinds: ReadonlyArray<ChoiceKind>,
+): string {
+  return kinds.some((kind) => kind === 'spell' || kind === 'cantrip')
+    ? CHOICE_TEXT.spellSearchHint
+    : CHOICE_TEXT.searchHint;
+}
+
+/**
+ * Пояснение смешанного выбора: что из него ищут в справочнике.
+ * @param kinds - виды, которые ищут в справочнике
+ */
+export function getMixedSearchHint(kinds: ReadonlyArray<ChoiceKind>): string {
+  const hasTools = kinds.includes('tool');
+  const hasWeapons = kinds.includes('weapon');
+
+  if (hasTools && hasWeapons) {
+    return CHOICE_TEXT.mixedSearchHint;
+  }
+
+  if (hasTools) {
+    return CHOICE_TEXT.toolSearchHint;
+  }
+
+  return hasWeapons ? CHOICE_TEXT.weaponSearchHint : CHOICE_TEXT.searchHint;
 }
 
 /**

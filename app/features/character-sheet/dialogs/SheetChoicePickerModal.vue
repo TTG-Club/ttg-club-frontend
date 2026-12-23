@@ -15,7 +15,12 @@
   } from '~content/entity-drawer';
 
   import { useChoicePool } from '../composables';
-  import { CHOICE_TEXT, SHEET_ICON } from '../model';
+  import {
+    CHOICE_TEXT,
+    getChoiceSearchPlaceholder,
+    getMixedSearchHint,
+    SHEET_ICON,
+  } from '../model';
 
   /** Строка списка: вариант с состоянием выбора. */
   interface OptionRow {
@@ -71,6 +76,7 @@
     staticOptions,
     searchOptions,
     needsSearch,
+    searchKinds,
     searchTerm,
     isLoading,
     reset,
@@ -106,9 +112,11 @@
 
   const searchPlaceholder = computed(() =>
     needsSearch.value && !isMixedSearch.value
-      ? CHOICE_TEXT.spellSearchHint
+      ? getChoiceSearchPlaceholder(searchKinds.value)
       : CHOICE_TEXT.searchPlaceholder,
   );
+
+  const mixedSearchHint = computed(() => getMixedSearchHint(searchKinds.value));
 
   const isMultiple = computed(() => choice.count !== 1);
   const isFull = computed(() => selected.value.length >= choice.count);
@@ -367,7 +375,7 @@
         v-if="isMixedSearch"
         class="text-xs text-muted"
       >
-        {{ CHOICE_TEXT.mixedSearchHint }}
+        {{ mixedSearchHint }}
       </p>
 
       <UTabs

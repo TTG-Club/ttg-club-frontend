@@ -15,6 +15,8 @@ import type {
   SheetSize,
 } from './types';
 
+import { uniqBy } from 'es-toolkit';
+
 import {
   featLinkSchema,
   FEATS_SECTION,
@@ -40,6 +42,7 @@ import {
   magicItemMechanicsDetailSchema,
   raceMechanicsDetailSchema,
 } from './mechanics';
+import { normalizeRaceTraitName } from './raceTraits';
 import { sheetClassDetailSchema, sheetSpellDetailSchema } from './schema';
 import {
   addSources,
@@ -176,8 +179,13 @@ export async function loadRaceSources(
     },
   });
 
-  const traits = [...detail.features, ...detail.skills].filter(
-    (feature) => feature.mechanics || feature.activeEffects.length,
+  // У разновидности свои особенности есть и в `features`, и в `skills`: без
+  // отсева повторов выборы и счётчики завелись бы дважды
+  const traits = uniqBy(
+    [...detail.features, ...detail.skills].filter(
+      (feature) => feature.mechanics || feature.activeEffects.length,
+    ),
+    (feature) => normalizeRaceTraitName(feature.name),
   );
 
   // Справочник заклинаний грузится один раз, сколько бы записей его ни ждали

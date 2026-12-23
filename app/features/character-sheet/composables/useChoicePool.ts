@@ -240,6 +240,7 @@ export function useChoicePool(
     staticOptions,
     searchOptions,
     needsSearch,
+    searchKinds,
     searchTerm,
     isLoading,
     reset,

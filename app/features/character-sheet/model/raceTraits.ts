@@ -18,6 +18,15 @@ export interface RaceTrait {
   description: ContentDescription | null;
 }
 
+/**
+ * Название умения расы для поиска повторов: один и тот же пункт приходит в
+ * карточке разновидности дважды, а номер есть не у обоих.
+ * @param name - название из карточки
+ */
+export function normalizeRaceTraitName(name: string): string {
+  return name.trim().toLocaleLowerCase();
+}
+
 const raceTraitSchema = z.object({
   id: z.union([z.number(), z.string()]).transform(String),
   name: z.string(),
@@ -57,7 +66,7 @@ export function parseRaceTraits(raw: unknown): Array<RaceTrait> {
       continue;
     }
 
-    const key = parsed.data.name.trim().toLocaleLowerCase();
+    const key = normalizeRaceTraitName(parsed.data.name);
 
     if (seen.has(key)) {
       continue;

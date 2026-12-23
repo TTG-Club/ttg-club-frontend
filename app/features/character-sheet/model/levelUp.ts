@@ -10,6 +10,7 @@ import type {
   SheetSource,
 } from './schema';
 import type {
+  AbilityKey,
   ClassFeatureEntry,
   ClassProgression,
   HitPointsGainMode,
@@ -21,11 +22,13 @@ import {
   ABILITY_IMPROVEMENT_FEATURE_NAME,
   CLASS_FEATURE_SCALING_SEPARATOR,
   CLASS_SKILLS_CHOICE_KEY,
+  CLASS_SPELLS_TAB_TYPE,
   HIT_DIE_AVERAGE_BONUS,
   KNOWN_CANTRIPS_COLUMN,
   KNOWN_SPELLS_COLUMN,
   MULTICLASS_PROFICIENCIES,
   MULTICLASS_SKILLS_CHOICE_KEY,
+  NO_SPELLCASTER_TYPE,
 } from './constants';
 import { syncGrantedSpells } from './grantedSpells';
 import { catalogMechanicsSchema } from './mechanics';
@@ -557,6 +560,41 @@ export function getClassProgression(
     maxSlotLevel: getMaxSlotLevel(lastLevel?.spellSlots ?? []),
     pact: getPactMagic(base?.tableColumns ?? [], sheetClass.level),
   };
+}
+
+/**
+ * Творит ли заклинания запись класса или подкласса: у неё есть ячейки
+ * заклинаний или свой раздел «Заклинания».
+ * @param detail - запись класса или подкласса
+ */
+function hasSpellcasting(detail: SheetClassDetail | undefined): boolean {
+  return Boolean(
+    detail?.tabs?.some((tab) => tab.type === CLASS_SPELLS_TAB_TYPE)
+    || getMaxSlotLevel(detail?.traits?.levels?.at(-1)?.spellSlots ?? []),
+  );
+}
+
+/**
+ * Заклинательная характеристика класса по справочнику: у подкласса она своя,
+ * иначе — класса. У класса без заклинаний (плут, воин) она записана для
+ * магических подклассов, поэтому без такого подкласса не действует.
+ * @param base - запись класса
+ * @param archetype - запись подкласса
+ */
+export function getClassSpellAbility(
+  base: SheetClassDetail | undefined,
+  archetype: SheetClassDetail | undefined,
+): AbilityKey | null {
+  if (archetype?.spellAbility) {
+    return archetype.spellAbility;
+  }
+
+  const isCaster =
+    base?.spellcasterType !== NO_SPELLCASTER_TYPE
+    || hasSpellcasting(base)
+    || hasSpellcasting(archetype);
+
+  return isCaster ? (base?.spellAbility ?? null) : null;
 }
 
 /**
