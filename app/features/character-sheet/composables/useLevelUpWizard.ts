@@ -29,6 +29,7 @@ import {
   getFirstClassMechanics,
   getHitPointGain,
   getMulticlassMechanics,
+  getPendingChoices,
   getSheetStats,
   LEVEL_UP_TEXT,
   loadClassDetails,
@@ -143,6 +144,20 @@ export const useLevelUpWizard = createSharedComposable(() => {
   const currentStep = computed(() => steps.value.at(-1) ?? null);
 
   const draft = computed(() => currentStep.value?.after ?? document.value);
+
+  /** На взятых уровнях остались выборы без ответа. */
+  const hasPendingChoices = computed(() => {
+    const stepSourceIds = new Set(
+      steps.value.flatMap((step) => [
+        ...step.sourceIds,
+        step.improvementSourceId,
+      ]),
+    );
+
+    return getPendingChoices(draft.value).some(({ source }) =>
+      stepSourceIds.has(source.id),
+    );
+  });
 
   const sheetClass = computed(
     () =>
@@ -674,6 +689,7 @@ export const useLevelUpWizard = createSharedComposable(() => {
     steps,
     currentStep,
     draft,
+    hasPendingChoices,
     sheetClass,
     subclassLevel,
     archetypeOptions,
