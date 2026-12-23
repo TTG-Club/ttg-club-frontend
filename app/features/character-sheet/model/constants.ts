@@ -749,7 +749,6 @@ export const SHEET_LABELS = {
   ritualShort: 'Р',
   concentration: 'Концентрация',
   concentrationShort: 'К',
-  spellCircle: 'круг',
   noValue: '—',
   damagePlaceholder: '1к8',
   classFeatures: 'Умения классов',
@@ -2058,7 +2057,7 @@ export const SPELL_SLOT_TEXT = {
   summary: (left: number, max: number) => `Осталось ${left} из ${max}`,
   pactSummary: (left: number, max: number) =>
     `Ячейки договора: осталось ${left} из ${max}, возвращаются коротким отдыхом`,
-  slot: (level: number, index: number) => `Ячейка ${level} круга №${index}`,
+  slot: (level: number, index: number) => `Ячейка ${level} уровня №${index}`,
 } as const;
 
 /** Характеристики своего заклинания в развёрнутой строке. */
@@ -2106,13 +2105,13 @@ export const SPELL_CAST_TEXT = {
   slot: 'Ячейка',
   noSlot: 'Без траты ячейки',
   slotOption: (level: number, left: number) =>
-    `${level} круг (осталось ${left})`,
+    `${level} уровень (осталось ${left})`,
   pactOption: (level: number, left: number) =>
-    `Договор, ${level} круг (осталось ${left})`,
+    `Договор, ${level} уровень (осталось ${left})`,
   spendOnly: 'Потратить без броска',
   cancel: 'Отмена',
-  upcast: (dice: string) => `За каждый круг выше: +${dice}`,
-  noSlots: 'Свободных ячеек нужного круга нет',
+  upcast: (dice: string) => `За каждый уровень выше: +${dice}`,
+  noSlots: 'Свободных ячеек нужного уровня нет',
 } as const;
 
 /** Подписи окна своего заклинания. */
@@ -2122,7 +2121,7 @@ export const SPELL_FORM_TEXT = {
   tabMain: 'Основное',
   tabDamage: 'Урон',
   name: 'Название',
-  level: 'Круг',
+  level: 'Уровень',
   school: 'Школа',
   ritual: 'Ритуал',
   concentration: 'Концентрация',
@@ -2143,7 +2142,7 @@ export const SPELL_FORM_TEXT = {
   addRoll: 'Добавить бросок',
   removeRoll: 'Убрать бросок',
   cantripScaling: 'Растёт на 5, 11 и 17 уровне персонажа',
-  upcastDice: 'За каждый круг выше',
+  upcastDice: 'За каждый уровень выше',
   noRolls: 'Бросков урона нет',
   save: 'Сохранить',
   cancel: 'Отмена',
@@ -2324,7 +2323,7 @@ export const LEVEL_UP_TEXT = {
   spells: 'Заклинания',
   newCantrips: 'Новых заговоров',
   newSpells: 'Новых заклинаний',
-  maxSpellLevel: 'Наибольший круг',
+  maxSpellLevel: 'Наибольший уровень заклинаний',
   addSpells: 'Добавить из справочника',
   nextClass: 'Следующий уровень',
   addLevel: 'Ещё уровень',

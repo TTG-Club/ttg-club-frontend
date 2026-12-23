@@ -347,7 +347,7 @@
       return {
         level,
         label: String(level),
-        hint: level ? `${level} круг` : SPELL_GROUP_TEXT.cantrips,
+        hint: level ? `${level} уровень` : SPELL_GROUP_TEXT.cantrips,
         isPicked,
         chipClass: [
           SPELL_FILTER_CHIP_CLASS.base,
@@ -642,7 +642,7 @@
     const circles = levels.map((level) => ({
       key: `level-${level}`,
       level,
-      title: level ? `${level} круг` : SPELL_GROUP_TEXT.cantrips,
+      title: level ? `${level} уровень` : SPELL_GROUP_TEXT.cantrips,
       spells: regular.filter((spell) => spell.level === level),
       slotGroups: getSlotGroups(level),
     }));
