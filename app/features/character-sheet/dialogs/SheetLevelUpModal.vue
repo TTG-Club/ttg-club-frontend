@@ -13,8 +13,15 @@
    */
   const wizard = useLevelUpWizard();
 
-  const { isOpen, isLoading, currentStep, steps, classOptions, canAddStep } =
-    wizard;
+  const {
+    isOpen,
+    isLoading,
+    currentStep,
+    steps,
+    classOptions,
+    canAddStep,
+    hasPendingChoices,
+  } = wizard;
 
   const isWide = useMediaQuery(LAYOUT_DRAWER_QUERY);
 
@@ -125,7 +132,10 @@
           />
         </div>
 
-        <p class="text-xs text-dimmed">
+        <p
+          v-if="hasPendingChoices"
+          class="text-xs text-dimmed"
+        >
           {{ LEVEL_UP_TEXT.pendingChoices }}
         </p>
       </template>

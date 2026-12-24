@@ -957,6 +957,8 @@ export const sheetWeightDetailSchema = z.object({
   weight: z.number().nullish(),
   // Цена снаряжения приходит текстом («5 зм»), но схема API её не обещает
   price: z.union([z.string(), z.number()]).nullish(),
+  // Размер упаковки («Количество: 20 штук») записан только в описании
+  description: z.array(z.unknown()).nullish().catch(null),
 });
 
 /** Заклинание для листа: ритуал и концентрация есть уже в списке. */

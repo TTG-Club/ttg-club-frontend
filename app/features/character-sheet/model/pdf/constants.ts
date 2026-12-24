@@ -347,7 +347,7 @@ export const PDF_SPELL_LABELS = {
   concentration: 'Конц.',
   ritual: 'Ритуал',
   /** Подпись круга заклинания: «3 круг». */
-  level: (level: number): string => `${level} круг`,
+  level: (level: number): string => `${level} уровень`,
 };
 
 /** Пометка продолжения секции на следующей странице. */
