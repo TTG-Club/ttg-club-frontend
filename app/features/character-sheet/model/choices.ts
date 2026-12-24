@@ -681,7 +681,8 @@ export function buildChoiceContext(
  * Что нужно знать о персонаже для одного выбора источника. Взятое соседними
  * выборами повторно не предлагается, а выбору «из того, чем владеете» оно,
  * наоборот, и нужно: черта даёт навык и тут же компетентность в любом из
- * имеющихся.
+ * имеющихся. Особенность (боевой стиль) дважды не берут и разными умениями:
+ * чемпион и мультикласс выбирают новый стиль, а не прежний.
  * @param document - лист персонажа
  * @param source - источник выбора
  * @param choice - выбор
@@ -694,11 +695,21 @@ export function getChoiceContext(
   const context = buildChoiceContext(document, source.id);
 
   if (!choice.onlyIfProficient) {
+    const takenElsewhere =
+      choice.kind === 'option'
+        ? document.sources
+            .filter(({ id }) => id !== source.id)
+            .flatMap(({ choiceAnswers }) => Object.values(choiceAnswers).flat())
+        : [];
+
     return {
       ...context,
-      takenValues: Object.entries(source.choiceAnswers)
-        .filter(([key]) => key !== choice.key)
-        .flatMap(([, values]) => values),
+      takenValues: [
+        ...Object.entries(source.choiceAnswers)
+          .filter(([key]) => key !== choice.key)
+          .flatMap(([, values]) => values),
+        ...takenElsewhere,
+      ],
     };
   }
 

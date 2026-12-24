@@ -89,6 +89,32 @@ describe('лист персонажа: выбор из нескольких ви
     expect(getChoiceAnswerLabel(choice, 'STEALTH')).toBe('Скрытность');
   });
 
+  it('боевой стиль, взятый другим умением, второй раз не предлагается', () => {
+    const mechanics = {
+      choices: [
+        {
+          key: 'k',
+          type: 'OPTION',
+          options: [
+            { value: '/options/dueling', name: 'Дуэлянт' },
+            { value: '/options/archery', name: 'Стрельба' },
+          ],
+        },
+      ],
+    };
+
+    const document = setSourceAnswers(
+      makeDocument(makeSource(mechanics), makeSource(mechanics, OTHER_ID)),
+      OTHER_ID,
+      'k',
+      ['/options/dueling'],
+    );
+
+    expect(
+      getPool(document).options.map((option) => Boolean(option.disabled)),
+    ).toEqual([true, false]);
+  });
+
   it('каждый ответ выдаёт владение своего вида и снимается с источником', () => {
     let document = makeDocument(
       makeSource({
