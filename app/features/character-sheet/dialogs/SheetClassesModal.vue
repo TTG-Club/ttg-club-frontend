@@ -455,6 +455,7 @@
         color="warning"
         variant="subtle"
         icon="tabler:alert-triangle"
+        class="shrink-0"
         :description="getWarning(selected) ?? ''"
       />
     </template>
@@ -466,6 +467,7 @@
           color="neutral"
           variant="subtle"
           icon="tabler:info-circle"
+          class="shrink-0"
           :description="subclassDeferredText"
         />
 
