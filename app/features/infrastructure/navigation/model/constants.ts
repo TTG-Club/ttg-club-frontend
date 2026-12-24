@@ -17,7 +17,8 @@ export const TOKENATOR_URL = `${NEW_SITE_URL}/tokenator`;
 
 /**
  * Меню сайта: разделы и пункты в том порядке, в каком они показаны. Пункты с
- * `onHome` стоят и на главной, в том же порядке.
+ * `onHome` стоят и на главной, в том же порядке. Каждый раздел открывает в меню
+ * свою колонку, раздел с `isBelowPrevious` встаёт под предыдущий.
  */
 export const MENU_SECTIONS: Array<MenuSection> = [
   {
@@ -113,6 +114,60 @@ export const MENU_SECTIONS: Array<MenuSection> = [
     ],
   },
   {
+    label: 'База знаний',
+    isBelowPrevious: true,
+    items: [
+      {
+        href: '/gods',
+        label: 'Боги',
+        icon: 'tabler:building-church',
+      },
+      {
+        href: '/rules',
+        label: 'Правила и термины',
+        icon: 'tabler:book-2',
+      },
+      {
+        href: '/books',
+        label: 'Источники',
+        icon: 'tabler:books',
+      },
+    ],
+  },
+  {
+    label: 'Virtual TTG',
+    items: [
+      {
+        href: `${NEW_SITE_URL}/vttg`,
+        label: 'Информация',
+        icon: 'tabler:info-circle',
+        external: true,
+      },
+      {
+        href: `${NEW_SITE_URL}/vttg/reset-password`,
+        label: 'Сброс мастер-пароля',
+        icon: 'tabler:key',
+        external: true,
+      },
+    ],
+  },
+  {
+    label: 'Инструкции',
+    isBelowPrevious: true,
+    items: [
+      {
+        href: '/info/exporting',
+        label: 'Экспортирование',
+        icon: 'tabler:file-export',
+      },
+      {
+        href: '/info/bookmarks',
+        label: 'Управление закладками',
+        icon: 'tabler:bookmarks',
+      },
+    ],
+  },
+  {
     label: 'Инструменты',
     isTools: true,
     items: [
@@ -200,58 +255,6 @@ export const MENU_SECTIONS: Array<MenuSection> = [
         label: DM_SCREEN_PAGE_TITLE,
         icon: DM_SCREEN_MENU_ICON,
         onHome: true,
-      },
-    ],
-  },
-  {
-    label: 'База знаний',
-    items: [
-      {
-        href: '/gods',
-        label: 'Боги',
-        icon: 'tabler:building-church',
-      },
-      {
-        href: '/rules',
-        label: 'Правила и термины',
-        icon: 'tabler:book-2',
-      },
-      {
-        href: '/books',
-        label: 'Источники',
-        icon: 'tabler:books',
-      },
-    ],
-  },
-  {
-    label: 'Инструкции',
-    items: [
-      {
-        href: '/info/exporting',
-        label: 'Экспортирование',
-        icon: 'tabler:file-export',
-      },
-      {
-        href: '/info/bookmarks',
-        label: 'Управление закладками',
-        icon: 'tabler:bookmarks',
-      },
-    ],
-  },
-  {
-    label: 'Virtual TTG',
-    items: [
-      {
-        href: `${NEW_SITE_URL}/vttg`,
-        label: 'Информация',
-        icon: 'tabler:info-circle',
-        external: true,
-      },
-      {
-        href: `${NEW_SITE_URL}/vttg/reset-password`,
-        label: 'Сброс мастер-пароля',
-        icon: 'tabler:key',
-        external: true,
       },
     ],
   },

@@ -43,3 +43,25 @@ export function getVisibleMenuSections(
     }))
     .filter((menuSection) => menuSection.items.length > 0);
 }
+
+/**
+ * Раскладывает разделы меню по колонкам: раздел открывает новую колонку либо,
+ * с `isBelowPrevious`, встаёт под предыдущий. Инструменты в колонки не входят —
+ * они стоят в меню отдельно.
+ *
+ * @param menuSections - видимые посетителю разделы меню
+ * @returns колонки разделов в порядке меню
+ */
+export function getMenuColumns(
+  menuSections: Array<MenuSection>,
+): Array<Array<MenuSection>> {
+  return menuSections
+    .filter((menuSection) => !menuSection.isTools)
+    .reduce<Array<Array<MenuSection>>>((columns, menuSection) => {
+      const lastColumn = columns.at(-1);
+
+      return menuSection.isBelowPrevious && lastColumn
+        ? [...columns.slice(0, -1), [...lastColumn, menuSection]]
+        : [...columns, [menuSection]];
+    }, []);
+}

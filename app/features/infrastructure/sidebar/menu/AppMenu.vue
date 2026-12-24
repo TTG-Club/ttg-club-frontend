@@ -3,6 +3,7 @@
   import { SiteLogo } from '~/shared/ui/site-logo';
 
   import {
+    getMenuColumns,
     getVisibleMenuSections,
     MENU_SECTIONS,
   } from '../../navigation/model';
@@ -18,17 +19,17 @@
 
   const isOpened = ref(false);
 
-  const style = useCssModule();
-
   const { isEditor } = useUser();
 
-  // Раздел инструментов на широком меню встаёт справа во весь рост.
-  const sections = computed(() =>
-    getVisibleMenuSections(MENU_SECTIONS, isEditor.value).map((section) => ({
-      label: section.label,
-      items: section.items,
-      className: section.isTools ? style.tools : undefined,
-    })),
+  const visibleSections = computed(() =>
+    getVisibleMenuSections(MENU_SECTIONS, isEditor.value),
+  );
+
+  const columns = computed(() => getMenuColumns(visibleSections.value));
+
+  /** Инструменты стоят отдельно от колонок, во всю ширину меню. */
+  const toolSections = computed(() =>
+    visibleSections.value.filter((section) => section.isTools),
   );
 
   watch(
@@ -53,7 +54,7 @@
     </template>
 
     <template #default>
-      <header class="flex items-center gap-4 px-6 py-5">
+      <header class="flex items-center gap-4 px-6 py-4">
         <NuxtLink
           to="/"
           class="w-14 shrink-0"
@@ -74,12 +75,28 @@
 
       <nav :class="$style.navigation">
         <div :class="$style.content">
+          <div
+            v-for="(columnSections, columnIndex) in columns"
+            :key="columnIndex"
+            :class="$style.column"
+          >
+            <MenuSection
+              v-for="section in columnSections"
+              :key="section.label"
+              :label="section.label"
+              :items="section.items"
+            />
+          </div>
+
+          <USeparator :class="$style.separator" />
+
           <MenuSection
-            v-for="section in sections"
+            v-for="section in toolSections"
             :key="section.label"
             :label="section.label"
             :items="section.items"
-            :class="section.className"
+            is-wide
+            :class="$style.tools"
           />
         </div>
       </nav>
@@ -95,40 +112,65 @@
   // Колонки считаются от ширины самого меню, а не окна: меню уже окна
   .navigation {
     container-type: inline-size;
-    padding: 24px 14px 0;
+    padding: 16px 12px;
+
+    @media (width >= 640px) {
+      padding: 20px 24px 24px;
+    }
   }
 
-  // Разделы идут сверху вниз и сами раскладываются по колонкам равной высоты,
-  // поэтому под короткими разделами не остаётся пустых полей.
+  // Четыре колонки в ряд, на планшете — две на два, на телефоне — одна
   .content {
-    column-count: 2;
-    column-gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 8px;
 
-    @container (width < 340px) {
-      column-count: 1;
+    @container (width >= 480px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    @container (width >= 620px) {
-      column-count: 3;
-    }
-
-    // На широком меню разделы встают сеткой в два ряда: заполняются по
-    // колонкам, поэтому порядок чтения тот же, а заголовки второго ряда
-    // стоят на одной линии.
-    @container (width >= 860px) {
-      display: grid;
-      grid-auto-flow: column;
+    @container (width >= 760px) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: repeat(2, auto);
     }
   }
 
-  // Инструменты — самый длинный раздел: на широком меню он стоит справа
-  // в первой строке во весь рост, и меню становится ниже.
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    // Колонки делят между собой общие ряды сетки, поэтому заголовки соседних
+    // разделов стоят на одной линии, сколько бы пунктов ни было выше
+    @container (width >= 480px) {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      align-items: start;
+
+      // Единственный раздел колонки занимает оба ряда и не растягивает первый
+      > :only-child {
+        grid-row: span 2;
+      }
+    }
+
+    // На телефоне инструменты поднимаются сразу под разделы справочника
+    // (первые три колонки), чтобы до них не приходилось листать в самый низ
+    @container (width < 480px) {
+      &:nth-child(n + 4) {
+        order: 1;
+      }
+    }
+  }
+
+  .separator,
   .tools {
-    @container (width >= 860px) {
-      grid-column: 4;
-      grid-row: 1 / span 2;
+    grid-column: 1 / -1;
+  }
+
+  // В одной колонке инструменты стоят между разделами, черта им не нужна
+  .separator {
+    @container (width < 480px) {
+      display: none;
     }
   }
 </style>
