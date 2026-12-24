@@ -96,7 +96,10 @@
       )?.archetypeUrl,
   );
 
-  /** Источники умений шага с выборами и пометкой несделанного. */
+  /**
+   * Источники умений шага с выборами и пометкой несделанного: новые умения
+   * уровня и взятые раньше, у которых на этом уровне вырос выбор.
+   */
   const featureCards = computed(() => {
     const step = currentStep.value;
 
@@ -104,34 +107,38 @@
       return [];
     }
 
-    return step.sourceIds
-      .filter((id) => id !== step.improvementSourceId)
-      .flatMap((id) => {
-        const source = findSource(draft.value, id);
+    const addedIds = step.sourceIds.filter(
+      (id) =>
+        id !== step.improvementSourceId
+        && findSource(draft.value, id)?.kind !== 'class',
+    );
 
-        if (!source || source.kind === 'class') {
-          return [];
-        }
+    return [...addedIds, ...step.grownSourceIds].flatMap((id) => {
+      const source = findSource(draft.value, id);
 
-        const choices = getSourceChoices(
-          source,
-          getSourceLevel(draft.value, source),
-        );
+      if (!source) {
+        return [];
+      }
 
-        const pending = choices.filter(
-          (choice) => getChoiceAnswers(source, choice).length < choice.count,
-        ).length;
+      const choices = getSourceChoices(
+        source,
+        getSourceLevel(draft.value, source),
+      );
 
-        return [
-          {
-            id,
-            name: source.name,
-            hasChoices: choices.length > 0,
-            isPending: pending > 0,
-            isExpanded: !collapsedIds.value.has(id),
-          },
-        ];
-      });
+      const pending = choices.filter(
+        (choice) => getChoiceAnswers(source, choice).length < choice.count,
+      ).length;
+
+      return [
+        {
+          id,
+          name: source.name,
+          hasChoices: choices.length > 0,
+          isPending: pending > 0,
+          isExpanded: !collapsedIds.value.has(id),
+        },
+      ];
+    });
   });
 
   const improvementSource = computed(() =>

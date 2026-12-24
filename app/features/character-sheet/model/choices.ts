@@ -1361,6 +1361,42 @@ export function getPendingChoices(
 }
 
 /**
+ * Источники, у которых после повышения уровня вырос выбор или открылся
+ * новый: манёвры, воззвания, инфузии. Источники, взятые самим повышением,
+ * сюда не входят.
+ * @param before - лист до повышения
+ * @param after - лист после повышения
+ */
+export function getGrownSourceIds(
+  before: SheetDocument,
+  after: SheetDocument,
+): Array<string> {
+  const previous = new Map(before.sources.map((source) => [source.id, source]));
+
+  return after.sources.flatMap((source) => {
+    const old = previous.get(source.id);
+
+    if (!old) {
+      return [];
+    }
+
+    const counts = new Map(
+      getSourceChoices(old, getSourceLevel(before, old)).map((choice) => [
+        choice.key,
+        choice.count,
+      ]),
+    );
+
+    const isGrown = getSourceChoices(
+      source,
+      getSourceLevel(after, source),
+    ).some((choice) => choice.count > (counts.get(choice.key) ?? 0));
+
+    return isGrown ? [source.id] : [];
+  });
+}
+
+/**
  * Карточка справочника, описывающая вариант выбора: заклинания, черты и
  * особенности называются адресом, инструменты и оружие — адресом из поиска.
  * @param kind - вид выбора
