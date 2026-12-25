@@ -19,6 +19,7 @@ import { z } from 'zod';
 import {
   formatStartingEquipmentOption,
   getStartingEquipmentSection,
+  parseStartingEquipment,
   STARTING_EQUIPMENT_CATEGORY_TEXT,
 } from '~character/model';
 import {
@@ -465,32 +466,7 @@ export function toEquipmentBlocks(
   return typeof value === 'string' ? [value] : [...value];
 }
 
-/** Снаряжение и деньги из карточки предыстории. */
-const backgroundEquipmentSchema = z.object({
-  equipments: z.array(z.string()).nullish(),
-  startGold: z.number().nullish(),
-});
-
-/**
- * Стартовое снаряжение и деньги предыстории; ошибка — без снаряжения.
- * @param url - адрес предыстории
- */
-export async function fetchBackgroundEquipment(
-  url: string,
-): Promise<{ equipments: Array<string>; startGold: number }> {
-  try {
-    const detail = await fetchCatalogEntry(url, backgroundEquipmentSchema);
-
-    return {
-      equipments: detail.equipments ?? [],
-      startGold: detail.startGold ?? 0,
-    };
-  } catch {
-    return { equipments: [], startGold: 0 };
-  }
-}
-
-/* --- Стартовое снаряжение класса данными --------------------------------- */
+/* --- Стартовое снаряжение класса и предыстории данными -------------------- */
 
 /**
  * Раздел листа для позиции: по разделу справочника, иначе по адресу.
@@ -566,6 +542,51 @@ export function getClassStartingEquipment(
   return structured?.length
     ? toWizardStartingEquipment(structured)
     : parseClassStartingEquipment(toEquipmentBlocks(text));
+}
+
+/**
+ * Стартовое снаряжение предыстории для мастера: данными, если они
+ * заполнены, иначе разбором перечисления.
+ * @param structured - снаряжение данными; null — не заполнено
+ * @param equipments - куски перечисления снаряжения
+ */
+export function getBackgroundStartingEquipment(
+  structured: ReadonlyArray<ClassStartingEquipmentLine> | null | undefined,
+  equipments: ReadonlyArray<string>,
+): Array<StartingEquipmentLine> {
+  return structured?.length
+    ? toWizardStartingEquipment(structured)
+    : parseBackgroundStartingEquipment(equipments);
+}
+
+/** Снаряжение и деньги из карточки предыстории. */
+const backgroundEquipmentSchema = z.object({
+  equipments: z.array(z.string()).nullish(),
+  startGold: z.number().nullish(),
+  startingEquipment: z.unknown().optional().transform(parseStartingEquipment),
+});
+
+/**
+ * Стартовое снаряжение и деньги предыстории: снаряжение данными, если оно
+ * заполнено, иначе разбор текста; ошибка — без снаряжения.
+ * @param url - адрес предыстории
+ */
+export async function fetchBackgroundEquipment(
+  url: string,
+): Promise<{ lines: Array<StartingEquipmentLine>; startGold: number }> {
+  try {
+    const detail = await fetchCatalogEntry(url, backgroundEquipmentSchema);
+
+    return {
+      lines: getBackgroundStartingEquipment(
+        detail.startingEquipment,
+        detail.equipments ?? [],
+      ),
+      startGold: detail.startGold ?? 0,
+    };
+  } catch {
+    return { lines: [], startGold: 0 };
+  }
 }
 
 /**

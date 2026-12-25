@@ -15,6 +15,8 @@ import type {
   SheetSize,
 } from './types';
 
+import { uniqBy } from 'es-toolkit';
+
 import {
   featLinkSchema,
   FEATS_SECTION,
@@ -24,6 +26,10 @@ import {
 
 import { fetchCatalogRaw } from './api';
 import { createSheetSpell, loadCatalogItem } from './catalog';
+import {
+  enrichClassMechanicsDetail,
+  enrichMechanicsSpells,
+} from './grantedSpells';
 import {
   applyMagicItemBase,
   getMagicItemBase,
@@ -36,6 +42,7 @@ import {
   magicItemMechanicsDetailSchema,
   raceMechanicsDetailSchema,
 } from './mechanics';
+import { normalizeRaceTraitName } from './raceTraits';
 import { sheetClassDetailSchema, sheetSpellDetailSchema } from './schema';
 import {
   addSources,
@@ -97,7 +104,9 @@ export interface ClassDetails {
 }
 
 /**
- * Карточка класса или архетипа вместе с механикой.
+ * Карточка класса или архетипа вместе с механикой. Таблица заклинаний
+ * архетипа вливается в его механику выданными заклинаниями, а выданные
+ * заклинания находятся в справочнике.
  * @param url - адрес класса или архетипа
  */
 export async function loadClassDetails(url: string): Promise<ClassDetails> {
@@ -108,8 +117,14 @@ export async function loadClassDetails(url: string): Promise<ClassDetails> {
   return {
     detail: sheetClassDetailSchema.parse(raw),
     mechanics: mechanics.success
-      ? mechanics.data
-      : { id: null, mechanics: null, activeEffects: [], traits: null },
+      ? await enrichClassMechanicsDetail(mechanics.data)
+      : {
+          id: null,
+          mechanics: null,
+          activeEffects: [],
+          traits: null,
+          archetypeSpellTable: null,
+        },
   };
 }
 
@@ -142,7 +157,7 @@ export async function loadRaceSources(
   const own = detail.mechanics;
   const fixed = getRaceAbilityBonuses(detail.abilities ?? []);
 
-  const mechanics = catalogMechanicsSchema.parse({
+  const parsed = catalogMechanicsSchema.parse({
     ...own,
     // С вариантами повышения прежние фиксированные прибавки карточки не
     // подставляются: правило расы целиком описано механикой
@@ -164,6 +179,22 @@ export async function loadRaceSources(
     },
   });
 
+  // У разновидности свои особенности есть и в `features`, и в `skills`: без
+  // отсева повторов выборы и счётчики завелись бы дважды
+  const traits = uniqBy(
+    [...detail.features, ...detail.skills].filter(
+      (feature) => feature.mechanics || feature.activeEffects.length,
+    ),
+    (feature) => normalizeRaceTraitName(feature.name),
+  );
+
+  // Справочник заклинаний грузится один раз, сколько бы записей его ни ждали
+  const [mechanics, ...traitMechanics] = await Promise.all(
+    [parsed, ...traits.map((feature) => feature.mechanics)].map(
+      enrichMechanicsSpells,
+    ),
+  );
+
   const kind: SourceKind =
     option.url.split('/').filter(Boolean).length >= SUBRACE_URL_SEGMENTS
       ? 'subrace'
@@ -174,23 +205,21 @@ export async function loadRaceSources(
     name: detail.name.rus,
     url: option.url,
     characterLevel,
-    mechanics,
+    mechanics: mechanics ?? null,
     activeEffects: detail.activeEffects,
   });
 
-  const features = [...detail.features, ...detail.skills]
-    .filter((feature) => feature.mechanics || feature.activeEffects.length)
-    .map((feature) =>
-      createSource({
-        kind: 'raceFeature',
-        name: feature.name,
-        url: option.url,
-        parentId: race.id,
-        characterLevel,
-        mechanics: feature.mechanics,
-        activeEffects: feature.activeEffects,
-      }),
-    );
+  const features = traits.map((feature, index) =>
+    createSource({
+      kind: 'raceFeature',
+      name: feature.name,
+      url: option.url,
+      parentId: race.id,
+      characterLevel,
+      mechanics: traitMechanics[index] ?? feature.mechanics,
+      activeEffects: feature.activeEffects,
+    }),
+  );
 
   return {
     race: { name: detail.name.rus, url: option.url },
@@ -225,7 +254,7 @@ export async function loadBackgroundSources(
   const own = detail.mechanics;
   const hasSkills = Boolean(own?.proficiencies?.skills?.length);
 
-  const mechanics = hasSkills
+  const withSkills = hasSkills
     ? own
     : catalogMechanicsSchema.parse({
         ...own,
@@ -238,6 +267,8 @@ export async function loadBackgroundSources(
           }),
         },
       });
+
+  const mechanics = await enrichMechanicsSpells(withSkills);
 
   return {
     background: { name: detail.name.rus, url: option.url },
@@ -283,7 +314,7 @@ export async function loadFeatSource(
     name: detail.name.rus,
     url,
     ...placement,
-    mechanics: detail.mechanics,
+    mechanics: await enrichMechanicsSpells(detail.mechanics),
     activeEffects: detail.activeEffects,
   });
 }

@@ -9,6 +9,7 @@ import type { AbilityKey, GrantedProficiencies, SkillKey } from './types';
 import { uniq } from 'es-toolkit';
 
 import {
+  ALL_TOOLS_EXPERTISE,
   ARMOR_PROFICIENCY_LABELS,
   LANGUAGE_LABELS,
   WEAPON_CATEGORY_GROUPS,
@@ -39,6 +40,7 @@ export function createEmptyGrantedProficiencies(): GrantedProficiencies {
     armor: [],
     weapons: [],
     tools: [],
+    toolExpertise: [],
     languages: [],
   };
 }
@@ -57,6 +59,7 @@ export function mergeGrantedProficiencies(
     armor: uniq(parts.flatMap((part) => part.armor)),
     weapons: uniq(parts.flatMap((part) => part.weapons)),
     tools: uniq(parts.flatMap((part) => part.tools)),
+    toolExpertise: uniq(parts.flatMap((part) => part.toolExpertise)),
     languages: uniq(parts.flatMap((part) => part.languages)),
   };
 }
@@ -126,6 +129,15 @@ export function toGrantedProficiencies(
     return createEmptyGrantedProficiencies();
   }
 
+  // Компетентность в инструменте выдаётся вместе с владением им
+  const expertTools = (proficiencies.toolExpertise ?? [])
+    .map((tool) => tool.name)
+    .filter(Boolean);
+
+  const tools = (proficiencies.tools ?? [])
+    .map((tool) => tool.name)
+    .filter(Boolean);
+
   return {
     skills: (proficiencies.skills ?? []).flatMap((value) => {
       const key = toSkillKey(value);
@@ -143,8 +155,14 @@ export function toGrantedProficiencies(
       ...toWeaponGroupNames(proficiencies.weaponCategories ?? []),
       ...(proficiencies.weapons ?? []).map((weapon) => weapon.name),
     ].filter(Boolean),
-    tools: (proficiencies.tools ?? []).map((tool) => tool.name).filter(Boolean),
-    languages: (proficiencies.languages ?? []).map(getLanguageLabel),
+    tools: uniq([...tools, ...expertTools]),
+    toolExpertise: proficiencies.allToolsExpertise
+      ? [ALL_TOOLS_EXPERTISE, ...expertTools]
+      : expertTools,
+    languages: uniq([
+      ...(proficiencies.languages ?? []).map(getLanguageLabel),
+      ...(proficiencies.otherLanguages ?? []),
+    ]),
   };
 }
 

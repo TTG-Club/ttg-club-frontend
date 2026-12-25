@@ -15,7 +15,7 @@
     STARTING_EQUIPMENT_EDITOR_TEXT,
     STARTING_EQUIPMENT_SECTION_OPTIONS,
   } from '../model';
-  import ClassEquipmentCatalogSearch from './ClassEquipmentCatalogSearch.vue';
+  import StartingEquipmentCatalogSearch from './StartingEquipmentCatalogSearch.vue';
 
   /**
    * Позиция варианта стартового снаряжения: запись справочника (раздел и
@@ -130,7 +130,7 @@
         :name="getFieldName('name')"
         required
       >
-        <ClassEquipmentCatalogSearch
+        <StartingEquipmentCatalogSearch
           :section="catalogSection"
           :url="item.url"
           :name="item.name"

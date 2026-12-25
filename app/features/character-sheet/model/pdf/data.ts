@@ -18,6 +18,7 @@ import {
   FEATURE_ORIGIN_LABELS,
   HIT_DIE_LABEL_PREFIX,
   INVENTORY_GROUPS,
+  PROFICIENCY_MODAL_TEXT,
   RESOURCE_RESET_LABELS,
   SHEET_BODY_LABELS,
   SHEET_TEXT,
@@ -35,9 +36,14 @@ import {
   getSourceFeatureOrigin,
 } from '../features';
 import { getInventoryGroupKey, sortItemsByName } from '../inventory';
-import { getClassFeatureEntries, getClassProgression } from '../levelUp';
+import {
+  getClassFeatureEntries,
+  getClassProgression,
+  getClassSpellAbility,
+} from '../levelUp';
 import {
   getProficiencyNames,
+  hasToolExpertise,
   normalizeProficiencyName,
 } from '../proficiencies';
 import { formatDistance } from '../settings';
@@ -54,7 +60,6 @@ import {
   getSkillProficiency,
   getSpellSlotsMax,
   getWeaponAttack,
-  toAbilityKey,
 } from '../utils';
 import { PDF_LABELS, PDF_NOTE_SEPARATOR, PDF_SPELL_LABELS } from './constants';
 
@@ -263,6 +268,10 @@ export function getPdfProficiencyGroups(
     label: group.label,
     values: uniqBy(getProficiencyNames(sheet.document, group.key), (name) =>
       normalizeProficiencyName(name),
+    ).map((name) =>
+      group.key === 'tools' && hasToolExpertise(sheet.document, name)
+        ? `${name} (${PROFICIENCY_MODAL_TEXT.toolExpertiseMark})`
+        : name,
     ),
   }));
 }
@@ -341,15 +350,16 @@ export function getPdfWeaponRows(sheet: PdfSheet): string[][] {
   return sortItemsByName(
     document.inventory.filter((item) => item.weapon && item.quantity > 0),
   ).flatMap((item) => {
-    const attack = getWeaponAttack(effective, item, stats.proficiencyBonus);
+    const attack = getWeaponAttack(
+      effective,
+      item,
+      stats.proficiencyBonus,
+      stats.weaponEffects[item.id],
+    );
 
     if (!attack) {
       return [];
     }
-
-    const effectBonus = item.weapon?.isRanged
-      ? stats.rangedAttackBonus
-      : stats.meleeAttackBonus;
 
     const damage = [
       [attack.damage, attack.damageType].filter(Boolean).join(' '),
@@ -358,9 +368,7 @@ export function getPdfWeaponRows(sheet: PdfSheet): string[][] {
       .filter(Boolean)
       .join(' + ');
 
-    return [
-      [item.name, formatModifier(attack.attackBonus + effectBonus), damage],
-    ];
+    return [[item.name, formatModifier(attack.attackBonus), damage]];
   });
 }
 
@@ -385,8 +393,7 @@ export function getPdfSpellcasting(sheet: PdfSheet): PdfSpellcasting | null {
       : undefined;
 
     const ability =
-      sheetClass.spellcastingAbility
-      ?? toAbilityKey(archetype?.spellAbility ?? base?.spellAbility ?? null);
+      sheetClass.spellcastingAbility ?? getClassSpellAbility(base, archetype);
 
     return ability ? [{ name: sheetClass.name, ability }] : [];
   });
@@ -416,6 +423,7 @@ export function getPdfResourceRows(sheet: PdfSheet): PdfResourceRow[] {
   const context = {
     ...createFormulaContext(document, stats.abilities),
     proficiencyBonus: stats.proficiencyBonus,
+    speeds: stats.speeds,
   };
 
   return document.resources.map((resource) => {
@@ -453,6 +461,17 @@ export function getPdfFeatureRows(sheet: PdfSheet): PdfFeatureRow[] {
       description: null,
     }));
 
+  // Умения расы строками, как на вкладке «Особенности»: из карточки расы
+  const raceName = document.race?.name ?? '';
+
+  const raceRows: PdfFeatureRow[] = catalog.raceTraits.map((trait) => ({
+    name: trait.name,
+    source: raceName,
+    origin: 'race',
+    choice: '',
+    description: trait.description,
+  }));
+
   const classRows: PdfFeatureRow[] = document.classes
     .flatMap((sheetClass) =>
       getClassFeatureEntries(
@@ -480,7 +499,7 @@ export function getPdfFeatureRows(sheet: PdfSheet): PdfFeatureRow[] {
     description: feature.description,
   }));
 
-  return [...sourceRows, ...classRows, ...customRows]
+  return [...sourceRows, ...raceRows, ...classRows, ...customRows]
     .map((row, index) => ({ row, index }))
     .sort(
       (left, right) =>

@@ -34,7 +34,10 @@
         proficiencies.value.skills,
         proficiencies.value.tools,
         proficiencies.value.languages,
-      ].filter((list) => list.length > 0).length,
+        proficiencies.value.otherLanguages,
+        proficiencies.value.toolExpertise,
+      ].filter((list) => list.length > 0).length
+      + (proficiencies.value.allToolsExpertise ? 1 : 0),
   );
 </script>
 
@@ -91,10 +94,7 @@
         />
       </UFormField>
 
-      <UFormField
-        :label="MECHANICS_TEXT.languages"
-        class="md:col-span-2"
-      >
+      <UFormField :label="MECHANICS_TEXT.languages">
         <USelectMenu
           v-model="proficiencies.languages"
           :items="languageItems"
@@ -102,6 +102,15 @@
           value-key="value"
           class="w-full"
           multiple
+        />
+      </UFormField>
+
+      <UFormField :label="MECHANICS_TEXT.otherLanguages">
+        <UInputTags
+          v-model="proficiencies.otherLanguages"
+          :placeholder="MECHANICS_TEXT.otherLanguagesPlaceholder"
+          class="w-full"
+          add-on-blur
         />
       </UFormField>
 
@@ -117,6 +126,19 @@
         :label="MECHANICS_TEXT.tools"
         :source="MECHANICS_CATALOG.tools"
         :add-label="MECHANICS_TEXT.addTool"
+      />
+
+      <MechanicsEntityRefs
+        v-model="proficiencies.toolExpertise"
+        :label="MECHANICS_TEXT.toolExpertise"
+        :source="MECHANICS_CATALOG.tools"
+        :add-label="MECHANICS_TEXT.addTool"
+      />
+
+      <UCheckbox
+        v-model="proficiencies.allToolsExpertise"
+        :label="MECHANICS_TEXT.allToolsExpertise"
+        class="self-center"
       />
     </div>
   </MechanicsSection>

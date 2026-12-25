@@ -66,7 +66,7 @@ function findByName(
 
 /**
  * Раса с разновидностью: «Дварф (горный)» ищется как разновидность расы
- * «Дварф» с названием «горный» или «Горный дварф».
+ * «Дварф» с названием «горный», «Горный дварф» или «Дварф (горный)».
  * @param entries - расы с разновидностями
  * @param name - название из файла
  */
@@ -84,7 +84,9 @@ function findRace(
 
   const subrace = lineage
     ? race.children.find((child) =>
-        normalizeLssName(child.name).includes(lineage),
+        [child.name, getLssParenthetical(child.name)].some((childName) =>
+          normalizeLssName(childName).includes(lineage),
+        ),
       )
     : undefined;
 

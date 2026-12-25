@@ -1,20 +1,29 @@
 <script setup lang="ts">
   import type { AbilityKey, SheetToolProficiency } from '../model';
 
-  import { useSheetRoll, useSheetStats } from '../composables';
+  import {
+    useCharacterSheet,
+    useSheetRoll,
+    useSheetStats,
+  } from '../composables';
   import {
     ABILITY_EFFECT_KEYS,
     ABILITY_KEYS,
     ABILITY_LABELS,
     formatModifier,
     getAbilityModifier,
+    getToolCheckBonus,
+    hasToolExpertise,
+    isToolExpertiseGranted,
     PROFICIENCY_MODAL_TEXT,
+    setOwnToolExpertise,
   } from '../model';
 
   /**
    * Проверка инструментом: характеристику выбирает игрок (воровские
    * инструменты — Ловкость, травничество — Мудрость или Интеллект), к броску
-   * прибавляются её модификатор и бонус мастерства.
+   * прибавляются её модификатор и бонус мастерства, при компетентности —
+   * удвоенный. Компетентность выдают источники или отмечает сам игрок.
    */
   const { tool } = defineProps<{
     tool: SheetToolProficiency | null;
@@ -22,19 +31,40 @@
 
   const isOpen = defineModel<boolean>('open', { default: false });
 
+  const { document, update, ensureEditable } = useCharacterSheet();
   const { stats } = useSheetStats();
   const { rollD20 } = useSheetRoll();
+
+  const isExpertiseGranted = computed(
+    () => tool !== null && isToolExpertiseGranted(document.value, tool.name),
+  );
+
+  const isExpert = computed({
+    get: () => tool !== null && hasToolExpertise(document.value, tool.name),
+    set: (value: boolean) => {
+      const name = tool?.name;
+
+      if (name && ensureEditable()) {
+        update((current) => setOwnToolExpertise(current, name, value));
+      }
+    },
+  });
 
   /**
    * Бонус проверки от характеристики.
    * @param key - характеристика
    */
   function getBonus(key: AbilityKey): number {
-    return (
-      getAbilityModifier(stats.value.abilities[key])
-      + stats.value.proficiencyBonus
+    return getToolCheckBonus(
+      getAbilityModifier(stats.value.abilities[key]),
+      stats.value.proficiencyBonus,
+      isExpert.value,
     );
   }
+
+  const expertiseHint = computed(() =>
+    isExpertiseGranted.value ? PROFICIENCY_MODAL_TEXT.granted : undefined,
+  );
 
   const rows = computed(() =>
     ABILITY_KEYS.map((key) => ({
@@ -73,6 +103,13 @@
   >
     <template #body>
       <div class="flex flex-col gap-3">
+        <UCheckbox
+          v-model="isExpert"
+          :label="PROFICIENCY_MODAL_TEXT.toolExpertise"
+          :disabled="isExpertiseGranted"
+          :description="expertiseHint"
+        />
+
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <UButton
             v-for="row in rows"

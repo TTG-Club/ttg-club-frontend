@@ -204,7 +204,7 @@ describe('свой класс', () => {
 describe('окно выбора: описание и группы вариантов', () => {
   it('особенность класса описывается карточкой раздела', () => {
     expect(
-      withChoiceOptionDetail('option', {
+      withChoiceOptionDetail(['option'], {
         value: '/options/agonizing_blast',
         label: 'Мучительный взрыв',
       }).detail,
@@ -212,7 +212,7 @@ describe('окно выбора: описание и группы вариант
   });
 
   it('навыки группируются по характеристике, у них нет описания', () => {
-    const option = withChoiceOptionDetail('skill', {
+    const option = withChoiceOptionDetail(['skill'], {
       value: 'STEALTH',
       label: 'Скрытность',
     });
@@ -224,10 +224,21 @@ describe('окно выбора: описание и группы вариант
   it('инструмент из поиска описывается по адресу записи', () => {
     expect(
       withChoiceOptionDetail(
-        'tool',
+        ['tool'],
         { value: 'Воровские инструменты', label: 'Воровские инструменты' },
         '/items/thieves-tools',
       ).detail,
     ).toEqual({ type: 'item', path: '/items/thieves-tools' });
+  });
+
+  it('в смешанном выборе вид берётся из самого варианта', () => {
+    const option = withChoiceOptionDetail(
+      ['skill', 'tool'],
+      { value: 'tool:Флейта', label: 'Флейта' },
+      '/items/flute',
+    );
+
+    expect(option.group).toBe('Инструменты');
+    expect(option.detail).toEqual({ type: 'item', path: '/items/flute' });
   });
 });

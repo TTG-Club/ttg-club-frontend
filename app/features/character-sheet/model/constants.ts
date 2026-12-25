@@ -749,7 +749,6 @@ export const SHEET_LABELS = {
   ritualShort: 'Р',
   concentration: 'Концентрация',
   concentrationShort: 'К',
-  spellCircle: 'круг',
   noValue: '—',
   damagePlaceholder: '1к8',
   classFeatures: 'Умения классов',
@@ -1315,6 +1314,9 @@ export const PROFICIENCY_MODAL_TEXT = {
   toolCheckTitle: 'Проверка инструментом',
   toolCheckHint:
     'Выберите характеристику: к броску прибавятся её модификатор и бонус мастерства.',
+  toolExpertise: 'Компетентность: бонус мастерства удваивается',
+  toolExpertiseMark: 'компетентность',
+  allToolsExpertise: 'Все инструменты',
   toolCheckRoll: 'Проверка',
   openCatalog: 'Открыть в справочнике',
   unproficient: 'Нет владения',
@@ -1658,6 +1660,23 @@ export const CHOICE_KIND_BY_API_TYPE = {
 /** Что даёт выбор навыка у бэкенда: компетентность вместо владения. */
 export const CHOICE_GRANT_EXPERTISE = 'EXPERTISE';
 
+/**
+ * Виды, которые запись может предложить одним выбором: «навык или инструмент
+ * на ваш выбор». Прочие виды (заклинания, черты) выбираются только отдельно.
+ */
+export const MIXED_CHOICE_KINDS = [
+  'skill',
+  'expertise',
+  'savingThrow',
+  'tool',
+  'language',
+  'weapon',
+  'armor',
+] as const satisfies ReadonlyArray<(typeof CHOICE_KINDS)[number]>;
+
+/** Пометка «все инструменты, которыми владеет» в списке компетентности. */
+export const ALL_TOOLS_EXPERTISE = '*';
+
 export const CHOICE_KIND_LABELS = {
   skill: 'Навыки',
   expertise: 'Компетентность',
@@ -1695,6 +1714,11 @@ export const CHOICE_TEXT = {
   loading: 'Загрузка вариантов…',
   search: 'Поиск',
   spellSearchHint: 'Начните вводить название заклинания',
+  searchHint: 'Начните вводить название',
+  toolSearchHint: 'Инструменты ищутся в справочнике: начните вводить название',
+  weaponSearchHint: 'Оружие ищется в справочнике: начните вводить название',
+  mixedSearchHint:
+    'Инструменты и оружие ищутся в справочнике: начните вводить название',
   levelRequired: 'с уровня',
   clear: 'Сбросить',
   done: 'Готово',
@@ -1716,6 +1740,7 @@ export const FORMULA_TOKENS = {
   level: '@level',
   classLevel: '@classlevel',
   abilityPrefix: '@mod.',
+  speedPrefix: '@speed.',
 } as const;
 
 /** Сокращения характеристик в формулах: `@mod.dex`. */
@@ -1883,6 +1908,12 @@ export const KNOWN_SPELLS_COLUMN = 'Известные заклинания';
 /** Колонка таблицы класса с числом известных заговоров. */
 export const KNOWN_CANTRIPS_COLUMN = 'Известные заговоры';
 
+/** Тип заклинателя у класса без заклинаний. */
+export const NO_SPELLCASTER_TYPE = 'NONE';
+
+/** Вид вкладки «Заклинания» в карточке класса или подкласса. */
+export const CLASS_SPELLS_TAB_TYPE = 'spells';
+
 /** Виды счёта заклинаний: круги 1+ и заговоры считаются порознь. */
 export const PREPARED_KINDS = ['spells', 'cantrips'] as const;
 
@@ -1932,6 +1963,25 @@ export const INNATE_SPELL_SOURCE_KINDS: ReadonlyArray<string> = [
   'asi',
 ];
 
+/**
+ * Тип таблицы заклинаний архетипа, где уровень — уровень класса: домен жреца,
+ * клятва паладина, круг друида. Такие заклинания выдаются всегда
+ * подготовленными; таблица по кругам заклинаний (покровитель колдуна) только
+ * расширяет список и не выдаётся.
+ */
+export const ARCHETYPE_SPELL_TABLE_CLASS_LEVEL = 'CLASS_LEVEL';
+
+/**
+ * Виды источников-классов: их выданные заклинания по умолчанию всегда
+ * подготовлены и предел не тратят (`ClassMechanics.spells` бэкенда).
+ */
+export const CLASS_SPELL_GRANT_SOURCE_KINDS: ReadonlyArray<string> = [
+  'class',
+  'subclass',
+  'classFeature',
+  'option',
+];
+
 /** Иконка заклинания: квадрат в начале строки, он же переключатель подготовки. */
 export const SPELL_ICON = 'tabler:wand';
 
@@ -1952,6 +2002,7 @@ export const SPELL_GROUP_TEXT = {
 export const SPELL_TAB_TEXT = {
   saveDc: { short: 'Сл', full: 'Сл спасброска от заклинаний' },
   attack: { short: 'Атака', full: 'Бонус атаки заклинанием' },
+  rollAttack: 'Атака заклинанием',
   character: 'Персонаж',
   editSpellcasting: 'Настроить заклинательную характеристику',
   add: 'Добавить',
@@ -2006,7 +2057,7 @@ export const SPELL_SLOT_TEXT = {
   summary: (left: number, max: number) => `Осталось ${left} из ${max}`,
   pactSummary: (left: number, max: number) =>
     `Ячейки договора: осталось ${left} из ${max}, возвращаются коротким отдыхом`,
-  slot: (level: number, index: number) => `Ячейка ${level} круга №${index}`,
+  slot: (level: number, index: number) => `Ячейка ${level} уровня №${index}`,
 } as const;
 
 /** Характеристики своего заклинания в развёрнутой строке. */
@@ -2054,13 +2105,13 @@ export const SPELL_CAST_TEXT = {
   slot: 'Ячейка',
   noSlot: 'Без траты ячейки',
   slotOption: (level: number, left: number) =>
-    `${level} круг (осталось ${left})`,
+    `${level} уровень (осталось ${left})`,
   pactOption: (level: number, left: number) =>
-    `Договор, ${level} круг (осталось ${left})`,
+    `Договор, ${level} уровень (осталось ${left})`,
   spendOnly: 'Потратить без броска',
   cancel: 'Отмена',
-  upcast: (dice: string) => `За каждый круг выше: +${dice}`,
-  noSlots: 'Свободных ячеек нужного круга нет',
+  upcast: (dice: string) => `За каждый уровень выше: +${dice}`,
+  noSlots: 'Свободных ячеек нужного уровня нет',
 } as const;
 
 /** Подписи окна своего заклинания. */
@@ -2070,7 +2121,7 @@ export const SPELL_FORM_TEXT = {
   tabMain: 'Основное',
   tabDamage: 'Урон',
   name: 'Название',
-  level: 'Круг',
+  level: 'Уровень',
   school: 'Школа',
   ritual: 'Ритуал',
   concentration: 'Концентрация',
@@ -2091,7 +2142,7 @@ export const SPELL_FORM_TEXT = {
   addRoll: 'Добавить бросок',
   removeRoll: 'Убрать бросок',
   cantripScaling: 'Растёт на 5, 11 и 17 уровне персонажа',
-  upcastDice: 'За каждый круг выше',
+  upcastDice: 'За каждый уровень выше',
   noRolls: 'Бросков урона нет',
   save: 'Сохранить',
   cancel: 'Отмена',
@@ -2272,7 +2323,7 @@ export const LEVEL_UP_TEXT = {
   spells: 'Заклинания',
   newCantrips: 'Новых заговоров',
   newSpells: 'Новых заклинаний',
-  maxSpellLevel: 'Наибольший круг',
+  maxSpellLevel: 'Наибольший уровень заклинаний',
   addSpells: 'Добавить из справочника',
   nextClass: 'Следующий уровень',
   addLevel: 'Ещё уровень',
@@ -2693,6 +2744,12 @@ export const EFFECT_KEYS = {
   spellAttack: 'attack.spell',
   meleeAttack: 'attack.melee',
   rangedAttack: 'attack.ranged',
+  itemAttack: 'attack.weapon',
+  meleeDamage: 'damage.melee',
+  rangedDamage: 'damage.ranged',
+  spellDamage: 'damage.spell',
+  allDamage: 'damage.all',
+  itemDamage: 'damage.weapon',
   hitPointsMax: 'hitPoints.max',
   abilityPrefix: 'ability.',
   savePrefix: 'save.',
@@ -3104,6 +3161,7 @@ export const WIZARD_GRANT_LABELS = {
   weapons: 'Оружие',
   tools: 'Инструменты',
   languages: 'Языки',
+  spells: 'Заклинания',
 } as const;
 
 /**
@@ -3770,4 +3828,6 @@ export const SHEET_DAMAGE_MODAL_LABELS = {
   basePrefix: 'Основа:',
   /** Слагаемое магического бонуса оружия в подписи: «оружие +1». */
   weaponBonus: 'оружие',
+  /** Слагаемое прибавки эффектов в подписи: «эффекты +2». */
+  effectBonus: 'эффекты',
 } as const;

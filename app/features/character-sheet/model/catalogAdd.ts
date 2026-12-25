@@ -62,7 +62,9 @@ export const SPELL_CATALOG_SOURCE: CatalogAddSource = {
         url: entry.url,
         name: entry.name.rus,
         nameEng: entry.name.eng,
-        group: entry.level ? `${entry.level} круг` : SPELL_GROUP_TEXT.cantrips,
+        group: entry.level
+          ? `${entry.level} уровень`
+          : SPELL_GROUP_TEXT.cantrips,
         groupOrder: entry.level,
         caption: [
           entry.school,

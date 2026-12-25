@@ -6,6 +6,7 @@ import {
   classMechanicsDetailSchema,
   createEmptySheetDocument,
   createSource,
+  getGrownSourceIds,
   getSourceChoices,
   syncFeatureOptionChoices,
 } from '~character-sheet/model';
@@ -147,6 +148,24 @@ describe('варианты умения в листе', () => {
 
     expect(fifth?.count).toBe(3);
     expect(fifth?.options).toHaveLength(2);
+  });
+
+  it('повышение уровня находит взятые раньше умения с выросшим выбором', () => {
+    const source = makeSource(WARLOCK.traits?.features[0]?.mechanics ?? null);
+    const plain = { ...makeSource(null), id: 'plain' };
+
+    const atLevel = (level: number): SheetDocument => ({
+      ...makeDocument(level, source),
+      sources: [source, plain],
+    });
+
+    expect(getGrownSourceIds(atLevel(4), atLevel(5))).toEqual([source.id]);
+    expect(getGrownSourceIds(atLevel(5), atLevel(6))).toEqual([]);
+
+    // Умение, взятое самим повышением, показывает уже список новых умений
+    expect(
+      getGrownSourceIds({ ...atLevel(1), sources: [plain] }, atLevel(2)),
+    ).toEqual([]);
   });
 
   it('старый лист получает выбор, повторная досинхронизация ничего не меняет', () => {

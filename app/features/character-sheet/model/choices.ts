@@ -17,7 +17,7 @@ import type {
   SkillKey,
 } from './types';
 
-import { uniq } from 'es-toolkit';
+import { uniq, uniqBy } from 'es-toolkit';
 
 import {
   ABILITY_BONUS_CHOICE_PREFIX,
@@ -31,9 +31,12 @@ import {
   CHOICE_HINTS,
   CHOICE_KIND_BY_API_TYPE,
   CHOICE_KIND_LABELS,
+  CHOICE_TEXT,
   DAMAGE_TYPE_CHOICE_KEYS,
   DAMAGE_TYPE_INFO,
   LANGUAGE_CHOICE_KEYS,
+  LANGUAGE_LABELS,
+  MIXED_CHOICE_KINDS,
   RACE_ABILITY_VARIANT_CHOICE_KEY,
   RACE_ABILITY_VARIANT_ITEM_PREFIX,
   RACE_ABILITY_VARIANT_TEXT,
@@ -49,6 +52,7 @@ import {
   mergeGrantedProficiencies,
   toArmorGroupNames,
 } from './grants';
+import { includesTool, normalizeProficiencyName } from './proficiencies';
 import {
   getCharacterLevel,
   getProficiencyBonus,
@@ -145,6 +149,146 @@ export function getChoiceValueLabel(kind: ChoiceKind, value: string): string {
   return value;
 }
 
+/** Виды, которые бывают вместе в одном выборе. */
+const MIXED_KINDS: ReadonlySet<ChoiceKind> = new Set(MIXED_CHOICE_KINDS);
+
+/** Разделитель вида и значения в ответе смешанного выбора: «tool:Флейта». */
+const MIXED_VALUE_SEPARATOR = ':';
+
+/** Значение варианта вместе с видом, к которому оно относится. */
+interface ChoiceValue {
+  kind: ChoiceKind;
+  value: string;
+}
+
+/**
+ * Узнаёт ли вид значение по своему перечислению; у инструментов и оружия
+ * перечисления нет — null.
+ * @param kind - вид выбора
+ * @param value - значение варианта
+ */
+function isKnownKindValue(kind: ChoiceKind, value: string): boolean | null {
+  switch (kind) {
+    case 'skill':
+    case 'expertise': {
+      return toSkillKey(value) !== null;
+    }
+    case 'savingThrow': {
+      return toAbilityKey(value) !== null;
+    }
+    case 'language': {
+      return value in LANGUAGE_LABELS;
+    }
+    case 'armor': {
+      return value in ARMOR_PROFICIENCY_LABELS;
+    }
+    default: {
+      return null;
+    }
+  }
+}
+
+/**
+ * Вид и значение ответа. В смешанном выборе вид назван приставкой
+ * («tool:Флейта») либо узнаётся по самому значению: ключ навыка, языка;
+ * остальное — инструмент или оружие.
+ * @param kinds - виды выбора
+ * @param value - значение ответа или варианта
+ */
+export function resolveChoiceValue(
+  kinds: ReadonlyArray<ChoiceKind>,
+  value: string,
+): ChoiceValue {
+  const [mainKind] = kinds;
+
+  if (kinds.length <= 1) {
+    return { kind: mainKind ?? 'option', value };
+  }
+
+  const named = kinds.find((kind) =>
+    value.startsWith(`${kind}${MIXED_VALUE_SEPARATOR}`),
+  );
+
+  if (named) {
+    return {
+      kind: named,
+      value: value.slice(named.length + MIXED_VALUE_SEPARATOR.length),
+    };
+  }
+
+  const kind =
+    kinds.find((candidate) => isKnownKindValue(candidate, value))
+    ?? kinds.find((candidate) => isKnownKindValue(candidate, value) === null)
+    // Язык вне справочника: у прочих перечислений своих названий не бывает
+    ?? kinds.find((candidate) => candidate === 'language')
+    ?? mainKind;
+
+  return { kind: kind ?? 'option', value };
+}
+
+/**
+ * Значение варианта из справочника: в смешанном выборе — с приставкой вида,
+ * чтобы инструмент не спутать с оружием.
+ * @param choice - выбор
+ * @param kind - вид варианта
+ * @param value - значение варианта
+ */
+export function toChoiceAnswer(
+  choice: SheetChoice,
+  kind: ChoiceKind,
+  value: string,
+): string {
+  return choice.kinds.length > 1
+    ? `${kind}${MIXED_VALUE_SEPARATOR}${value}`
+    : value;
+}
+
+/**
+ * Подпись ответа: из вариантов записи, иначе по виду значения.
+ * @param choice - выбор
+ * @param value - значение ответа
+ */
+export function getChoiceAnswerLabel(
+  choice: SheetChoice,
+  value: string,
+): string {
+  const listed = choice.options.find((option) => option.value === value);
+
+  if (listed) {
+    return listed.label;
+  }
+
+  const resolved = resolveChoiceValue(choice.kinds, value);
+
+  return getChoiceValueLabel(resolved.kind, resolved.value);
+}
+
+/**
+ * Виды выбора: основной и, если они сочетаются, остальные.
+ * @param raw - выбор из механики
+ */
+function getChoiceKinds(raw: MechanicsChoice): Array<ChoiceKind> {
+  const kinds = uniq(
+    [raw.type, ...(raw.types ?? [])].flatMap((type) => {
+      const kind = toChoiceKind(type);
+
+      if (!kind) {
+        return [];
+      }
+
+      return kind === 'skill' && raw.grants === CHOICE_GRANT_EXPERTISE
+        ? ['expertise' as const]
+        : [kind];
+    }),
+  );
+
+  const [mainKind] = kinds;
+
+  return mainKind && !MIXED_KINDS.has(mainKind)
+    ? [mainKind]
+    : kinds.filter((kind) => MIXED_KINDS.has(kind));
+}
+
 /**
  * Выбор механики в виде листа; выбор незнакомого вида — null.
  * @param raw - выбор из механики
@@ -154,40 +298,45 @@ export function toSheetChoice(
   raw: MechanicsChoice,
   level: number,
 ): SheetChoice | null {
-  const baseKind = toChoiceKind(raw.type ?? raw.types?.[0]);
+  const kinds = getChoiceKinds(raw);
+  const [kind] = kinds;
 
-  if (!baseKind || !raw.key) {
+  if (!kind || !raw.key) {
     return null;
   }
-
-  const kind: ChoiceKind =
-    baseKind === 'skill' && raw.grants === CHOICE_GRANT_EXPERTISE
-      ? 'expertise'
-      : baseKind;
 
   const filter = raw.spellFilter;
 
   return {
     key: raw.key,
     kind,
-    label: raw.label || CHOICE_KIND_LABELS[kind],
+    kinds,
+    label:
+      raw.label || kinds.map((item) => CHOICE_KIND_LABELS[item]).join(' / '),
     count: resolveChoiceCount(raw, level),
     // Вариант умения открывается со своего уровня класса
     options: (raw.options ?? [])
       .filter((option) => option.value && (option.level ?? 0) <= level)
-      .map((option) => ({
-        value: option.value,
-        label: option.name || getChoiceValueLabel(kind, option.value),
-      })),
+      .map((option) => {
+        const resolved = resolveChoiceValue(kinds, option.value);
+
+        return {
+          value: option.value,
+          label:
+            option.name || getChoiceValueLabel(resolved.kind, resolved.value),
+        };
+      }),
     requiredLevel: raw.requiredLevel ?? null,
     onlyIfNotProficient: Boolean(raw.onlyIfNotProficient),
     onlyIfProficient: Boolean(raw.onlyIfProficient),
     expertiseIfProficient: Boolean(raw.expertiseIfProficient),
+    grantsExpertise: raw.grants === CHOICE_GRANT_EXPERTISE,
     spellFilter:
       filter || kind === 'cantrip'
         ? {
             level: kind === 'cantrip' ? 0 : (filter?.level ?? null),
             maxLevel: filter?.maxLevel ?? null,
+            schools: filter?.schools ?? [],
             classes: filter?.classes ?? [],
             classesFromChoiceKey: filter?.classesFromChoiceKey ?? null,
           }
@@ -236,6 +385,8 @@ function getAbilityBonusLabel(ability: AbilityKey, bonus: number): string {
 
 /** Поля выбора повышения, общие для всех его видов. */
 const ABILITY_BONUS_CHOICE_BASE = {
+  kinds: ['abilityBonus'],
+  grantsExpertise: false,
   requiredLevel: null,
   onlyIfNotProficient: false,
   onlyIfProficient: false,
@@ -455,6 +606,30 @@ export function getSourceChoices(
 }
 
 /**
+ * Характеристика заклинаний источника: заданная записью либо выбранная
+ * игроком («Интеллект, Мудрость или Харизма» у рас и черт); null — запись
+ * её не задаёт или игрок ещё не ответил.
+ * @param source - источник механики
+ * @param level - уровень источника
+ */
+export function getSourceSpellcastingAbility(
+  source: SheetSource,
+  level: number,
+): AbilityKey | null {
+  const fixed = toAbilityKey(source.mechanics?.spells?.spellcastingAbility);
+
+  if (fixed) {
+    return fixed;
+  }
+
+  const choice = getSourceChoices(source, level).find(
+    (candidate) => candidate.kind === 'spellcastingAbility',
+  );
+
+  return toAbilityKey(choice ? source.choiceAnswers[choice.key]?.[0] : null);
+}
+
+/**
  * Что уже есть у персонажа без учёта самого источника: по этому выбор
  * помечает варианты.
  * @param document - лист персонажа
@@ -493,6 +668,8 @@ export function buildChoiceContext(
     ),
     languages: others.languages,
     tools: others.tools,
+    ownTools: document.proficiencies.tools.map((tool) => tool.name),
+    toolExpertise: [...others.toolExpertise, ...document.ownToolExpertise],
     spellNames: document.spells
       .filter((spell) => spell.sourceId !== sourceId)
       .map((spell) => spell.name.toLowerCase()),
@@ -501,24 +678,146 @@ export function buildChoiceContext(
 }
 
 /**
+ * Что нужно знать о персонаже для одного выбора источника. Взятое соседними
+ * выборами повторно не предлагается, а выбору «из того, чем владеете» оно,
+ * наоборот, и нужно: черта даёт навык и тут же компетентность в любом из
+ * имеющихся. Особенность (боевой стиль) дважды не берут и разными умениями:
+ * чемпион и мультикласс выбирают новый стиль, а не прежний.
+ * @param document - лист персонажа
+ * @param source - источник выбора
+ * @param choice - выбор
+ */
+export function getChoiceContext(
+  document: SheetDocument,
+  source: SheetSource,
+  choice: SheetChoice,
+): ChoiceContext {
+  const context = buildChoiceContext(document, source.id);
+
+  if (!choice.onlyIfProficient) {
+    const takenElsewhere =
+      choice.kind === 'option'
+        ? document.sources
+            .filter(({ id }) => id !== source.id)
+            .flatMap(({ choiceAnswers }) => Object.values(choiceAnswers).flat())
+        : [];
+
+    return {
+      ...context,
+      takenValues: [
+        ...Object.entries(source.choiceAnswers)
+          .filter(([key]) => key !== choice.key)
+          .flatMap(([, values]) => values),
+        ...takenElsewhere,
+      ],
+    };
+  }
+
+  const siblings = mergeGrantedProficiencies(
+    getMechanicsProficiencies(source.mechanics),
+    ...getSourceChoices(source, getSourceLevel(document, source))
+      .filter((sibling) => sibling.key !== choice.key)
+      .map((sibling) =>
+        getChoiceGrantedProficiencies(
+          sibling,
+          getChoiceAnswers(source, sibling),
+          context,
+        ),
+      ),
+  );
+
+  const skills = { ...context.skills };
+
+  for (const skill of siblings.skills) {
+    if (!isSkillProficient(skills[skill])) {
+      skills[skill] = 'proficient';
+    }
+  }
+
+  for (const skill of siblings.expertise) {
+    skills[skill] = 'expertise';
+  }
+
+  return {
+    ...context,
+    skills,
+    tools: uniq([...context.tools, ...siblings.tools]),
+    toolExpertise: [...context.toolExpertise, ...siblings.toolExpertise],
+  };
+}
+
+/**
+ * Инструменты, которыми персонаж владеет: выданные и вписанные игроком.
+ * @param context - что уже есть у персонажа
+ */
+function getOwnedTools(context: ChoiceContext): Array<string> {
+  return uniqBy(
+    [...context.tools, ...context.ownTools],
+    normalizeProficiencyName,
+  );
+}
+
+/**
+ * Пометка инструмента в выборе.
+ * @param choice - выбор
+ * @param context - что уже есть у персонажа
+ * @param tool - название инструмента
+ */
+function getToolOptionState(
+  choice: SheetChoice,
+  context: ChoiceContext,
+  tool: string,
+): Pick<SheetChoiceOption, 'hint' | 'disabled'> {
+  const isOwned = includesTool(getOwnedTools(context), tool);
+  const isExpert = isOwned && includesTool(context.toolExpertise, tool);
+
+  if (isExpert && (choice.grantsExpertise || choice.expertiseIfProficient)) {
+    return { hint: CHOICE_HINTS.expertise, disabled: true };
+  }
+
+  if (!isOwned && choice.onlyIfProficient) {
+    return { disabled: true };
+  }
+
+  if (choice.grantsExpertise) {
+    return {};
+  }
+
+  if (isOwned && choice.expertiseIfProficient) {
+    return { hint: CHOICE_HINTS.becomesExpertise };
+  }
+
+  // Вписанное игроком взять можно: выбор и оформит это владение
+  return includesTool(context.tools, tool)
+    ? { hint: CHOICE_HINTS.proficient, disabled: true }
+    : {};
+}
+
+/**
  * Пометка навыка в выборе.
  * @param choice - выбор
+ * @param kind - вид варианта: владение или компетентность
  * @param context - что уже есть у персонажа
  * @param skill - навык варианта
  */
 function getSkillOptionState(
   choice: SheetChoice,
+  kind: ChoiceKind,
   context: ChoiceContext,
   skill: SkillKey,
 ): Pick<SheetChoiceOption, 'hint' | 'disabled'> {
   const proficiency = context.skills[skill] ?? 'none';
 
-  if (choice.kind === 'expertise') {
+  if (kind === 'expertise') {
     if (proficiency === 'expertise') {
       return { hint: CHOICE_HINTS.expertise, disabled: true };
     }
 
-    return proficiency === 'proficient' ? {} : { disabled: true };
+    // «Получаете владение, и бонус мастерства удваивается»: без отметки
+    // «только то, чем владеет» выбор даёт и владение, и компетентность
+    return proficiency === 'proficient' || !choice.onlyIfProficient
+      ? {}
+      : { disabled: true };
   }
 
   if (!isSkillProficient(proficiency)) {
@@ -584,14 +883,15 @@ function decorateChoiceOption(
     return { ...option, hint: CHOICE_HINTS.taken, disabled: true };
   }
 
-  const skill = toSkillKey(option.value);
+  const { kind, value } = resolveChoiceValue(choice.kinds, option.value);
+  const skill = toSkillKey(value);
 
-  if ((choice.kind === 'skill' || choice.kind === 'expertise') && skill) {
-    return { ...option, ...getSkillOptionState(choice, context, skill) };
+  if ((kind === 'skill' || kind === 'expertise') && skill) {
+    return { ...option, ...getSkillOptionState(choice, kind, context, skill) };
   }
 
-  if (choice.kind === 'savingThrow') {
-    const ability = toAbilityKey(option.value);
+  if (kind === 'savingThrow') {
+    const ability = toAbilityKey(value);
 
     return ability && context.savingThrows.includes(ability)
       ? {
@@ -602,11 +902,12 @@ function decorateChoiceOption(
       : option;
   }
 
-  if (choice.kind === 'language' || choice.kind === 'tool') {
-    const owned =
-      choice.kind === 'language' ? context.languages : context.tools;
+  if (kind === 'tool') {
+    return { ...option, ...getToolOptionState(choice, context, option.label) };
+  }
 
-    const isOwned = owned.some(
+  if (kind === 'language') {
+    const isOwned = context.languages.some(
       (name) => name.toLowerCase() === option.label.toLowerCase(),
     );
 
@@ -615,13 +916,51 @@ function decorateChoiceOption(
       : option;
   }
 
-  if (choice.kind === 'spell' || choice.kind === 'cantrip') {
+  if (kind === 'spell' || kind === 'cantrip') {
     return context.spellNames.includes(option.label.toLowerCase())
       ? { ...option, hint: CHOICE_HINTS.known, disabled: true }
       : option;
   }
 
   return option;
+}
+
+/**
+ * Варианты одного вида, известные без запроса к справочнику: перечисленные
+ * записью, все значения вида либо инструменты, которыми персонаж уже владеет;
+ * null — варианты вида нужно искать. Запись, перечислившая варианты только
+ * одного вида, остальные виды не ограничивает: «Акробатика, Выступление или
+ * язык на ваш выбор».
+ * @param choice - выбор
+ * @param kind - вид
+ * @param context - что уже есть у персонажа
+ */
+function getKindOptions(
+  choice: SheetChoice,
+  kind: ChoiceKind,
+  context: ChoiceContext,
+): Array<ChoiceListedOption> | null {
+  const listed = choice.options.filter(
+    (option) => resolveChoiceValue(choice.kinds, option.value).kind === kind,
+  );
+
+  if (listed.length) {
+    return listed;
+  }
+
+  if (kind === 'tool' && choice.onlyIfProficient) {
+    return getOwnedTools(context).map((name) => ({
+      value: toChoiceAnswer(choice, kind, name),
+      label: name,
+    }));
+  }
+
+  return (
+    getDefaultChoiceValues(kind)?.map((value) => ({
+      value,
+      label: getChoiceValueLabel(kind, value),
+    })) ?? null
+  );
 }
 
 /**
@@ -635,18 +974,62 @@ export function getStaticChoiceOptions(
   choice: SheetChoice,
   context: ChoiceContext,
 ): Array<SheetChoiceOption> | null {
-  const listed = choice.options.length
-    ? choice.options
-    : getDefaultChoiceValues(choice.kind)?.map((value) => ({
-        value,
-        label: getChoiceValueLabel(choice.kind, value),
-      }));
+  const lists = choice.kinds.flatMap((kind) => {
+    const options = getKindOptions(choice, kind, context);
 
-  if (!listed) {
-    return null;
+    return options ? [options] : [];
+  });
+
+  return lists.length
+    ? lists
+        .flat()
+        .map((option) => decorateChoiceOption(choice, context, option))
+    : null;
+}
+
+/**
+ * Виды выбора, варианты которых ищут в справочнике.
+ * @param choice - выбор
+ * @param context - что уже есть у персонажа
+ */
+export function getSearchedChoiceKinds(
+  choice: SheetChoice,
+  context: ChoiceContext,
+): Array<ChoiceKind> {
+  return choice.kinds.filter(
+    (kind) => getKindOptions(choice, kind, context) === null,
+  );
+}
+
+/**
+ * Подсказка поля, когда варианты выбора есть только в справочнике.
+ * @param kinds - виды, которые ищут в справочнике
+ */
+export function getChoiceSearchPlaceholder(
+  kinds: ReadonlyArray<ChoiceKind>,
+): string {
+  return kinds.some((kind) => kind === 'spell' || kind === 'cantrip')
+    ? CHOICE_TEXT.spellSearchHint
+    : CHOICE_TEXT.searchHint;
+}
+
+/**
+ * Пояснение смешанного выбора: что из него ищут в справочнике.
+ * @param kinds - виды, которые ищут в справочнике
+ */
+export function getMixedSearchHint(kinds: ReadonlyArray<ChoiceKind>): string {
+  const hasTools = kinds.includes('tool');
+  const hasWeapons = kinds.includes('weapon');
+
+  if (hasTools && hasWeapons) {
+    return CHOICE_TEXT.mixedSearchHint;
   }
 
-  return listed.map((option) => decorateChoiceOption(choice, context, option));
+  if (hasTools) {
+    return CHOICE_TEXT.toolSearchHint;
+  }
+
+  return hasWeapons ? CHOICE_TEXT.weaponSearchHint : CHOICE_TEXT.searchHint;
 }
 
 /**
@@ -667,8 +1050,77 @@ export function decorateChoiceOptions(
 }
 
 /**
- * Выдачи владений из ответа на выбор. Навык, которым персонаж уже владеет,
- * при `expertiseIfProficient` становится компетентностью.
+ * Выдачи навыков: уже имеющееся владение при `expertiseIfProficient`
+ * становится компетентностью.
+ * @param choice - выбор
+ * @param kind - владение или компетентность
+ * @param answers - выбранные навыки
+ * @param context - что уже есть у персонажа без источника
+ */
+function getGrantedSkills(
+  choice: SheetChoice,
+  kind: 'skill' | 'expertise',
+  answers: ReadonlyArray<string>,
+  context: ChoiceContext,
+): Pick<GrantedProficiencies, 'skills' | 'expertise'> {
+  const skills = answers.flatMap((value) => {
+    const key = toSkillKey(value);
+
+    return key ? [key] : [];
+  });
+
+  if (kind === 'expertise') {
+    return {
+      skills: choice.onlyIfProficient
+        ? []
+        : skills.filter((skill) => !isSkillProficient(context.skills[skill])),
+      expertise: skills,
+    };
+  }
+
+  return {
+    skills: skills.filter(
+      (skill) =>
+        !choice.expertiseIfProficient
+        || !isSkillProficient(context.skills[skill]),
+    ),
+    expertise: choice.expertiseIfProficient
+      ? skills.filter((skill) => context.skills[skill] === 'proficient')
+      : [],
+  };
+}
+
+/**
+ * Выдачи инструментов: владение и, если выбор её даёт, компетентность.
+ * @param choice - выбор
+ * @param tools - названия инструментов
+ * @param context - что уже есть у персонажа без источника
+ */
+function getGrantedTools(
+  choice: SheetChoice,
+  tools: ReadonlyArray<string>,
+  context: ChoiceContext,
+): Pick<GrantedProficiencies, 'tools' | 'toolExpertise'> {
+  if (choice.grantsExpertise) {
+    return {
+      tools: choice.onlyIfProficient ? [] : [...tools],
+      toolExpertise: [...tools],
+    };
+  }
+
+  const owned = getOwnedTools(context);
+
+  return {
+    tools: [...tools],
+    toolExpertise: choice.expertiseIfProficient
+      ? tools.filter((tool) => includesTool(owned, tool))
+      : [],
+  };
+}
+
+/**
+ * Выдачи владений из ответа на выбор. В смешанном выборе каждый ответ
+ * разбирается по своему виду.
  * @param choice - выбор
  * @param answers - выбранные значения
  * @param context - что уже есть у персонажа без источника
@@ -678,57 +1130,55 @@ export function getChoiceGrantedProficiencies(
   answers: ReadonlyArray<string>,
   context: ChoiceContext,
 ): GrantedProficiencies {
-  const granted = createEmptyGrantedProficiencies();
+  const resolved = answers.map((answer) => ({
+    ...resolveChoiceValue(choice.kinds, answer),
+    // Варианты мастерской называют инструмент и оружие адресом записи
+    label: getChoiceAnswerLabel(choice, answer),
+  }));
 
-  const skills = answers.flatMap((value) => {
-    const key = toSkillKey(value);
+  return mergeGrantedProficiencies(
+    ...choice.kinds.map((kind): GrantedProficiencies => {
+      const granted = createEmptyGrantedProficiencies();
+      const own = resolved.filter((answer) => answer.kind === kind);
+      const values = own.map((answer) => answer.value);
+      const labels = own.map((answer) => answer.label);
 
-    return key ? [key] : [];
-  });
+      switch (kind) {
+        case 'skill':
+        case 'expertise': {
+          return {
+            ...granted,
+            ...getGrantedSkills(choice, kind, values, context),
+          };
+        }
+        case 'savingThrow': {
+          return {
+            ...granted,
+            savingThrows: values.flatMap((value) => {
+              const key = toAbilityKey(value);
 
-  switch (choice.kind) {
-    case 'skill': {
-      return {
-        ...granted,
-        skills: skills.filter(
-          (skill) =>
-            !choice.expertiseIfProficient
-            || !isSkillProficient(context.skills[skill]),
-        ),
-        expertise: choice.expertiseIfProficient
-          ? skills.filter((skill) => context.skills[skill] === 'proficient')
-          : [],
-      };
-    }
-    case 'expertise': {
-      return { ...granted, expertise: skills };
-    }
-    case 'savingThrow': {
-      return {
-        ...granted,
-        savingThrows: answers.flatMap((value) => {
-          const key = toAbilityKey(value);
-
-          return key ? [key] : [];
-        }),
-      };
-    }
-    case 'language': {
-      return { ...granted, languages: answers.map(getLanguageLabel) };
-    }
-    case 'tool': {
-      return { ...granted, tools: [...answers] };
-    }
-    case 'weapon': {
-      return { ...granted, weapons: [...answers] };
-    }
-    case 'armor': {
-      return { ...granted, armor: toArmorGroupNames(answers) };
-    }
-    default: {
-      return granted;
-    }
-  }
+              return key ? [key] : [];
+            }),
+          };
+        }
+        case 'language': {
+          return { ...granted, languages: values.map(getLanguageLabel) };
+        }
+        case 'tool': {
+          return { ...granted, ...getGrantedTools(choice, labels, context) };
+        }
+        case 'weapon': {
+          return { ...granted, weapons: labels };
+        }
+        case 'armor': {
+          return { ...granted, armor: toArmorGroupNames(values) };
+        }
+        default: {
+          return granted;
+        }
+      }
+    }),
+  );
 }
 
 /**
@@ -922,6 +1372,42 @@ export function getPendingChoices(
 }
 
 /**
+ * Источники, у которых после повышения уровня вырос выбор или открылся
+ * новый: манёвры, воззвания, инфузии. Источники, взятые самим повышением,
+ * сюда не входят.
+ * @param before - лист до повышения
+ * @param after - лист после повышения
+ */
+export function getGrownSourceIds(
+  before: SheetDocument,
+  after: SheetDocument,
+): Array<string> {
+  const previous = new Map(before.sources.map((source) => [source.id, source]));
+
+  return after.sources.flatMap((source) => {
+    const old = previous.get(source.id);
+
+    if (!old) {
+      return [];
+    }
+
+    const counts = new Map(
+      getSourceChoices(old, getSourceLevel(before, old)).map((choice) => [
+        choice.key,
+        choice.count,
+      ]),
+    );
+
+    const isGrown = getSourceChoices(
+      source,
+      getSourceLevel(after, source),
+    ).some((choice) => choice.count > (counts.get(choice.key) ?? 0));
+
+    return isGrown ? [source.id] : [];
+  });
+}
+
+/**
  * Карточка справочника, описывающая вариант выбора: заклинания, черты и
  * особенности называются адресом, инструменты и оружие — адресом из поиска.
  * @param kind - вид выбора
@@ -983,17 +1469,21 @@ export function getChoiceOptionGroup(
 
 /**
  * Вариант выбора с группой и карточкой описания.
- * @param kind - вид выбора
+ * @param kinds - виды выбора
  * @param option - вариант
  * @param url - адрес записи из поиска по справочнику
  */
 export function withChoiceOptionDetail(
-  kind: ChoiceKind,
+  kinds: ReadonlyArray<ChoiceKind>,
   option: SheetChoiceOption,
   url?: string,
 ): SheetChoiceOption {
-  const detail = getChoiceOptionDetail(kind, option.value, url);
-  const group = getChoiceOptionGroup(kind, option.value);
+  const { kind, value } = resolveChoiceValue(kinds, option.value);
+  const detail = getChoiceOptionDetail(kind, value, url);
+
+  const group =
+    getChoiceOptionGroup(kind, value)
+    ?? (kinds.length > 1 ? CHOICE_KIND_LABELS[kind] : undefined);
 
   return {
     ...option,

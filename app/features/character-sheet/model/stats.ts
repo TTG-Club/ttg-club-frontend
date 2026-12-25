@@ -14,6 +14,7 @@ import type {
   SheetStats,
   SkillKey,
   SpeedKey,
+  WeaponEffects,
 } from './types';
 
 import { clamp, uniq } from 'es-toolkit';
@@ -40,6 +41,7 @@ import {
   UNARMORED_ARMOR_CLASS,
 } from './constants';
 import { createFormulaContext } from './counters';
+import { getEffectDamage } from './effectDamage';
 import {
   applyCarriedChanges,
   collectAppliedEffects,
@@ -49,6 +51,7 @@ import {
   getEffectFlags,
   getEffectValue,
   getSheetArmorState,
+  isItemMechanicsActive,
   isSavingThrowAutoFailed,
 } from './effects';
 import {
@@ -427,6 +430,9 @@ function getEffectiveSpeeds(
     context,
   );
 
+  // «Полёт равен скорости ходьбы» эффектом: `@speed.walk`
+  const extraContext: FormulaContext = { ...context, speeds: { walk } };
+
   const extra = (key: (typeof EXTRA_SPEED_KEYS)[number]): number => {
     const fromModifiers = modifiers.reduce((best, speed) => {
       if (!speed || key === 'burrow') {
@@ -448,7 +454,7 @@ function getEffectiveSpeeds(
       Math.max(document.speeds[key], fromModifiers)
         + getSpeedBonusesTotal(document, key),
       armor,
-      context,
+      extraContext,
     );
   };
 
@@ -596,7 +602,18 @@ export function getSheetStats(document: SheetDocument): SheetStats {
     baseContext,
   );
 
-  const context: FormulaContext = { ...baseContext, proficiencyBonus };
+  const speedContext: FormulaContext = { ...baseContext, proficiencyBonus };
+
+  const speeds = getEffectiveSpeeds(
+    document,
+    carriers,
+    armor,
+    speedContext,
+    flags,
+    getCarryingSpeedPenalty(encumbrance, isArmorHeavy),
+  );
+
+  const context: FormulaContext = { ...speedContext, speeds };
   const modifiers = getSourceModifiers(document);
   const mod = (key: AbilityKey): number => getAbilityModifier(abilities[key]);
 
@@ -769,14 +786,7 @@ export function getSheetStats(document: SheetDocument): SheetStats {
       ]),
     ),
     passivePerception: PASSIVE_CHECK_BASE + (skills.PERCEPTION ?? 0),
-    speeds: getEffectiveSpeeds(
-      document,
-      carriers,
-      armor,
-      context,
-      flags,
-      getCarryingSpeedPenalty(encumbrance, isArmorHeavy),
-    ),
+    speeds,
     senses: getEffectiveSenses(document, carriers, armor, context),
     telepathy: Math.max(
       0,
@@ -834,18 +844,11 @@ export function getSheetStats(document: SheetDocument): SheetStats {
       WISDOM: getSpellcasting('WISDOM'),
       CHARISMA: getSpellcasting('CHARISMA'),
     },
-    meleeAttackBonus: getEffectValue(
-      carriers,
-      EFFECT_KEYS.meleeAttack,
-      0,
-      armor,
-      context,
-    ),
-    rangedAttackBonus: getEffectValue(
-      carriers,
-      EFFECT_KEYS.rangedAttack,
-      0,
-      armor,
+    weaponEffects: getWeaponEffects(document, carriers, armor, context),
+    spellDamage: getEffectDamage(
+      [EFFECT_KEYS.spellDamage, EFFECT_KEYS.allDamage].flatMap((key) =>
+        getCarriedChanges(carriers, key, armor),
+      ),
       context,
     ),
     flags,
@@ -856,6 +859,70 @@ export function getSheetStats(document: SheetDocument): SheetStats {
     unproficientArmor: unproficientArmor.map((item) => item.id),
     attunement: getAttunementBreakdown(document, mod),
   };
+}
+
+/**
+ * Прибавки эффектов к атаке и урону каждого оружия: общие для рукопашного
+ * или дальнобойного и свои эффекты предмета «только этим предметом».
+ * @param document - лист персонажа
+ * @param carriers - носители эффектов
+ * @param armor - состояние доспеха
+ * @param context - значения листа для формул
+ */
+function getWeaponEffects(
+  document: SheetDocument,
+  carriers: ReadonlyArray<EffectCarrier>,
+  armor: SheetArmorState,
+  context: FormulaContext,
+): Record<string, WeaponEffects> {
+  return Object.fromEntries(
+    document.inventory.flatMap((item) => {
+      if (!item.weapon) {
+        return [];
+      }
+
+      const { isRanged } = item.weapon;
+
+      const ownCarriers: Array<EffectCarrier> = isItemMechanicsActive(item)
+        ? [
+            {
+              kind: 'item',
+              name: item.name,
+              effects: item.activeEffects,
+              classId: null,
+            },
+          ]
+        : [];
+
+      const attack = applyCarriedChanges(
+        0,
+        [
+          ...getCarriedChanges(
+            carriers,
+            isRanged ? EFFECT_KEYS.rangedAttack : EFFECT_KEYS.meleeAttack,
+            armor,
+          ),
+          ...getCarriedChanges(ownCarriers, EFFECT_KEYS.itemAttack, armor),
+        ],
+        context,
+      ).value;
+
+      const damage = getEffectDamage(
+        [
+          ...getCarriedChanges(
+            carriers,
+            isRanged ? EFFECT_KEYS.rangedDamage : EFFECT_KEYS.meleeDamage,
+            armor,
+          ),
+          ...getCarriedChanges(carriers, EFFECT_KEYS.allDamage, armor),
+          ...getCarriedChanges(ownCarriers, EFFECT_KEYS.itemDamage, armor),
+        ],
+        context,
+      );
+
+      return [[item.id, { attack, damage }]];
+    }),
+  );
 }
 
 /**

@@ -14,9 +14,9 @@ import { clamp } from 'es-toolkit';
 import {
   getSourceAbilityIncreases,
   getSourceAbilityLimit,
-  getSourceChoices,
   getSourceGrantedProficiencies,
   getSourceLevel,
+  getSourceSpellcastingAbility,
 } from './choices';
 import {
   ABILITY_KEYS,
@@ -25,8 +25,9 @@ import {
   RACE_ABILITY_VARIANT_ITEM_PREFIX,
 } from './constants';
 import { syncSourceResources } from './counters';
+import { syncGrantedSpells, syncSourceGrantedSpells } from './grantedSpells';
 import { applyProficiencyGrant, removeProficiencyGrant } from './grants';
-import { createSheetElementId, toAbilityKey } from './utils';
+import { createSheetElementId } from './utils';
 
 /*
  * Источники механики на листе: добавление, пересчёт после ответа на выбор и
@@ -157,21 +158,51 @@ function applySourceSpellcastingAbility(
     return document;
   }
 
-  const choice = getSourceChoices(
+  const ability = getSourceSpellcastingAbility(
     source,
     getSourceLevel(document, source),
-  ).find((candidate) => candidate.kind === 'spellcastingAbility');
-
-  const ability =
-    toAbilityKey(source.mechanics?.spells?.spellcastingAbility)
-    ?? toAbilityKey(choice ? source.choiceAnswers[choice.key]?.[0] : null);
+  );
 
   return ability ? { ...document, spellcastingAbility: ability } : document;
 }
 
 /**
+ * Снимает заклинательную характеристику, которую дали снятые источники, и
+ * берёт её у первого оставшегося источника, где она есть. Характеристику,
+ * которой у снятых источников нет, выбрал игрок — она остаётся.
+ * @param before - лист до снятия
+ * @param after - лист без снятых источников
+ * @param removedIds - идентификаторы снятых источников
+ */
+function releaseSpellcastingAbility(
+  before: SheetDocument,
+  after: SheetDocument,
+  removedIds: ReadonlySet<string>,
+): SheetDocument {
+  const ability = before.spellcastingAbility;
+
+  const isReleased =
+    ability !== null
+    && before.sources.some(
+      (source) =>
+        removedIds.has(source.id)
+        && getSourceSpellcastingAbility(source, getSourceLevel(before, source))
+          === ability,
+    );
+
+  if (!isReleased) {
+    return after;
+  }
+
+  return after.sources.reduce(applySourceSpellcastingAbility, {
+    ...after,
+    spellcastingAbility: null,
+  });
+}
+
+/**
  * Применяет источник к листу заново: владения, прибавки к характеристикам,
- * ресурсы и заклинательную характеристику.
+ * ресурсы, заклинательную характеристику и заклинания без выбора.
  * @param document - лист персонажа
  * @param sourceId - идентификатор источника
  */
@@ -194,8 +225,11 @@ export function applySource(
   const withAbilities = applySourceAbilityIncreases(granted, source);
   const current = findSource(withAbilities, sourceId) ?? source;
 
-  return applySourceSpellcastingAbility(
-    syncSourceResources(withAbilities, current),
+  return syncSourceGrantedSpells(
+    applySourceSpellcastingAbility(
+      syncSourceResources(withAbilities, current),
+      current,
+    ),
     current,
   );
 }
@@ -245,7 +279,7 @@ export function getSourceTree(
 
 /**
  * Снимает источники и всё, что появилось из их выборов: владения, прибавки
- * к характеристикам, ресурсы и заклинания.
+ * к характеристикам, ресурсы, заклинания и заклинательную характеристику.
  * @param document - лист персонажа
  * @param sourceIds - идентификаторы источников
  */
@@ -275,7 +309,7 @@ export function removeSources(
     return { ...removeProficiencyGrant(current, id), abilities };
   }, document);
 
-  return {
+  const remaining: SheetDocument = {
     ...stripped,
     sources: stripped.sources.filter((source) => !ids.has(source.id)),
     resources: stripped.resources.filter(
@@ -285,6 +319,12 @@ export function removeSources(
       (spell) => !spell.sourceId || !ids.has(spell.sourceId),
     ),
   };
+
+  // Заклинание, которое выдавали и снятый, и оставшийся источник, остаётся
+  // за оставшимся
+  return syncGrantedSpells(
+    releaseSpellcastingAbility(document, remaining, ids),
+  );
 }
 
 /**
@@ -353,7 +393,56 @@ export function setSourceAnswers(
     }),
   );
 
-  return applySource(answered, sourceId);
+  return applySource(
+    updateAnsweredSpellAbility(document, answered, sourceId),
+    sourceId,
+  );
+}
+
+/**
+ * Переносит новый ответ о заклинательной характеристике на лист и на уже
+ * лежащие в книге заклинания источника. Характеристику, которую игрок
+ * поменял вручную, ответ не трогает.
+ * @param before - лист до ответа
+ * @param after - лист с ответом
+ * @param sourceId - идентификатор источника
+ */
+function updateAnsweredSpellAbility(
+  before: SheetDocument,
+  after: SheetDocument,
+  sourceId: string,
+): SheetDocument {
+  const previousSource = findSource(before, sourceId);
+  const nextSource = findSource(after, sourceId);
+
+  if (!previousSource || !nextSource) {
+    return after;
+  }
+
+  const previous = getSourceSpellcastingAbility(
+    previousSource,
+    getSourceLevel(before, previousSource),
+  );
+
+  const next = getSourceSpellcastingAbility(
+    nextSource,
+    getSourceLevel(after, nextSource),
+  );
+
+  if (previous === next) {
+    return after;
+  }
+
+  return {
+    ...after,
+    spellcastingAbility:
+      after.spellcastingAbility === previous ? next : after.spellcastingAbility,
+    spells: after.spells.map((spell) =>
+      spell.sourceId === sourceId && spell.spellcastingAbility === previous
+        ? { ...spell, spellcastingAbility: next }
+        : spell,
+    ),
+  };
 }
 
 /**
@@ -375,6 +464,12 @@ export function replaceSourceSpells(
       spell.sourceId !== sourceId || !removedUrls.includes(spell.url ?? ''),
   );
 
+  const source = findSource(document, sourceId);
+
+  const ability = source
+    ? getSourceSpellcastingAbility(source, getSourceLevel(document, source))
+    : null;
+
   const fresh = added.filter(
     (spell) =>
       !kept.some(
@@ -385,7 +480,14 @@ export function replaceSourceSpells(
 
   return {
     ...document,
-    spells: [...kept, ...fresh.map((spell) => ({ ...spell, sourceId }))],
+    spells: [
+      ...kept,
+      ...fresh.map((spell) => ({
+        ...spell,
+        sourceId,
+        spellcastingAbility: spell.spellcastingAbility ?? ability,
+      })),
+    ],
   };
 }
 

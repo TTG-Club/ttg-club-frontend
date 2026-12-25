@@ -58,12 +58,18 @@ import {
   toAbilityKey,
 } from './utils';
 
+/** Строка описания с размером упаковки: «{@b Количество:} 20 штук». */
+const PACK_SIZE_PATTERN = /^(?:\{@b Количество:\}\s*)?(\d+)\s+штук$/;
+
+/** Точность веса одной штуки из упаковки. */
+const PIECE_WEIGHT_PRECISION = 10_000;
+
 /** Разделитель частей подписи записи справочника. */
 const CAPTION_SEPARATOR = ' · ';
 
 /** Подпись круга заклинания в поиске. */
 function SPELL_LEVEL_CAPTION(level: number): string {
-  return level ? `${level} круг` : 'Заговор';
+  return level ? `${level} уровень` : 'Заговор';
 }
 
 /**
@@ -324,6 +330,26 @@ export function createSheetItem(name: string, url: string | null): SheetItem {
 }
 
 /**
+ * Сколько штук в записи снаряжения: стрелы и болты справочник описывает
+ * упаковкой — вес и цена указаны за неё целиком.
+ * @param description - описание записи
+ */
+function getPackSize(
+  description: ReadonlyArray<unknown> | null | undefined,
+): number {
+  for (const line of description ?? []) {
+    const match =
+      typeof line === 'string' ? PACK_SIZE_PATTERN.exec(line.trim()) : null;
+
+    if (match) {
+      return Math.max(1, Number(match[1]));
+    }
+  }
+
+  return 1;
+}
+
+/**
  * Предмет снаряжения из справочника: у оружия — урон и свойства, у доспеха —
  * КД и категория.
  * @param kind - раздел справочника
@@ -389,12 +415,17 @@ export async function loadCatalogItem(
   }
 
   const detail = await fetchCatalogEntry(option.url, sheetWeightDetailSchema);
+  const packSize = getPackSize(detail.description);
+  const cost = String(detail.price ?? '');
 
   return {
     ...item,
     name: detail.name?.rus || item.name,
-    weight: detail.weight ?? 0,
-    cost: String(detail.price ?? ''),
+    quantity: packSize,
+    weight:
+      Math.round(((detail.weight ?? 0) / packSize) * PIECE_WEIGHT_PRECISION)
+      / PIECE_WEIGHT_PRECISION,
+    cost: cost && packSize > 1 ? `${cost} за ${packSize} шт.` : cost,
   };
 }
 
@@ -416,6 +447,7 @@ export function createSheetSpell(name: string, url: string | null): SheetSpell {
     notes: '',
     sourceId: null,
     alwaysPrepared: false,
+    isGranted: false,
     spellcastingAbility: null,
     castingTime: '',
     range: '',

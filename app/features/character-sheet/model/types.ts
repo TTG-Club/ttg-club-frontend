@@ -108,6 +108,8 @@ export interface WeaponAttack {
   abilityModifier: number;
   proficiency: number;
   magicBonus: number;
+  /** Плоская прибавка эффектов к урону (ярость). */
+  effectDamageBonus: number;
 }
 
 /** Кости хитов одного размера. */
@@ -270,6 +272,8 @@ export interface SpellChoiceFilter {
   level: number | null;
   /** Наибольший круг; null — не задан. */
   maxLevel: number | null;
+  /** Коды школ магии (`DIVINATION`); пусто — любая. */
+  schools: Array<string>;
   /** Классы, из списков которых идёт выбор. */
   classes: Array<EntityRef>;
   /** Ключ выбора, ответ на который называет класс списка. */
@@ -283,7 +287,10 @@ export interface SpellChoiceFilter {
 export interface SheetChoice {
   /** Ключ выбора внутри источника: по нему лежат ответы. */
   key: string;
+  /** Основной вид выбора. */
   kind: ChoiceKind;
+  /** Все виды: у «навык или инструмент» их несколько, основной — первый. */
+  kinds: ReadonlyArray<ChoiceKind>;
   label: string;
   count: number;
   /** Перечисленные варианты; пусто — все значения своего вида. */
@@ -294,8 +301,10 @@ export interface SheetChoice {
   onlyIfNotProficient: boolean;
   /** Только то, чем персонаж уже владеет. */
   onlyIfProficient: boolean;
-  /** Владение навыком превращает выбор в компетентность. */
+  /** Уже имеющееся владение выбор превращает в компетентность. */
   expertiseIfProficient: boolean;
+  /** Выбор даёт компетентность, а не только владение. */
+  grantsExpertise: boolean;
   spellFilter: SpellChoiceFilter | null;
   /** Выбранные заклинания всегда подготовлены. */
   alwaysPrepared: boolean;
@@ -325,7 +334,12 @@ export interface ChoiceContext {
   skills: SkillProficiencies;
   savingThrows: ReadonlyArray<AbilityKey>;
   languages: ReadonlyArray<string>;
+  /** Инструменты, выданные другими источниками. */
   tools: ReadonlyArray<string>;
+  /** Инструменты, вписанные игроком: владение есть, но взять его можно. */
+  ownTools: ReadonlyArray<string>;
+  /** Инструменты с компетентностью; «*» — все. */
+  toolExpertise: ReadonlyArray<string>;
   spellNames: ReadonlyArray<string>;
   /** Ответы соседних выборов источника: взятое ими не предлагается. */
   takenValues: ReadonlyArray<string>;
@@ -345,6 +359,23 @@ export interface FormulaContext {
   abilityModifiers: Readonly<Record<AbilityKey, number>>;
   /** Уровни классов листа по идентификатору класса. */
   classLevels: Readonly<Record<string, number>>;
+  /** Скорости листа для `@speed.walk`; неизвестная делает формулу непонятной. */
+  speeds?: Readonly<Partial<Record<SpeedKey, number>>>;
+}
+
+/** Прибавка эффектов к урону: плоский бонус и дополнительный урон. */
+export interface EffectDamage {
+  bonus: number;
+  /** Дополнительные кости и урон с типом: «1к6+2»; '' — нет. */
+  extra: string;
+  /** Типы дополнительного урона подписью; '' — тип не назван. */
+  extraType: string;
+}
+
+/** Прибавки эффектов к броскам одним оружием. */
+export interface WeaponEffects {
+  attack: number;
+  damage: EffectDamage;
 }
 
 /** Состояние доспеха: категория надетой брони и наличие щита. */
@@ -439,8 +470,10 @@ export interface SheetStats {
   spellAttack: number | null;
   /** Сл и атака заклинаний от каждой характеристики (мультикласс, черты). */
   spellcastingByAbility: Record<AbilityKey, { saveDc: number; attack: number }>;
-  meleeAttackBonus: number;
-  rangedAttackBonus: number;
+  /** Прибавки эффектов к атаке и урону по идентификатору оружия. */
+  weaponEffects: Readonly<Record<string, WeaponEffects>>;
+  /** Прибавка эффектов к урону заклинаний. */
+  spellDamage: EffectDamage;
   flags: ReadonlySet<string>;
 }
 
@@ -471,6 +504,8 @@ export interface DamageRollSource {
   notation: string;
   /** Магический бонус оружия; 0 — бонуса нет. */
   weaponBonus: number;
+  /** Прибавка эффектов листа; 0 — нет. */
+  effectBonus: number;
   /** Характеристика, чей модификатор входит в урон; null — не входит. */
   ability: AbilityKey | null;
   /** Модификатор этой характеристики по правилам; 0 — не входит. */

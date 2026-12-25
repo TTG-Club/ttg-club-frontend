@@ -3,6 +3,7 @@ import type { Color, PDFDocument, PDFFont, PDFImage, PDFPage } from 'pdf-lib';
 import type { SpellDetail } from '~character/model';
 import type { ContentDescription } from '~content/model';
 
+import type { RaceTrait } from '../raceTraits';
 import type { SheetClassDetail, SheetDocument } from '../schema';
 import type { ClassProgression, SheetStats } from '../types';
 
@@ -31,6 +32,9 @@ export interface PdfCatalog {
 
   /** Описания предметов по адресу. */
   items: ReadonlyMap<string, ContentDescription>;
+
+  /** Умения расы листа из её карточки; пусто — расы нет или не загрузилась. */
+  raceTraits: ReadonlyArray<RaceTrait>;
 }
 
 /** Всё, что нужно страницам: документ, его итоги и справочник. */

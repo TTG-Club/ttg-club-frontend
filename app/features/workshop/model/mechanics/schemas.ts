@@ -216,6 +216,9 @@ export const proficienciesFormSchema = z.object({
   skills: formCodes,
   tools: entityRefsFormSchema,
   languages: formCodes,
+  otherLanguages: formCodes,
+  toolExpertise: entityRefsFormSchema,
+  allToolsExpertise: z.boolean(),
 });
 
 export type ProficienciesForm = z.infer<typeof proficienciesFormSchema>;
@@ -350,6 +353,18 @@ const loadFlag = z
   .nullish()
   .catch(null)
   .transform((value) => value === true);
+
+/** Список непустых строк без повторов. */
+const loadTexts = z
+  .unknown()
+  .optional()
+  .transform((value) => [
+    ...new Set(
+      (Array.isArray(value) ? value : []).filter(
+        (text): text is string => typeof text === 'string' && text !== '',
+      ),
+    ),
+  ]);
 
 /**
  * Код из известного набора; неизвестное значение — пусто.
@@ -649,6 +664,9 @@ const proficienciesLoadSchema = loadBlock({
   skills: loadCodes(MECHANICS_CODES.skill),
   tools: entityRefsLoadSchema,
   languages: loadCodes(MECHANICS_CODES.language),
+  otherLanguages: loadTexts,
+  toolExpertise: entityRefsLoadSchema,
+  allToolsExpertise: loadFlag,
 });
 
 /** Список класса целиком из ответа сервера или новый. */

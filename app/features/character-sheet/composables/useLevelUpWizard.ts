@@ -27,8 +27,10 @@ import {
   getClassLevelFeatures,
   getClassSpellGrowth,
   getFirstClassMechanics,
+  getGrownSourceIds,
   getHitPointGain,
   getMulticlassMechanics,
+  getPendingChoices,
   getSheetStats,
   LEVEL_UP_TEXT,
   loadClassDetails,
@@ -57,6 +59,8 @@ export interface LevelUpStep {
   features: Array<LevelUpFeature>;
   /** Источники, добавленные шагом. */
   sourceIds: Array<string>;
+  /** Взятые раньше источники, у которых на этом уровне вырос выбор. */
+  grownSourceIds: Array<string>;
   /** Источник «Увеличения характеристик» или взятой вместо него черты. */
   improvementSourceId: string | null;
   isFeatImprovement: boolean;
@@ -143,6 +147,21 @@ export const useLevelUpWizard = createSharedComposable(() => {
   const currentStep = computed(() => steps.value.at(-1) ?? null);
 
   const draft = computed(() => currentStep.value?.after ?? document.value);
+
+  /** На взятых уровнях остались выборы без ответа. */
+  const hasPendingChoices = computed(() => {
+    const stepSourceIds = new Set(
+      steps.value.flatMap((step) => [
+        ...step.sourceIds,
+        ...step.grownSourceIds,
+        step.improvementSourceId,
+      ]),
+    );
+
+    return getPendingChoices(draft.value).some(({ source }) =>
+      stepSourceIds.has(source.id),
+    );
+  });
 
   const sheetClass = computed(
     () =>
@@ -324,6 +343,15 @@ export const useLevelUpWizard = createSharedComposable(() => {
 
     const allSources = improvement ? [...sources, improvement] : sources;
 
+    const after = applyLevelUpStep(before, {
+      classId: owner.id,
+      newClass: existing ? null : owner,
+      classLevel,
+      hitPointGain,
+      subclass,
+      sources: allSources,
+    });
+
     return {
       classId: owner.id,
       className: owner.name,
@@ -332,16 +360,10 @@ export const useLevelUpWizard = createSharedComposable(() => {
       roll,
       subclass,
       before,
-      after: applyLevelUpStep(before, {
-        classId: owner.id,
-        newClass: existing ? null : owner,
-        classLevel,
-        hitPointGain,
-        subclass,
-        sources: allSources,
-      }),
+      after,
       features,
       sourceIds: allSources.map((source) => source.id),
+      grownSourceIds: getGrownSourceIds(before, after),
       improvementSourceId: improvement?.id ?? null,
       isFeatImprovement: false,
       hitPointGain,
@@ -674,6 +696,7 @@ export const useLevelUpWizard = createSharedComposable(() => {
     steps,
     currentStep,
     draft,
+    hasPendingChoices,
     sheetClass,
     subclassLevel,
     archetypeOptions,

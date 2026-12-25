@@ -19,6 +19,7 @@ export const useSheetStats = createSharedComposable(() => {
   const formulaContext = computed(() => ({
     ...createFormulaContext(document.value, stats.value.abilities),
     proficiencyBonus: stats.value.proficiencyBonus,
+    speeds: stats.value.speeds,
   }));
 
   const grantedProficiencies = computed(() =>

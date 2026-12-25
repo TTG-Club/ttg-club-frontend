@@ -388,6 +388,12 @@ export const sheetSpellSchema = z.object({
   sourceId: z.string().nullable().catch(null),
   /** Заклинание всегда подготовлено и не занимает места в пределе. */
   alwaysPrepared: z.boolean().catch(false),
+  /**
+   * Заклинание выдано источником без выбора (`mechanics.spells`, таблица
+   * заклинаний архетипа): лист сам добавляет его по уровню и снимает вместе
+   * с источником.
+   */
+  isGranted: z.boolean().catch(false),
   /** Своя заклинательная характеристика; null — как у класса. */
   spellcastingAbility: abilityKeySchema.nullable().catch(null),
   /* Характеристики и описание своего заклинания; у справочного пусто. */
@@ -564,6 +570,8 @@ export const proficiencyGrantSchema = z.object({
   armor: lenientList(z.string()),
   weapons: lenientList(z.string()),
   tools: lenientList(z.string()),
+  /** Инструменты с компетентностью; «*» — все, которыми персонаж владеет. */
+  toolExpertise: lenientList(z.string()),
   languages: lenientList(z.string()),
 });
 
@@ -663,6 +671,8 @@ export const sheetDocumentSchema = z.object({
   /* Поля механики: у листов до неё их нет, и они открываются пустыми. */
   sources: lenientList(sheetSourceSchema),
   proficiencyGrants: lenientList(proficiencyGrantSchema),
+  /** Инструменты, компетентность в которых отметил сам игрок. */
+  ownToolExpertise: lenientList(z.string().trim().min(1)),
   /** Свои эффекты и наложенные состояния. */
   activeEffects: catalogEffectsSchema,
   exhaustion: integerSchema.min(0).max(MAX_EXHAUSTION_LEVEL).catch(0),
@@ -913,6 +923,7 @@ export type ClassTableColumn = z.infer<typeof classTableColumnSchema>;
  */
 export const sheetClassDetailSchema = classDetailSchema.extend({
   spellAbility: abilityKeySchema.nullish(),
+  spellcasterType: z.string().nullish(),
   availableSkillsRaw: z.array(z.string()).nullish(),
   enabledArhitypeLevel: z.number().nullish(),
   tableColumns: z.array(classTableColumnSchema).nullish(),
@@ -946,6 +957,8 @@ export const sheetWeightDetailSchema = z.object({
   weight: z.number().nullish(),
   // Цена снаряжения приходит текстом («5 зм»), но схема API её не обещает
   price: z.union([z.string(), z.number()]).nullish(),
+  // Размер упаковки («Количество: 20 штук») записан только в описании
+  description: z.array(z.unknown()).nullish().catch(null),
 });
 
 /** Заклинание для листа: ритуал и концентрация есть уже в списке. */

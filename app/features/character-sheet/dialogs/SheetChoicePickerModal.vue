@@ -15,7 +15,12 @@
   } from '~content/entity-drawer';
 
   import { useChoicePool } from '../composables';
-  import { CHOICE_TEXT, SHEET_ICON } from '../model';
+  import {
+    CHOICE_TEXT,
+    getChoiceSearchPlaceholder,
+    getMixedSearchHint,
+    SHEET_ICON,
+  } from '../model';
 
   /** Строка списка: вариант с состоянием выбора. */
   interface OptionRow {
@@ -67,29 +72,51 @@
 
   const isWide = useMediaQuery(LAYOUT_DRAWER_QUERY);
 
-  const { options, needsSearch, searchTerm, isLoading, reset } = useChoicePool(
+  const {
+    staticOptions,
+    searchOptions,
+    needsSearch,
+    searchKinds,
+    searchTerm,
+    isLoading,
+    reset,
+  } = useChoicePool(
     () => document,
     () => source,
     () => choice,
   );
 
-  /** Поиск по справочнику или отбор среди перечисленных вариантов. */
+  const options = computed(() => [
+    ...staticOptions.value,
+    ...searchOptions.value,
+  ]);
+
+  /**
+   * Одна строка на отбор среди перечисленных вариантов и на поиск по
+   * справочнику: у «навык или инструмент» нужно и то и другое.
+   */
   const term = computed({
-    get: () => (needsSearch.value ? searchTerm.value : localTerm.value),
+    get: () => localTerm.value,
     set: (value: string) => {
+      localTerm.value = value;
+
       if (needsSearch.value) {
         searchTerm.value = value;
-      } else {
-        localTerm.value = value;
       }
     },
   });
 
+  const isMixedSearch = computed(
+    () => needsSearch.value && staticOptions.value.length > 0,
+  );
+
   const searchPlaceholder = computed(() =>
-    needsSearch.value
-      ? CHOICE_TEXT.spellSearchHint
+    needsSearch.value && !isMixedSearch.value
+      ? getChoiceSearchPlaceholder(searchKinds.value)
       : CHOICE_TEXT.searchPlaceholder,
   );
+
+  const mixedSearchHint = computed(() => getMixedSearchHint(searchKinds.value));
 
   const isMultiple = computed(() => choice.count !== 1);
   const isFull = computed(() => selected.value.length >= choice.count);
@@ -118,15 +145,19 @@
   const filtered = computed(() => {
     const query = localTerm.value.trim().toLowerCase();
 
-    if (needsSearch.value || !query) {
+    if (!query) {
       return options.value;
     }
 
-    return options.value.filter(
-      (option) =>
-        option.label.toLowerCase().includes(query)
-        || (option.caption ?? '').toLowerCase().includes(query),
-    );
+    // Найденное справочником уже отобрано запросом
+    return [
+      ...staticOptions.value.filter(
+        (option) =>
+          option.label.toLowerCase().includes(query)
+          || (option.caption ?? '').toLowerCase().includes(query),
+      ),
+      ...searchOptions.value,
+    ];
   });
 
   const displayed = computed(() =>
@@ -339,6 +370,13 @@
         :loading="isLoading"
         class="w-full"
       />
+
+      <p
+        v-if="isMixedSearch"
+        class="text-xs text-muted"
+      >
+        {{ mixedSearchHint }}
+      </p>
 
       <UTabs
         v-if="isMultiple"
