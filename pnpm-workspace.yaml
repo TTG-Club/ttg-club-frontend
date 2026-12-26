@@ -1,6 +1,9 @@
 shellEmulator: true
 
 overrides:
+  # GHSA-67qx-9g9r-35qr: domutils < 4.1.0 — DoS по памяти в getFeed().
+  # Приходит транзитивно (htmlparser2, postcss-html → htmlparser2), исправления в 3.x нет.
+  domutils: ^4.1.0
   esbuild: '>=0.28.1'
   # Dev-инструмент devframe тянет h3@2.0.1-rc, который при shamefully-hoist
   # поднимается в корень и ломает Nitro-сервер (TypeError getSetCookie в
