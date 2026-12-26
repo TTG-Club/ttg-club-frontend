@@ -13,6 +13,7 @@ import type {
   TREASURY_COINS,
   TREASURY_KINDS,
 } from './constants';
+import type { AbilityRaceBase } from './schema';
 
 /** Запрос безумия: без вида бэкенд выбирает его сам. */
 export interface MadnessRequest {
@@ -110,6 +111,43 @@ export type AbilitySplit = (typeof ABILITY_SPLITS)[number]['value'];
 
 /** Значения характеристик; без значения — характеристика не назначена. */
 export type AbilityScores = Partial<Record<AbilityKey, number>>;
+
+/** Характеристика каждой ячейки; пусто — ещё не назначена. */
+export type AbilitySlotKeys = Array<AbilityKey | undefined>;
+
+/** Правила «покупки»: сколько очков и в каких границах значения. */
+export interface PointBuySettings {
+  points: number;
+  min: number;
+  max: number;
+}
+
+/** Настройки калькулятора характеристик. */
+export interface AbilitySettings {
+  pointBuy: PointBuySettings;
+  /** Шесть значений стандартного набора. */
+  standard: ReadonlyArray<number>;
+  /** Броски достаются характеристикам по порядку, без сортировки. */
+  isRollOrder: boolean;
+}
+
+/** Выбор расы: сама раса, подраса и распределение бонусов на выбор. */
+export interface AbilityRaceChoice {
+  raceUrl?: string;
+  subraceUrl?: string;
+  split?: AbilitySplit;
+  keys: AbilitySlotKeys;
+}
+
+/** Выбор расы, сверенный со списком рас. */
+export interface ResolvedRaceChoice {
+  subraces: Array<AbilityRaceBase>;
+  isSplit: boolean;
+  split?: AbilitySplit;
+  slots: Array<number>;
+  keys: AbilitySlotKeys;
+  bonuses: AbilityScores;
+}
 
 /** Значение «покупки» в списке: подпись со стоимостью и доступность. */
 export interface PointBuyItem {
