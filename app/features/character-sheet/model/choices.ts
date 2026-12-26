@@ -92,6 +92,14 @@ export function toChoiceKind(
 }
 
 /**
+ * Заклинание ли вид выбора: заговор или заклинание круга.
+ * @param kind - вид выбора
+ */
+export function isSpellKind(kind: ChoiceKind): boolean {
+  return kind === 'spell' || kind === 'cantrip';
+}
+
+/**
  * Сколько значений выбирают на уровне: ступени количества важнее числа,
  * «равно бонусу мастерства» важнее ступеней.
  * @param choice - выбор из механики
@@ -673,6 +681,12 @@ export function buildChoiceContext(
     spellNames: document.spells
       .filter((spell) => spell.sourceId !== sourceId)
       .map((spell) => spell.name.toLowerCase()),
+    knownSpells: uniqBy(
+      document.spells.flatMap(({ url, name, level }) =>
+        url ? [{ url, name, level }] : [],
+      ),
+      (spell) => spell.url,
+    ),
     takenValues: [],
   };
 }
@@ -916,8 +930,9 @@ function decorateChoiceOption(
       : option;
   }
 
-  if (kind === 'spell' || kind === 'cantrip') {
-    return context.spellNames.includes(option.label.toLowerCase())
+  if (isSpellKind(kind)) {
+    return !choice.onlyIfProficient
+      && context.spellNames.includes(option.label.toLowerCase())
       ? { ...option, hint: CHOICE_HINTS.known, disabled: true }
       : option;
   }
@@ -926,8 +941,30 @@ function decorateChoiceOption(
 }
 
 /**
+ * Заклинания листа, подходящие выбору «из своей книги»: по кругу фильтра.
+ * @param choice - выбор
+ * @param context - что уже есть у персонажа
+ */
+function getKnownSpellOptions(
+  choice: SheetChoice,
+  context: ChoiceContext,
+): Array<ChoiceListedOption> {
+  const level = choice.spellFilter?.level ?? null;
+  const maxLevel = choice.spellFilter?.maxLevel ?? null;
+
+  return context.knownSpells
+    .filter(
+      (spell) =>
+        (level === null || spell.level === level)
+        && (maxLevel === null || spell.level <= maxLevel),
+    )
+    .map((spell) => ({ value: spell.url, label: spell.name }));
+}
+
+/**
  * Варианты одного вида, известные без запроса к справочнику: перечисленные
- * записью, все значения вида либо инструменты, которыми персонаж уже владеет;
+ * записью, все значения вида либо инструменты и заклинания, которые у
+ * персонажа уже есть;
  * null — варианты вида нужно искать. Запись, перечислившая варианты только
  * одного вида, остальные виды не ограничивает: «Акробатика, Выступление или
  * язык на ваш выбор».
@@ -953,6 +990,10 @@ function getKindOptions(
       value: toChoiceAnswer(choice, kind, name),
       label: name,
     }));
+  }
+
+  if (isSpellKind(kind) && choice.onlyIfProficient) {
+    return getKnownSpellOptions(choice, context);
   }
 
   return (
@@ -1008,7 +1049,7 @@ export function getSearchedChoiceKinds(
 export function getChoiceSearchPlaceholder(
   kinds: ReadonlyArray<ChoiceKind>,
 ): string {
-  return kinds.some((kind) => kind === 'spell' || kind === 'cantrip')
+  return kinds.some(isSpellKind)
     ? CHOICE_TEXT.spellSearchHint
     : CHOICE_TEXT.searchHint;
 }

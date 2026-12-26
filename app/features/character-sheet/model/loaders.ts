@@ -26,6 +26,7 @@ import {
 
 import { fetchCatalogRaw } from './api';
 import { createSheetSpell, loadCatalogItem } from './catalog';
+import { isSpellKind } from './choices';
 import {
   enrichClassMechanicsDetail,
   enrichMechanicsSpells,
@@ -380,9 +381,51 @@ export async function loadMagicItem(option: CatalogOption): Promise<SheetItem> {
 }
 
 /**
+ * Адрес ли значение варианта: у вариантов, описанных только в тексте умения
+ * (тотемное животное, вид местности), карточки справочника нет.
+ * @param value - значение варианта
+ */
+function isCatalogUrl(value: string): boolean {
+  return value.startsWith('/');
+}
+
+/**
+ * Отмечает заклинания листа всегда подготовленными: «Фирменное заклинание»
+ * выбирают из своей книги, а не получают новым.
+ * @param document - лист персонажа
+ * @param removedUrls - заклинания, с которых отметка снимается
+ * @param addedUrls - заклинания, которые отметку получают
+ */
+function setSpellsAlwaysPrepared(
+  document: SheetDocument,
+  removedUrls: ReadonlyArray<string>,
+  addedUrls: ReadonlyArray<string>,
+): SheetDocument {
+  return {
+    ...document,
+    spells: document.spells.map((spell) => {
+      if (!spell.url) {
+        return spell;
+      }
+
+      if (addedUrls.includes(spell.url)) {
+        return { ...spell, alwaysPrepared: true, isPrepared: true };
+      }
+
+      // Выданное источником остаётся подготовленным и без выбора
+      return removedUrls.includes(spell.url) && !spell.isGranted
+        ? { ...spell, alwaysPrepared: false }
+        : spell;
+    }),
+  };
+}
+
+/**
  * Ответ на выбор источника вместе с тем, что ответ тянет из справочника:
  * выбранные заклинания ложатся в книгу с пометкой источника, выбранные черты
- * и особенности становятся дочерними источниками со своей механикой.
+ * и особенности становятся дочерними источниками со своей механикой. Вариант
+ * без карточки в справочнике (тотемное животное, вид местности) и заклинание
+ * «из своей книги» остаются только ответом.
  * Работает на любом документе — и на листе, и на черновике мастера.
  * @param document - лист персонажа или черновик
  * @param sourceId - идентификатор источника
@@ -408,7 +451,13 @@ export async function answerSourceChoice(
   const removed = previous.filter((value) => !values.includes(value));
   const answered = setSourceAnswers(document, sourceId, choice.key, values);
 
-  if (choice.kind === 'spell' || choice.kind === 'cantrip') {
+  if (isSpellKind(choice.kind) && choice.onlyIfProficient) {
+    return choice.alwaysPrepared
+      ? setSpellsAlwaysPrepared(answered, removed, added)
+      : answered;
+  }
+
+  if (isSpellKind(choice.kind)) {
     const spells = await Promise.all(
       added.map(async (url) => ({
         ...(await loadSpellByUrl(url, labels[url] ?? url)),
@@ -424,7 +473,7 @@ export async function answerSourceChoice(
     const characterLevel = getCharacterLevel(answered.classes);
 
     const children = await Promise.all(
-      added.map((url) =>
+      added.filter(isCatalogUrl).map((url) =>
         loadFeatSource(choice.kind === 'feat' ? 'feat' : 'option', url, {
           parentId: sourceId,
           choiceKey: choice.key,

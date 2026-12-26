@@ -328,6 +328,13 @@ export interface SheetChoiceOption {
   detail?: { type: DetailType; path: string };
 }
 
+/** Заклинание листа как вариант выбора. */
+export interface KnownSpell {
+  url: string;
+  name: string;
+  level: number;
+}
+
 /** Что нужно знать о персонаже, чтобы пометить варианты выбора. */
 export interface ChoiceContext {
   /** Навыки и их владение без учёта самого источника. */
@@ -341,6 +348,8 @@ export interface ChoiceContext {
   /** Инструменты с компетентностью; «*» — все. */
   toolExpertise: ReadonlyArray<string>;
   spellNames: ReadonlyArray<string>;
+  /** Заклинания листа со ссылкой: из них выбирают «из своей книги». */
+  knownSpells: ReadonlyArray<KnownSpell>;
   /** Ответы соседних выборов источника: взятое ими не предлагается. */
   takenValues: ReadonlyArray<string>;
 }

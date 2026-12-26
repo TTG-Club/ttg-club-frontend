@@ -7,8 +7,10 @@ import { contentDescriptionSchema } from '~content/model';
 /**
  * Умения расы из карточки справочника. В карточке 2014 вперемешку лежат
  * умения («Прирожденный атлет») и справочные разделы («Возраст», «Размер»,
- * «Имена»): умения отмечены флагом `feature`. У разновидности список `skills`
- * — умения основной расы и её собственные, `features` — только свои.
+ * «Имена»): умения отмечены флагом. У разновидности список `skills` — умения
+ * основной расы и её собственные, `features` — только свои. Флаг и номер в
+ * списках разные: в `features` — `feature` и `id`, в `skills` номера нет, а
+ * флаг называется `opened`.
  */
 
 /** Умение расы для списка особенностей листа. */
@@ -28,10 +30,11 @@ export function normalizeRaceTraitName(name: string): string {
 }
 
 const raceTraitSchema = z.object({
-  id: z.union([z.number(), z.string()]).transform(String),
+  id: z.union([z.number(), z.string()]).transform(String).nullish(),
   name: z.string(),
   description: contentDescriptionSchema.nullish(),
   feature: z.boolean().nullish(),
+  opened: z.boolean().nullish(),
 });
 
 const raceTraitsDetailSchema = z.object({
@@ -40,7 +43,7 @@ const raceTraitsDetailSchema = z.object({
 });
 
 /**
- * Умения расы из ответа карточки: только с флагом `feature`, без повторов
+ * Умения расы из ответа карточки: только отмеченные флагом, без повторов
  * (у разновидности они есть и в `skills`, и в `features`).
  * @param raw - ответ карточки расы или разновидности
  */
@@ -62,7 +65,7 @@ export function parseRaceTraits(raw: unknown): Array<RaceTrait> {
   for (const entry of entries) {
     const parsed = raceTraitSchema.safeParse(entry);
 
-    if (!parsed.success || !parsed.data.feature) {
+    if (!parsed.success || !(parsed.data.feature ?? parsed.data.opened)) {
       continue;
     }
 
@@ -75,7 +78,7 @@ export function parseRaceTraits(raw: unknown): Array<RaceTrait> {
     seen.add(key);
 
     traits.push({
-      id: parsed.data.id,
+      id: parsed.data.id ?? key,
       name: parsed.data.name.trim(),
       description: parsed.data.description ?? null,
     });
