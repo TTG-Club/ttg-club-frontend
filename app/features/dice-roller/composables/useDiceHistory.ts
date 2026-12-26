@@ -47,9 +47,13 @@ export const useDiceHistory = createSharedComposable(() => {
     entries.value = [];
   }
 
+  function close() {
+    isOpen.value = false;
+  }
+
   function toggle() {
     isOpen.value = !isOpen.value;
   }
 
-  return { entries, isOpen, add, clear, toggle };
+  return { entries, isOpen, add, clear, close, toggle };
 });

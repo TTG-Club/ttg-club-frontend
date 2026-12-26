@@ -8,9 +8,10 @@
   /**
    * Окно истории бросков в правом нижнем углу. Пока оно открыто, броски
    * попадают сюда, а не в уведомления. На десктопе окно открывается
-   * плавающей кнопкой, на телефоне — кнопкой в нижней панели.
+   * плавающей кнопкой, на телефоне — кнопкой в нижней панели. На телефоне
+   * окно закрывает половину экрана, поэтому крестик есть и в заголовке.
    */
-  const { entries, isOpen, clear } = useDiceHistory();
+  const { entries, isOpen, clear, close } = useDiceHistory();
 
   const list = useTemplateRef('list');
 
@@ -33,15 +34,27 @@
     >
       {{ ROLL_HISTORY_TEXT.title }}
 
-      <UTooltip :text="ROLL_HISTORY_TEXT.clear">
+      <div class="flex items-center gap-2">
+        <UTooltip :text="ROLL_HISTORY_TEXT.clear">
+          <UButton
+            :icon="ROLL_HISTORY_ICON.clear"
+            :aria-label="ROLL_HISTORY_TEXT.clear"
+            color="neutral"
+            variant="ghost"
+            @click.left.exact.prevent="clear"
+          />
+        </UTooltip>
+
         <UButton
-          :icon="ROLL_HISTORY_ICON.clear"
-          :aria-label="ROLL_HISTORY_TEXT.clear"
+          :icon="ROLL_HISTORY_ICON.close"
+          :aria-label="ROLL_HISTORY_TEXT.close"
           color="neutral"
           variant="ghost"
-          @click.left.exact.prevent="clear"
+          size="xl"
+          class="md:hidden"
+          @click.left.exact.prevent="close"
         />
-      </UTooltip>
+      </div>
     </header>
 
     <div
