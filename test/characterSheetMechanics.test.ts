@@ -773,7 +773,29 @@ describe('лист персонажа: уровни', () => {
     expect(document.classes).toEqual([]);
     expect(document.savingThrows).toEqual([]);
     expect(document.health.max).toBe(0);
+    expect(document.health.current).toBe(0);
     expect(document.sources).toEqual([]);
+  });
+
+  it('снятие последнего класса обнуляет текущие хиты, а без максимума не трогает', () => {
+    const classes = [makeClass({ level: 2, hitPointGains: [8, 5] })];
+
+    expect(
+      removeClass(
+        makeDocument({
+          classes,
+          health: { max: 13, current: 11, temporary: 0 },
+        }),
+        'class-1',
+      ).health,
+    ).toEqual({ max: 0, current: 0, temporary: 0 });
+
+    expect(
+      removeClass(
+        makeDocument({ classes, health: { max: 0, current: 7, temporary: 0 } }),
+        'class-1',
+      ).health.current,
+    ).toBe(7);
   });
 });
 

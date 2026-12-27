@@ -3,7 +3,12 @@ import type { AbilityKey } from './types';
 
 import { uniq } from 'es-toolkit';
 
-import { getSourceAbilityIncreases } from './choices';
+import {
+  getChoiceAnswers,
+  getSourceAbilityIncreases,
+  getSourceChoices,
+  getSourceLevel,
+} from './choices';
 import {
   ABILITY_KEYS,
   ABILITY_LABELS,
@@ -15,7 +20,7 @@ import {
   WIZARD_GRANT_LABELS,
   WIZARD_TEXT,
 } from './constants';
-import { findSource } from './sources';
+import { findSource, getSourceTree } from './sources';
 import { getSheetStats } from './stats';
 
 /** Строка «Что даёт» в итоге мастера. */
@@ -23,6 +28,60 @@ export interface WizardGrantRow {
   key: keyof typeof WIZARD_GRANT_LABELS;
   label: string;
   values: Array<string>;
+}
+
+/** Источник с выборами в итоге мастера. */
+export interface WizardChoiceSource {
+  id: string;
+  name: string;
+  /** Есть несделанный выбор — свой или вложенного источника. */
+  isPending: boolean;
+}
+
+/**
+ * Источники мастера, у которых есть выборы. Вложенный источник рисуется под
+ * своим родителем, поэтому отдельной строкой не повторяется.
+ * @param document - черновик мастера
+ * @param sourceIds - источники, добавленные мастером
+ */
+export function getWizardChoiceSources(
+  document: SheetDocument,
+  sourceIds: ReadonlyArray<string>,
+): Array<WizardChoiceSource> {
+  const rows = sourceIds.flatMap((id) => {
+    const source = findSource(document, id);
+
+    if (
+      !source
+      || !getSourceChoices(source, getSourceLevel(document, source)).length
+    ) {
+      return [];
+    }
+
+    const tree = getSourceTree(document, id);
+
+    const isPending = tree.some((treeId) => {
+      const member = findSource(document, treeId);
+
+      return (
+        member
+        && getSourceChoices(member, getSourceLevel(document, member)).some(
+          (choice) => getChoiceAnswers(member, choice).length < choice.count,
+        )
+      );
+    });
+
+    return [{ id, name: source.name, isPending, tree }];
+  });
+
+  return rows
+    .filter(
+      (row) =>
+        !rows.some(
+          (other) => other.id !== row.id && other.tree.includes(row.id),
+        ),
+    )
+    .map(({ id, name, isPending }) => ({ id, name, isPending }));
 }
 
 /**
