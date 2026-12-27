@@ -2,10 +2,7 @@
   import type { SheetDocument } from '../model';
 
   import {
-    findSource,
-    getChoiceAnswers,
-    getSourceChoices,
-    getSourceLevel,
+    getWizardChoiceSources,
     getWizardGrantRows,
     WIZARD_TEXT,
   } from '../model';
@@ -38,28 +35,7 @@
 
   /** Источники, у которых есть выборы. */
   const choiceSources = computed(() =>
-    sourceIds.flatMap((id) => {
-      const source = findSource(document, id);
-
-      if (!source) {
-        return [];
-      }
-
-      const choices = getSourceChoices(
-        source,
-        getSourceLevel(document, source),
-      );
-
-      if (!choices.length) {
-        return [];
-      }
-
-      const isPending = choices.some(
-        (choice) => getChoiceAnswers(source, choice).length < choice.count,
-      );
-
-      return [{ id, name: source.name, isPending }];
-    }),
+    getWizardChoiceSources(document, sourceIds),
   );
 
   /**

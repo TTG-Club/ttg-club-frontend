@@ -331,6 +331,25 @@ export function applyLevelUpStep(
 }
 
 /**
+ * Хиты после снятия уровней: текущие не выше нового максимума. Лист, где
+ * максимум не задан, текущие хиты сохраняет.
+ * @param health - хиты листа
+ * @param gain - снятый прирост максимума
+ */
+function lowerHitPointsMax(
+  health: SheetDocument['health'],
+  gain: number,
+): SheetDocument['health'] {
+  if (health.max <= 0) {
+    return health;
+  }
+
+  const max = Math.max(0, health.max - gain);
+
+  return { ...health, max, current: Math.min(health.current, max) };
+}
+
+/**
  * Снимает верхний уровень класса: прирост хитов этого уровня, умения,
  * подкласс, черты и увеличения характеристик, полученные на нём. Последний
  * уровень снимает класс целиком.
@@ -370,8 +389,6 @@ export function removeClassLevel(
     removed.map((source) => source.id),
   );
 
-  const max = Math.max(0, stripped.health.max - gain);
-
   // Сниженный уровень закрывает выданные заклинания выше него
   return syncGrantedSpells({
     ...stripped,
@@ -386,14 +403,7 @@ export function removeClassLevel(
           }
         : candidate,
     ),
-    health: {
-      ...stripped.health,
-      max,
-      current: Math.min(
-        stripped.health.current,
-        max || stripped.health.current,
-      ),
-    },
+    health: lowerHitPointsMax(stripped.health, gain),
   });
 }
 
@@ -423,20 +433,12 @@ export function removeClass(
   );
 
   const gains = sheetClass.hitPointGains.reduce((sum, gain) => sum + gain, 0);
-  const max = Math.max(0, stripped.health.max - gains);
 
   // Уровень персонажа снизился: выданное расой и чертами по уровню уходит
   return syncGrantedSpells({
     ...stripped,
     classes: stripped.classes.filter((candidate) => candidate.id !== classId),
-    health: {
-      ...stripped.health,
-      max,
-      current: Math.min(
-        stripped.health.current,
-        max || stripped.health.current,
-      ),
-    },
+    health: lowerHitPointsMax(stripped.health, gains),
   });
 }
 
