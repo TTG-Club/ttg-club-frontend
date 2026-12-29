@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadCatalogItem } from '~character-sheet/model';
+import { loadCatalogItem, loadMagicItem } from '~character-sheet/model';
 
 /** Записи снаряжения в том виде, в каком их отдаёт справочник. */
 const ENTRIES: Record<string, unknown> = {
@@ -21,6 +21,15 @@ const ENTRIES: Record<string, unknown> = {
     weight: 2,
     price: '1.0 зм',
     description: ['В сумке 20 штук калтропов, рассыпать их можно действием.'],
+  },
+  '/items/magic/moon-touched_sword': {
+    name: { rus: 'Осенённый луной меч', eng: 'Moon-touched Sword' },
+    typeRaw: 'MELE_WEAPON',
+    price: { dmg: '75', xge: '20' },
+    cost: { dmg: 'от 50 до 100 зм.', xge: '(1к6 + 1) * 10' },
+    description: ['В темноте обнажённое лезвие этого меча излучает свет.'],
+    special: ['любой меч'],
+    consumed: false,
   },
 };
 
@@ -60,5 +69,23 @@ describe('предмет, описанный упаковкой', () => {
       weight: 2,
       cost: '1.0 зм',
     });
+  });
+});
+
+describe('магический предмет с ценой DMG и XGE', () => {
+  it('добавляется на лист без случайной цены', async () => {
+    const item = await loadMagicItem({
+      name: '',
+      url: '/items/magic/moon-touched_sword',
+      caption: '',
+    });
+
+    expect(item).toMatchObject({
+      name: 'Осенённый луной меч',
+      quantity: 1,
+      cost: '',
+    });
+
+    expect(item.weapon).not.toBeNull();
   });
 });

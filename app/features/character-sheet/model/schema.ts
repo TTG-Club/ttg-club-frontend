@@ -955,8 +955,10 @@ export type SheetArmorDetail = z.infer<typeof sheetArmorDetailSchema>;
 export const sheetWeightDetailSchema = z.object({
   name: entryNameSchema.nullish(),
   weight: z.number().nullish(),
-  // Цена снаряжения приходит текстом («5 зм»), но схема API её не обещает
-  price: z.union([z.string(), z.number()]).nullish(),
+  // Цена снаряжения приходит текстом («5 зм»). У магического предмета это
+  // объект со случайными ценами DMG и XGE, новыми в каждом ответе: на лист
+  // такая цена не переносится
+  price: z.union([z.string(), z.number()]).nullish().catch(null),
   // Размер упаковки («Количество: 20 штук») записан только в описании
   description: z.array(z.unknown()).nullish().catch(null),
 });
