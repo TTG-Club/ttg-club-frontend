@@ -26,6 +26,7 @@
     abilityKey,
     score,
     baseScore,
+    minScore = ABILITY_SCORE.min,
     hint = '',
   } = defineProps<{
     abilityKey: AbilityKey;
@@ -33,6 +34,8 @@
     score: number;
     /** Записанное значение. */
     baseScore: number;
+    /** Наименьшее записанное значение: единица и бонусы расы и черт. */
+    minScore?: number;
     /** Подсказка: откуда прибавка (раса, черта, эффект). */
     hint?: string;
   }>();
@@ -155,7 +158,7 @@
           variant="soft"
           size="xs"
           square
-          :disabled="baseScore <= ABILITY_SCORE.min"
+          :disabled="baseScore <= minScore"
           :class="[ADJUST_BUTTON_CLASSES, editControlClass]"
           :aria-label="`${SHEET_BODY_LABELS.quantityDecrease}: ${label.name}`"
           @click.left.exact.prevent.stop="emit('adjust', -1)"

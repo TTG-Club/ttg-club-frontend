@@ -10,7 +10,6 @@
 
   import {
     useCharacterSheet,
-    useClassLevelActions,
     useLevelUpWizard,
     useSheetClassData,
     useStartingEquipment,
@@ -21,45 +20,49 @@
     CATALOG_TREE_TEXT,
     CHARACTER_LEVEL,
     CLASS_TREE,
+    CLASSES_MODAL_TEXT,
     findSource,
     getCharacterLevel,
     getClassStartingEquipment,
     getMissingClassFeatureSources,
     getMulticlassWarning,
     LEVEL_UP_TEXT,
+    removeClass,
+    replaceWithCustomClass,
     SHEET_ICON,
-    SHEET_LABELS,
     STARTING_EQUIPMENT_TEXT,
     WIZARD_TEXT,
   } from '../model';
-  import SheetConfirmModal from './SheetConfirmModal.vue';
   import SheetCustomClassModal from './SheetCustomClassModal.vue';
   import SheetLevelUpStepBody from './SheetLevelUpStepBody.vue';
   import SheetSourcesReview from './SheetSourcesReview.vue';
   import SheetSourceWizardModal from './SheetSourceWizardModal.vue';
   import SheetStartingEquipment from './SheetStartingEquipment.vue';
 
+  type ReviewTab = 'overview' | 'features' | 'improvement' | 'equipment';
+
   /**
-   * Классы персонажа: уровень, подкласс и кость хитов каждого. Повышение
-   * уровня и новый класс идут через мастер; понижение уровня и снятие класса
-   * забирают ровно выданное ими (умения, владения, ресурсы, хиты). Листам до
-   * механики можно подтянуть умения класса из справочника. Класс выбирают
-   * мастером «Добавление класса» (у листа без классов он открывается сразу):
-   * класс или подкласс с описанием, затем итог по вкладкам — хиты, владения
-   * и выборы класса, умения уровня. Свой класс добавляется без мастера и
-   * повышается по среднему кости.
+   * «Классы персонажа», как в core-app: класс, его уровень, замена основного
+   * и удаление с подтверждением в строке. Уровни поднимают в окне «Опыт и
+   * уровень». Класс выбирают мастером: класс или подкласс с описанием, затем
+   * итог по вкладкам — хиты, владения и выборы, умения, снаряжение. Замена
+   * ставит новый класс на место основного на том же уровне. Листам до
+   * механики можно подтянуть умения класса из справочника.
    */
   const isOpen = defineModel<boolean>('open', { default: false });
 
   const { document, update } = useCharacterSheet();
-  const { getMechanics, getDetail } = useSheetClassData();
+  const { getMechanics } = useSheetClassData();
   const wizard = useLevelUpWizard();
-  const { levelUp: raiseLevel, levelDown, dropClass } = useClassLevelActions();
 
   const isPickerOpen = ref(false);
   const isCustomOpen = ref(false);
   const wizardStep = ref<(typeof WIZARD_STEPS)[number]>('pick');
-  const reviewTab = ref<'overview' | 'features' | 'equipment'>('overview');
+  const reviewTab = ref<ReviewTab>('overview');
+  /** Основной класс, на место которого выбирают другой. */
+  const replacedId = ref<string | null>(null);
+  /** Класс, удаление которого просят подтвердить. */
+  const removingId = ref<string | null>(null);
 
   // Стартовое снаряжение дают только первому классу персонажа
   const equipment = useStartingEquipment();
@@ -67,17 +70,30 @@
   /** Подкласс выбран в списке, но класс выбирает его позже первого уровня. */
   const isSubclassDeferred = ref(false);
 
-  const reviewTabs = computed<Array<TabsItem>>(() => [
-    { value: 'overview', label: WIZARD_TEXT.classTabs.overview },
-    { value: 'features', label: WIZARD_TEXT.classTabs.features },
-    ...(equipment.hasEquipment.value
-      ? [{ value: 'equipment', label: STARTING_EQUIPMENT_TEXT.tab }]
-      : []),
-  ]);
-
   const newStep = computed(() =>
     wizardStep.value === 'review' ? wizard.currentStep.value : null,
   );
+
+  const reviewTabs = computed<Array<TabsItem & { value: ReviewTab }>>(() => [
+    { value: 'overview', label: WIZARD_TEXT.classTabs.overview },
+    { value: 'features', label: WIZARD_TEXT.classTabs.features },
+    ...(newStep.value?.improvementSourceIds.length
+      ? [
+          {
+            value: 'improvement' as const,
+            label: WIZARD_TEXT.classTabs.improvement,
+          },
+        ]
+      : []),
+    ...(equipment.hasEquipment.value
+      ? [
+          {
+            value: 'equipment' as const,
+            label: STARTING_EQUIPMENT_TEXT.tab,
+          },
+        ]
+      : []),
+  ]);
 
   const reviewTitle = computed(() => {
     const step = newStep.value;
@@ -111,26 +127,60 @@
     ),
   );
 
-  const confirmAction = ref<{
-    kind: 'level' | 'class';
-    classId: string;
-  } | null>(null);
+  const nextTab = computed(() => {
+    const index = reviewTabs.value.findIndex(
+      (tab) => tab.value === reviewTab.value,
+    );
+
+    return reviewTabs.value[index + 1]?.value ?? null;
+  });
 
   const totalLevel = computed(() => getCharacterLevel(document.value.classes));
 
-  const canAdd = computed(
+  const isLevelLimit = computed(
     () =>
-      !document.value.classes.length || totalLevel.value < CHARACTER_LEVEL.max,
+      document.value.classes.length > 0
+      && totalLevel.value >= CHARACTER_LEVEL.max,
   );
+
+  const hint = computed(() =>
+    isLevelLimit.value
+      ? CLASSES_MODAL_TEXT.levelLimit
+      : CLASSES_MODAL_TEXT.hint,
+  );
+
+  const addLabel = computed(() =>
+    document.value.classes.length
+      ? CLASSES_MODAL_TEXT.add
+      : CLASSES_MODAL_TEXT.choose,
+  );
+
+  const pickerTitle = computed(() =>
+    replacedId.value
+      ? CLASSES_MODAL_TEXT.editTitle
+      : CATALOG_TREE_TEXT.classTitle,
+  );
+
+  const pickerHint = computed(() => {
+    if (replacedId.value) {
+      return CLASSES_MODAL_TEXT.editHint;
+    }
+
+    return document.value.classes.length
+      ? CATALOG_TREE_TEXT.multiclassHint
+      : CATALOG_TREE_TEXT.classHint;
+  });
 
   const takenClassUrls = computed(() =>
     document.value.classes.flatMap((sheetClass) =>
-      sheetClass.url ? [sheetClass.url] : [],
+      sheetClass.url && sheetClass.id !== replacedId.value
+        ? [sheetClass.url]
+        : [],
     ),
   );
 
   const rows = computed(() =>
-    document.value.classes.map((sheetClass) => {
+    document.value.classes.map((sheetClass, index) => {
       const detail =
         getMechanics(sheetClass.archetypeUrl) ?? getMechanics(sheetClass.url);
 
@@ -139,7 +189,8 @@
         title: sheetClass.archetypeName
           ? `${sheetClass.name} (${sheetClass.archetypeName})`
           : sheetClass.name,
-        canLevelUp: totalLevel.value < CHARACTER_LEVEL.max,
+        isPrimary: index === 0,
+        isRemoving: removingId.value === sheetClass.id,
         missing: getMissingClassFeatureSources(
           document.value,
           sheetClass,
@@ -151,7 +202,7 @@
             onClick: () => syncFeatures(sheetClass),
           },
         ],
-        levelLabel: `${sheetClass.level} ${SHEET_LABELS.level.toLowerCase()}`,
+        levelLabel: `${sheetClass.level} ${CLASSES_MODAL_TEXT.level}`,
         needsSync:
           Boolean(detail)
           && !document.value.sources.some(
@@ -161,38 +212,18 @@
     }),
   );
 
-  const isConfirmOpen = computed({
-    get: () => confirmAction.value !== null,
-    set: (open: boolean) => {
-      if (!open) {
-        confirmAction.value = null;
-      }
-    },
-  });
-
-  const confirmTitle = computed(() =>
-    confirmAction.value?.kind === 'class'
-      ? LEVEL_UP_TEXT.removeClassTitle
-      : LEVEL_UP_TEXT.removeLevelTitle,
-  );
-
-  const confirmDescription = computed(() =>
-    confirmAction.value?.kind === 'class'
-      ? LEVEL_UP_TEXT.removeClassDescription
-      : LEVEL_UP_TEXT.removeLevelDescription,
-  );
-
-  /**
-   * Открывает мастер повышения уровня класса.
-   * @param sheetClass - класс листа
-   */
-  function levelUp(sheetClass: SheetClass): void {
-    if (raiseLevel(sheetClass)) {
-      isOpen.value = false;
-    }
+  /** Выбор ещё одного класса — или первого, если классов нет. */
+  function openPicker(): void {
+    replacedId.value = null;
+    isPickerOpen.value = true;
   }
 
-  function openPicker(): void {
+  /**
+   * Выбор другого класса на место основного.
+   * @param classId - класс листа
+   */
+  function openReplacement(classId: string): void {
+    replacedId.value = classId;
     isPickerOpen.value = true;
   }
 
@@ -213,7 +244,8 @@
    * @param option - класс или подкласс из списка
    */
   function getWarning(option: CatalogOption | null): string | null {
-    return option
+    // Замена основного класса — не мультиклассирование, если он единственный
+    return option && !(replacedId.value && document.value.classes.length === 1)
       ? getMulticlassWarning(document.value, getClassUrl(option))
       : null;
   }
@@ -227,9 +259,17 @@
 
     try {
       const subclassUrl = option.parentUrl ? option.url : null;
-      const isFirstClass = !document.value.classes.length;
 
-      if (await wizard.prepareNewClass(getClassUrl(option), subclassUrl)) {
+      const isFirstClass =
+        !document.value.classes.length || Boolean(replacedId.value);
+
+      const isPrepared = await wizard.prepareNewClass(
+        getClassUrl(option),
+        subclassUrl,
+        replacedId.value,
+      );
+
+      if (isPrepared) {
         const traits = wizard.getDetails(getClassUrl(option))?.detail.traits;
 
         equipment.reset(
@@ -240,6 +280,9 @@
               )
             : [],
         );
+
+        // При замене снаряжение уже на листе: повторно — только по желанию
+        equipment.isEnabled.value = !replacedId.value;
 
         isSubclassDeferred.value =
           Boolean(subclassUrl) && !wizard.currentStep.value?.subclass;
@@ -257,8 +300,17 @@
    * @param value - вкладка
    */
   function changeReviewTab(value: string | number): void {
-    reviewTab.value =
-      value === 'features' || value === 'equipment' ? value : 'overview';
+    const tab = reviewTabs.value.find((candidate) => candidate.value === value);
+
+    if (tab) {
+      reviewTab.value = tab.value;
+    }
+  }
+
+  function openNextTab(): void {
+    if (nextTab.value) {
+      reviewTab.value = nextTab.value;
+    }
   }
 
   /** Переносит новый класс в лист, затем стартовое снаряжение. */
@@ -266,38 +318,46 @@
     wizard.apply();
     void equipment.apply();
     isPickerOpen.value = false;
-    isOpen.value = false;
   }
 
   /**
-   * Добавляет свой класс первым уровнем.
+   * Добавляет свой класс первым уровнем или ставит его вместо основного.
    * @param payload - класс: название, кость хитов и владения
    */
   function addCustomClass(payload: CustomClassPayload): void {
-    update((current) => applyCustomClass(current, payload));
+    const classId = replacedId.value;
+
+    update((current) =>
+      classId
+        ? replaceWithCustomClass(current, classId, payload)
+        : applyCustomClass(current, payload),
+    );
   }
 
   /**
-   * Просит подтвердить понижение уровня или снятие класса.
-   * @param kind - что снимается
+   * Просит подтвердить удаление класса.
    * @param classId - класс листа
    */
-  function askRemove(kind: 'level' | 'class', classId: string): void {
-    confirmAction.value = { kind, classId };
+  function askRemove(classId: string): void {
+    removingId.value = classId;
+  }
+
+  function cancelRemove(): void {
+    removingId.value = null;
   }
 
   function confirmRemove(): void {
-    const action = confirmAction.value;
+    const classId = removingId.value;
 
-    if (!action) {
-      return;
+    if (classId) {
+      update((current) => removeClass(current, classId));
     }
 
-    if (action.kind === 'class') {
-      dropClass(action.classId);
-    } else {
-      levelDown(action.classId);
-    }
+    removingId.value = null;
+  }
+
+  function close(): void {
+    isOpen.value = false;
   }
 
   /**
@@ -316,23 +376,11 @@
     );
   }
 
-  /**
-   * Кость хитов класса подписью.
-   * @param sheetClass - класс листа
-   */
-  function getHitDieLabel(sheetClass: SheetClass): string {
-    return `${SHEET_LABELS.hitDie}: к${getDetail(sheetClass.url)?.traits?.diceHp ?? sheetClass.hitDie}`;
-  }
-
-  watch(isOpen, (open) => {
-    if (open && !document.value.classes.length) {
-      openPicker();
-    }
-  });
+  watch(isOpen, cancelRemove);
 
   // Закрытый без «Применить» мастер не оставляет черновика
   watch(isPickerOpen, (open) => {
-    if (!open && !wizard.isOpen.value) {
+    if (!open) {
       wizard.close();
     }
   });
@@ -341,59 +389,77 @@
 <template>
   <UModal
     v-model:open="isOpen"
-    :title="SHEET_LABELS.classes"
-    :ui="{ content: 'max-w-xl', body: 'flex flex-col gap-4' }"
+    :title="CLASSES_MODAL_TEXT.title"
+    :ui="{ content: 'sm:max-w-lg', body: 'flex flex-col gap-4' }"
   >
     <template #body>
       <ul
         v-if="rows.length"
-        class="flex flex-col gap-3"
+        class="flex flex-col gap-2"
       >
         <li
           v-for="row in rows"
           :key="row.sheetClass.id"
-          class="flex flex-col gap-2 rounded-lg border border-default p-3"
+          class="flex flex-col gap-2 rounded-md bg-elevated/40 px-3 py-2"
         >
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-semibold text-highlighted">{{ row.title }}</span>
+          <div class="flex items-center gap-3">
+            <div class="flex min-w-0 grow flex-col">
+              <span class="truncate text-sm font-bold text-highlighted">
+                {{ row.title }}
+              </span>
 
-            <UBadge
-              :label="row.levelLabel"
+              <span class="text-xs text-muted">{{ row.levelLabel }}</span>
+            </div>
+
+            <UButton
+              v-if="row.isPrimary"
+              :label="CLASSES_MODAL_TEXT.edit"
+              icon="tabler:pencil"
               color="neutral"
-              variant="subtle"
+              variant="ghost"
+              size="xs"
+              @click.left.exact.prevent="openReplacement(row.sheetClass.id)"
             />
 
-            <span class="text-xs text-muted">{{
-              getHitDieLabel(row.sheetClass)
-            }}</span>
+            <UTooltip :text="CLASSES_MODAL_TEXT.remove">
+              <UButton
+                :icon="SHEET_ICON.remove"
+                :aria-label="CLASSES_MODAL_TEXT.remove"
+                color="error"
+                variant="ghost"
+                size="xs"
+                square
+                :disabled="row.isRemoving"
+                @click.left.exact.prevent="askRemove(row.sheetClass.id)"
+              />
+            </UTooltip>
           </div>
 
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              :label="LEVEL_UP_TEXT.levelUp"
-              icon="tabler:arrow-big-up-lines"
-              size="sm"
-              :disabled="!row.canLevelUp"
-              @click.left.exact.prevent="levelUp(row.sheetClass)"
-            />
+          <div
+            v-if="row.isRemoving"
+            class="flex flex-col gap-2 border-t border-default/50 pt-2"
+          >
+            <span class="text-xs text-toned">
+              {{ CLASSES_MODAL_TEXT.removeDescription }}
+            </span>
 
-            <UButton
-              :label="LEVEL_UP_TEXT.levelDown"
-              icon="tabler:arrow-big-down-lines"
-              color="neutral"
-              variant="subtle"
-              size="sm"
-              @click.left.exact.prevent="askRemove('level', row.sheetClass.id)"
-            />
+            <div class="flex justify-end gap-2">
+              <UButton
+                :label="CLASSES_MODAL_TEXT.removeCancel"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                @click.left.exact.prevent="cancelRemove"
+              />
 
-            <UButton
-              :icon="SHEET_ICON.remove"
-              :aria-label="SHEET_LABELS.remove"
-              color="error"
-              variant="ghost"
-              size="sm"
-              @click.left.exact.prevent="askRemove('class', row.sheetClass.id)"
-            />
+              <UButton
+                :label="CLASSES_MODAL_TEXT.remove"
+                :icon="SHEET_ICON.remove"
+                color="error"
+                size="xs"
+                @click.left.exact.prevent="confirmRemove"
+              />
+            </div>
           </div>
 
           <UAlert
@@ -406,39 +472,54 @@
         </li>
       </ul>
 
-      <UButton
-        v-if="canAdd"
-        :label="LEVEL_UP_TEXT.addClass"
-        :icon="SHEET_ICON.add"
-        color="neutral"
-        variant="outline"
-        class="self-start"
-        @click.left.exact.prevent="openPicker"
-      />
-
-      <p
-        v-if="document.classes.length"
-        class="text-xs text-dimmed"
+      <span
+        v-else
+        class="text-sm text-dimmed"
       >
-        {{ LEVEL_UP_TEXT.multiclassNote }}
-      </p>
+        {{ CLASSES_MODAL_TEXT.empty }}
+      </span>
 
-      <SheetConfirmModal
-        v-model:open="isConfirmOpen"
-        :title="confirmTitle"
-        :description="confirmDescription"
-        @confirm="confirmRemove"
-      />
+      <div
+        v-if="rows.length"
+        class="flex items-center justify-between gap-2 text-sm"
+      >
+        <span class="text-muted">{{ CLASSES_MODAL_TEXT.totalLevel }}</span>
+
+        <span class="font-bold text-highlighted">{{ totalLevel }}</span>
+      </div>
+
+      <span class="text-xs text-dimmed">{{ hint }}</span>
+    </template>
+
+    <template #footer>
+      <div class="flex w-full items-center justify-between gap-2">
+        <UButton
+          :label="addLabel"
+          :icon="SHEET_ICON.add"
+          color="primary"
+          variant="subtle"
+          :disabled="isLevelLimit"
+          @click.left.exact.prevent="openPicker"
+        />
+
+        <UButton
+          :label="CLASSES_MODAL_TEXT.close"
+          color="neutral"
+          variant="ghost"
+          @click.left.exact.prevent="close"
+        />
+      </div>
     </template>
   </UModal>
 
   <SheetSourceWizardModal
     v-model:open="isPickerOpen"
     v-model:step="wizardStep"
-    :title="CATALOG_TREE_TEXT.classTitle"
+    :title="pickerTitle"
     :source="CLASS_TREE"
     pane-type="class"
-    :hint="CATALOG_TREE_TEXT.classHint"
+    :hint="pickerHint"
+    :has-next-section="nextTab !== null"
     :custom-label="CATALOG_TREE_TEXT.customClass"
     :expand-label="CATALOG_TREE_TEXT.expandClass"
     :excluded-urls="takenClassUrls"
@@ -448,6 +529,7 @@
     @next="prepareClass"
     @custom="openCustom"
     @apply="applyClass"
+    @next-section="openNextTab"
   >
     <template #note="{ selected }">
       <UAlert
@@ -502,8 +584,14 @@
         />
 
         <SheetLevelUpStepBody
+          v-else-if="reviewTab === 'improvement'"
+          :parts="['improvement']"
+        />
+
+        <SheetLevelUpStepBody
           v-else
-          :parts="['features', 'improvement', 'spells']"
+          :parts="['features', 'spells']"
+          is-collapsed
         />
       </template>
     </template>
@@ -511,6 +599,7 @@
 
   <SheetCustomClassModal
     v-model:open="isCustomOpen"
+    :is-primary="replacedId !== null"
     @save="addCustomClass"
   />
 </template>

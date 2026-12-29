@@ -1,35 +1,40 @@
 <script setup lang="ts">
+  import type { ContentDescription } from '~content/model';
+
   import type {
-    AbilityKey,
-    CatalogOption,
     CatalogRow,
     HitPointsGainMode,
     SheetDocument,
     SheetSpell,
   } from '../model';
 
+  import { ContentRender } from '~content/render';
+
   import { useLevelUpWizard } from '../composables';
   import {
-    ABILITY_IMPROVEMENT_LABELS,
-    ABILITY_KEYS,
-    ABILITY_LABELS,
     createSpellCatalogPreset,
-    FEAT_SEARCH,
     findSource,
+    formatModifier,
+    getAbilityModifier,
     getChoiceAnswers,
+    getClassFeatureSourceUrl,
+    getHitPointGain,
+    getSheetStats,
     getSourceChoices,
     getSourceLevel,
     HIT_POINTS_GAIN_LABELS,
     HIT_POINTS_GAIN_MODES,
+    isAbilityImprovementFeature,
     LEVEL_UP_TEXT,
     loadCatalogSpell,
     SHEET_ICON,
     SPELL_ADD_TEXT,
     SPELL_CATALOG_SOURCE,
-    toAbilityKey,
+    WIZARD_SECTION_CLASS,
+    WIZARD_SECTION_TITLE_CLASS,
   } from '../model';
+  import SheetAbilityImprovement from './SheetAbilityImprovement.vue';
   import SheetCatalogAddModal from './SheetCatalogAddModal.vue';
-  import SheetCatalogPicker from './SheetCatalogPicker.vue';
   import SheetSourceChoices from './SheetSourceChoices.vue';
 
   /** Раздел шага: хиты, подкласс, умения, увеличение, заклинания. */
@@ -38,42 +43,28 @@
 
   /**
    * Тело шага мастера уровня: хиты за уровень, подкласс на его уровне,
-   * умения уровня карточками с выборами, «Увеличение характеристик»
+   * умения уровня карточками с выборами и описанием, «Увеличение характеристик»
    * (характеристики или черта) и новые заклинания из справочника. Работает
    * с текущим шагом общего мастера; набор разделов задаёт родитель — окно
    * нового класса раскладывает их по вкладкам.
    */
   const {
     parts = ['hitPoints', 'subclass', 'features', 'improvement', 'spells'],
+    isCollapsed = false,
   } = defineProps<{
     parts?: ReadonlyArray<StepPart>;
+    /** Карточки умений сначала свёрнуты: у нового класса их много. */
+    isCollapsed?: boolean;
   }>();
-
-  const NO_ABILITY = 'none';
-
-  /**
-   * Вид кнопки переключателя: выбранная залита.
-   * @param isActive - кнопка выбрана
-   */
-  function getToggleVariant(isActive: boolean): 'solid' | 'outline' {
-    return isActive ? 'solid' : 'outline';
-  }
 
   const wizard = useLevelUpWizard();
 
-  const {
-    isLoading,
-    currentStep,
-    draft,
-    sheetClass,
-    subclassLevel,
-    archetypeOptions,
-  } = wizard;
+  const { isLoading, currentStep, draft, sheetClass, archetypeOptions } =
+    wizard;
 
-  const isFeatPickerOpen = ref(false);
   const isSpellPickerOpen = ref(false);
-  /** Свёрнутые карточки умений: по умолчанию карточки с выборами раскрыты. */
-  const collapsedIds = ref<ReadonlySet<string>>(new Set());
+  /** Карточки, которые игрок свернул или развернул против исходного вида. */
+  const toggledIds = ref<ReadonlySet<string>>(new Set());
 
   /**
    * Раздел показан.
@@ -83,22 +74,101 @@
     return parts.includes(part);
   }
 
-  const isFirstCharacterLevel = computed(
-    () => currentStep.value?.before.classes.length === 0,
+  /** Хиты нового основного класса не выбирают: максимум кости, дальше среднее. */
+  const primaryHint = computed(() => {
+    const step = currentStep.value;
+
+    if (!step?.isPrimary) {
+      return '';
+    }
+
+    return step.classLevel > 1
+      ? LEVEL_UP_TEXT.hitPointsPrimary
+      : LEVEL_UP_TEXT.hitPointsFirst;
+  });
+
+  const constitution = computed(() =>
+    currentStep.value
+      ? getAbilityModifier(
+          getSheetStats(currentStep.value.before).abilities.CONSTITUTION,
+        )
+      : 0,
   );
 
-  const isSubclassStep = computed(
+  const constitutionLabel = computed(
     () =>
-      currentStep.value !== null
-      && currentStep.value.classLevel === subclassLevel.value
-      && !currentStep.value.before.classes.find(
-        (candidate) => candidate.id === currentStep.value?.classId,
-      )?.archetypeUrl,
+      `${LEVEL_UP_TEXT.constitution}: ${formatModifier(constitution.value)} ${LEVEL_UP_TEXT.perLevel}`,
   );
 
   /**
-   * Источники умений шага с выборами и пометкой несделанного: новые умения
-   * уровня и взятые раньше, у которых на этом уровне вырос выбор.
+   * Пояснение способа прироста хитов.
+   * @param mode - способ прироста
+   * @param hitDie - кость хитов класса
+   */
+  function getModeDescription(mode: HitPointsGainMode, hitDie: number): string {
+    return mode === 'roll'
+      ? `1к${hitDie} ${LEVEL_UP_TEXT.hitPointsRollHint}`
+      : `+${getHitPointGain(mode, hitDie, constitution.value, null, false)} ${LEVEL_UP_TEXT.hitPointsPerLevel}`;
+  }
+
+  const modeOptions = computed(() =>
+    HIT_POINTS_GAIN_MODES.map((mode) => ({
+      value: mode,
+      label: HIT_POINTS_GAIN_LABELS[mode],
+      description: getModeDescription(mode, currentStep.value?.hitDie ?? 0),
+    })),
+  );
+
+  const isRollMode = computed(
+    () => currentStep.value?.hitPointsMode === 'roll',
+  );
+
+  const isRollPending = computed(
+    () => isRollMode.value && currentStep.value?.roll === null,
+  );
+
+  const rollLabel = computed(() => {
+    const action = isRollPending.value
+      ? LEVEL_UP_TEXT.rollDie
+      : LEVEL_UP_TEXT.rerollDie;
+
+    return `${action} 1к${currentStep.value?.hitDie ?? ''}`;
+  });
+
+  const rolledLabel = computed(() =>
+    isRollMode.value && currentStep.value?.roll
+      ? `${LEVEL_UP_TEXT.rolled}: ${currentStep.value.roll} ${formatModifier(constitution.value)}`
+      : '',
+  );
+
+  /**
+   * Карточка умения с видом, зависящим от того, что в ней есть.
+   * @param card - содержимое карточки
+   * @param card.id - ключ карточки
+   */
+  function toCard<
+    Card extends {
+      id: string;
+      description: ContentDescription | null;
+      hasChoices: boolean;
+    },
+  >(
+    card: Card,
+  ): Card & { hasBody: boolean; isExpanded: boolean; chevron: string } {
+    const hasBody = card.hasChoices || Boolean(card.description?.length);
+    const isExpanded = hasBody && isCollapsed === toggledIds.value.has(card.id);
+
+    return {
+      ...card,
+      hasBody,
+      isExpanded,
+      chevron: isExpanded ? 'tabler:chevron-up' : 'tabler:chevron-down',
+    };
+  }
+
+  /**
+   * Карточки шага: новые умения, взятые раньше, у которых вырос выбор, и
+   * повторы умений, растущие с уровнем, — у них есть только описание.
    */
   const featureCards = computed(() => {
     const step = currentStep.value;
@@ -107,70 +177,94 @@
       return [];
     }
 
-    const addedIds = step.sourceIds.filter(
-      (id) =>
-        id !== step.improvementSourceId
-        && findSource(draft.value, id)?.kind !== 'class',
+    const owner = step.after.classes.find(
+      (candidate) => candidate.id === step.classId,
     );
 
-    return [...addedIds, ...step.grownSourceIds].flatMap((id) => {
-      const source = findSource(draft.value, id);
+    const entries = new Map(
+      step.features.map((entry) => [
+        getClassFeatureSourceUrl(
+          owner?.url ?? null,
+          entry.id.slice(step.classId.length + 1),
+        ),
+        entry,
+      ]),
+    );
 
-      if (!source) {
-        return [];
-      }
+    const sourceCards = [...step.sourceIds, ...step.grownSourceIds].flatMap(
+      (id) => {
+        const source = findSource(draft.value, id);
 
-      const choices = getSourceChoices(
-        source,
-        getSourceLevel(draft.value, source),
-      );
+        if (!source || source.kind === 'class' || isImprovementFeature(id)) {
+          return [];
+        }
 
-      const pending = choices.filter(
-        (choice) => getChoiceAnswers(source, choice).length < choice.count,
-      ).length;
+        const entry = entries.get(source.url ?? '');
 
-      return [
-        {
-          id,
-          name: source.name,
-          hasChoices: choices.length > 0,
-          isPending: pending > 0,
-          isExpanded: !collapsedIds.value.has(id),
-        },
-      ];
-    });
+        entries.delete(source.url ?? '');
+
+        const choices = getSourceChoices(
+          source,
+          getSourceLevel(draft.value, source),
+        );
+
+        return [
+          toCard({
+            id,
+            sourceId: id,
+            name: source.name,
+            badge: getCardBadge(entry?.className, source.level),
+            description: entry?.description ?? null,
+            hasChoices: choices.length > 0,
+            pending: choices.filter(
+              (choice) =>
+                getChoiceAnswers(source, choice).length < choice.count,
+            ).length,
+          }),
+        ];
+      },
+    );
+
+    return [
+      ...sourceCards,
+      ...[...entries.values()].map((entry) =>
+        toCard({
+          id: entry.id,
+          sourceId: null,
+          name: entry.name,
+          badge: getCardBadge(entry.className, entry.level),
+          description: entry.description,
+          hasChoices: false,
+          pending: 0,
+        }),
+      ),
+    ];
   });
 
-  const improvementSource = computed(() =>
-    currentStep.value?.improvementSourceId
-      ? wizard.getDraftSource(currentStep.value.improvementSourceId)
-      : undefined,
-  );
+  /**
+   * «Увеличение характеристик» как умение: оно спрашивается своим разделом.
+   * @param id - источник умения
+   */
+  function isImprovementFeature(id: string): boolean {
+    return isAbilityImprovementFeature(findSource(draft.value, id)?.name ?? '');
+  }
 
-  const improvementAbilities = computed(
-    () => improvementSource.value?.choiceAnswers.asi ?? [],
-  );
-
-  const abilityOptions = [
-    { label: '—', value: NO_ABILITY },
-    ...ABILITY_KEYS.map((key) => ({
-      label: ABILITY_LABELS[key].name,
-      value: key,
-    })),
-  ];
-
-  const modeOptions = computed(() =>
-    HIT_POINTS_GAIN_MODES.map((mode) => ({
-      label: HIT_POINTS_GAIN_LABELS[mode],
-      value: mode,
-      variant: getToggleVariant(mode === currentStep.value?.hitPointsMode),
-    })),
-  );
-
-  const improvementVariants = computed(() => ({
-    abilities: getToggleVariant(!currentStep.value?.isFeatImprovement),
-    feat: getToggleVariant(Boolean(currentStep.value?.isFeatImprovement)),
-  }));
+  /**
+   * Чьё умение и какого уровня.
+   * @param className - класс или подкласс
+   * @param level - уровень умения
+   */
+  function getCardBadge(
+    className: string | undefined,
+    level: number | null,
+  ): string {
+    return [
+      className ?? currentStep.value?.className,
+      level ? `${level} ${LEVEL_UP_TEXT.levelWord}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
 
   const spellGrowth = computed(() => currentStep.value?.spellGrowth ?? null);
 
@@ -229,10 +323,14 @@
 
   /**
    * Способ прироста хитов.
-   * @param mode - способ
+   * @param value - выбранное в списке
    */
-  function setMode(mode: HitPointsGainMode): void {
-    wizard.setHitPointsMode(mode);
+  function setMode(value: unknown): void {
+    const mode = HIT_POINTS_GAIN_MODES.find((candidate) => candidate === value);
+
+    if (mode) {
+      wizard.setHitPointsMode(mode);
+    }
   }
 
   /**
@@ -244,34 +342,12 @@
   }
 
   /**
-   * Характеристика одной из двух прибавок «Увеличения характеристик».
-   * @param index - номер прибавки
-   * @param value - характеристика
-   */
-  function setImprovementAbility(index: number, value: string): void {
-    const next = [...improvementAbilities.value];
-    const ability = toAbilityKey(value);
-
-    next[index] = ability ?? '';
-    wizard.setImprovementAbilities(next.filter(Boolean));
-  }
-
-  /**
-   * Значение селекта прибавки.
-   * @param index - номер прибавки
-   */
-  function getImprovementAbility(
-    index: number,
-  ): AbilityKey | typeof NO_ABILITY {
-    return toAbilityKey(improvementAbilities.value[index]) ?? NO_ABILITY;
-  }
-
-  /**
    * Черта вместо увеличения характеристик.
-   * @param option - выбранная черта
+   * @param sourceId - источник увеличения
+   * @param url - адрес черты
    */
-  function pickFeat(option: CatalogOption): void {
-    void wizard.setImprovementFeat(option.url);
+  function setFeat(sourceId: string, url: string): void {
+    void wizard.setImprovementFeat(sourceId, url);
   }
 
   /**
@@ -284,26 +360,16 @@
 
   /**
    * Сворачивает или разворачивает карточку умения.
-   * @param id - источник умения
+   * @param id - ключ карточки
    */
   function toggleCard(id: string): void {
-    const next = new Set(collapsedIds.value);
+    const next = new Set(toggledIds.value);
 
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
+    if (!next.delete(id)) {
       next.add(id);
     }
 
-    collapsedIds.value = next;
-  }
-
-  /**
-   * Иконка шеврона карточки.
-   * @param isExpanded - карточка развёрнута
-   */
-  function getChevron(isExpanded: boolean): string {
-    return isExpanded ? 'tabler:chevron-down' : 'tabler:chevron-right';
+    toggledIds.value = next;
   }
 
   /**
@@ -338,10 +404,6 @@
     });
   }
 
-  function openFeatPicker(): void {
-    isFeatPickerOpen.value = true;
-  }
-
   function openSpellPicker(): void {
     isSpellPickerOpen.value = true;
   }
@@ -354,51 +416,74 @@
   >
     <section
       v-if="hasPart('hitPoints')"
-      class="flex flex-col gap-2 rounded-lg border border-default p-3"
+      :class="WIZARD_SECTION_CLASS"
     >
-      <h4 class="text-[11px] font-bold tracking-wider text-muted uppercase">
-        {{ LEVEL_UP_TEXT.hitPoints }}: +{{ currentStep.hitPointGain }}
-      </h4>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h4 :class="WIZARD_SECTION_TITLE_CLASS">
+          {{ LEVEL_UP_TEXT.hitPoints }}
+        </h4>
+
+        <span class="text-xs text-dimmed">{{ constitutionLabel }}</span>
+      </div>
 
       <p
-        v-if="isFirstCharacterLevel"
+        v-if="primaryHint"
         class="text-sm text-muted"
       >
-        {{ LEVEL_UP_TEXT.hitPointsFirst }}
+        {{ primaryHint }}
       </p>
 
-      <div
-        v-else
-        class="flex flex-wrap items-center gap-2"
-      >
-        <UFieldGroup>
-          <UButton
-            v-for="mode in modeOptions"
-            :key="mode.value"
-            :label="mode.label"
-            :variant="mode.variant"
-            color="neutral"
-            size="sm"
-            @click.left.exact.prevent="setMode(mode.value)"
-          />
-        </UFieldGroup>
+      <template v-else>
+        <URadioGroup
+          :model-value="currentStep.hitPointsMode"
+          :items="modeOptions"
+          variant="list"
+          color="primary"
+          @update:model-value="setMode"
+        />
 
         <UButton
-          :label="LEVEL_UP_TEXT.rollDie"
+          v-if="isRollMode"
+          :label="rollLabel"
           :icon="SHEET_ICON.dice"
-          color="neutral"
-          variant="subtle"
-          size="sm"
+          color="primary"
+          variant="soft"
+          block
           @click.left.exact.prevent="wizard.rollHitDie()"
         />
+
+        <span
+          v-if="rolledLabel"
+          class="text-sm text-muted"
+        >
+          {{ rolledLabel }}
+        </span>
+      </template>
+
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-muted">{{ LEVEL_UP_TEXT.hitPointsMax }}</span>
+
+        <span
+          v-if="isRollPending"
+          class="text-dimmed italic"
+        >
+          {{ LEVEL_UP_TEXT.rollPending }}
+        </span>
+
+        <span
+          v-else
+          class="font-bold text-highlighted"
+        >
+          +{{ currentStep.hitPointGain }}
+        </span>
       </div>
     </section>
 
     <section
-      v-if="hasPart('subclass') && isSubclassStep"
-      class="flex flex-col gap-2 rounded-lg border border-default p-3"
+      v-if="hasPart('subclass') && currentStep.isSubclassStep"
+      :class="WIZARD_SECTION_CLASS"
     >
-      <h4 class="text-[11px] font-bold tracking-wider text-muted uppercase">
+      <h4 :class="WIZARD_SECTION_TITLE_CLASS">
         {{ LEVEL_UP_TEXT.subclass }}
       </h4>
 
@@ -406,7 +491,9 @@
         :model-value="currentStep.subclass?.url"
         :items="archetypeOptions"
         value-key="value"
+        :placeholder="LEVEL_UP_TEXT.subclassPlaceholder"
         :loading="isLoading"
+        :disabled="isLoading"
         class="w-full"
         @update:model-value="setSubclass"
       />
@@ -416,13 +503,13 @@
       v-if="hasPart('features')"
       class="flex flex-col gap-2"
     >
-      <h4 class="text-[11px] font-bold tracking-wider text-muted uppercase">
+      <h4 :class="WIZARD_SECTION_TITLE_CLASS">
         {{ LEVEL_UP_TEXT.features }}
       </h4>
 
       <p
         v-if="!featureCards.length"
-        class="text-sm text-muted"
+        class="text-xs text-dimmed italic"
       >
         {{ LEVEL_UP_TEXT.noFeatures }}
       </p>
@@ -430,109 +517,85 @@
       <div
         v-for="card in featureCards"
         :key="card.id"
-        class="rounded-lg border border-default"
+        class="rounded-lg border border-default/50 bg-elevated/20"
       >
         <button
           type="button"
-          class="flex w-full items-center gap-2 rounded-lg p-3 text-left transition-colors hover:bg-elevated/40"
-          :class="{ 'cursor-pointer': card.hasChoices }"
+          class="flex w-full flex-wrap items-center gap-2 rounded-lg p-3 text-left transition-colors"
+          :class="{ 'cursor-pointer hover:bg-elevated/40': card.hasBody }"
           :aria-expanded="card.isExpanded"
-          :disabled="!card.hasChoices"
+          :disabled="!card.hasBody"
           @click.left.exact.prevent="toggleCard(card.id)"
         >
           <UIcon
-            v-if="card.hasChoices"
-            :name="getChevron(card.isExpanded)"
+            v-if="card.hasBody"
+            :name="card.chevron"
             class="size-4 shrink-0 text-muted"
           />
 
-          <span class="min-w-0 grow text-sm font-semibold text-highlighted">
+          <span class="min-w-0 grow text-sm font-bold text-highlighted">
             {{ card.name }}
           </span>
 
           <UBadge
-            v-if="card.isPending"
+            v-if="card.pending"
             :label="LEVEL_UP_TEXT.pendingBadge"
             color="warning"
+            variant="subtle"
+            size="sm"
+          />
+
+          <UBadge
+            :label="card.badge"
+            color="neutral"
             variant="subtle"
             size="sm"
           />
         </button>
 
         <div
-          v-if="card.hasChoices && card.isExpanded"
-          class="border-t border-default/50 p-3"
+          v-if="card.isExpanded"
+          class="flex flex-col gap-3 border-t border-default/50 p-3"
         >
           <SheetSourceChoices
+            v-if="card.sourceId"
             :document="draft"
-            :source-id="card.id"
+            :source-id="card.sourceId"
             @change="setDraft"
           />
+
+          <div
+            v-if="card.description"
+            class="flex flex-col gap-1"
+          >
+            <span :class="WIZARD_SECTION_TITLE_CLASS">
+              {{ LEVEL_UP_TEXT.featureDescription }}
+            </span>
+
+            <ContentRender :content="card.description" />
+          </div>
         </div>
       </div>
     </section>
 
-    <section
-      v-if="hasPart('improvement') && currentStep.improvementSourceId"
-      class="flex flex-col gap-2 rounded-lg border border-default p-3"
-    >
-      <h4 class="text-[11px] font-bold tracking-wider text-muted uppercase">
-        {{ LEVEL_UP_TEXT.abilityImprovement }}
-      </h4>
-
-      <UFieldGroup>
-        <UButton
-          :label="ABILITY_IMPROVEMENT_LABELS.abilities"
-          :variant="improvementVariants.abilities"
-          color="neutral"
-          size="sm"
-          @click.left.exact.prevent="wizard.resetImprovement()"
-        />
-
-        <UButton
-          :label="ABILITY_IMPROVEMENT_LABELS.feat"
-          :variant="improvementVariants.feat"
-          color="neutral"
-          size="sm"
-          @click.left.exact.prevent="openFeatPicker"
-        />
-      </UFieldGroup>
-
-      <template v-if="!currentStep.isFeatImprovement">
-        <p class="text-xs text-muted">
-          {{ ABILITY_IMPROVEMENT_LABELS.points }}
-        </p>
-
-        <div class="grid grid-cols-2 gap-2">
-          <USelect
-            v-for="index in [0, 1]"
-            :key="index"
-            :model-value="getImprovementAbility(index)"
-            :items="abilityOptions"
-            class="w-full"
-            @update:model-value="setImprovementAbility(index, $event)"
-          />
-        </div>
-      </template>
-
-      <template v-else-if="improvementSource">
-        <p class="text-sm font-medium text-highlighted">
-          {{ improvementSource.name }}
-        </p>
-
-        <SheetSourceChoices
-          :document="draft"
-          :source-id="improvementSource.id"
-          @change="setDraft"
-        />
-      </template>
-    </section>
+    <template v-if="hasPart('improvement')">
+      <SheetAbilityImprovement
+        v-for="(id, index) in currentStep.improvementSourceIds"
+        :key="index"
+        :document="draft"
+        :source-id="id"
+        :is-loading="isLoading"
+        @change="setDraft"
+        @feat="setFeat(id, $event)"
+        @reset="wizard.resetImprovement(id)"
+      />
+    </template>
 
     <section
       v-if="hasPart('spells') && isSpellStep"
-      class="flex flex-col gap-2 rounded-lg border border-default p-3"
+      :class="WIZARD_SECTION_CLASS"
     >
-      <h4 class="text-[11px] font-bold tracking-wider text-muted uppercase">
+      <h4 :class="WIZARD_SECTION_TITLE_CLASS">
         {{ LEVEL_UP_TEXT.spells }}
       </h4>
 
@@ -569,13 +632,6 @@
         @click.left.exact.prevent="openSpellPicker"
       />
     </section>
-
-    <SheetCatalogPicker
-      v-model:open="isFeatPickerOpen"
-      :title="ABILITY_IMPROVEMENT_LABELS.featPick"
-      :source="FEAT_SEARCH"
-      @pick="pickFeat"
-    />
 
     <SheetCatalogAddModal
       v-model:open="isSpellPickerOpen"

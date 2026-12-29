@@ -13,6 +13,7 @@
     formatModifier,
     getAbilityBonusContext,
     getAbilityModifier,
+    getAbilityScoreMinimum,
     getCustomBonusesTotal,
     getCustomBonusParts,
     SHEET_LABELS,
@@ -50,6 +51,13 @@
       (bonus) => ({ ...bonus }),
     );
   });
+
+  /** Ниже чего значение не опустить: единица и бонусы расы и черт. */
+  const minScore = computed(() =>
+    ability
+      ? getAbilityScoreMinimum(document.value, ability)
+      : ABILITY_SCORE.min,
+  );
 
   const title = computed(() =>
     ability ? ABILITY_LABELS[ability].name : SHEET_LABELS.abilities,
@@ -118,7 +126,7 @@
       Number.isFinite(draftScore.value)
         ? Math.trunc(draftScore.value)
         : ABILITY_SCORE.default,
-      ABILITY_SCORE.min,
+      minScore.value,
       ABILITY_SCORE.max,
     );
 
@@ -159,7 +167,7 @@
           <UFormField :label="ABILITY_SETTINGS_TEXT.scoreTitle">
             <UInputNumber
               v-model="draftScore"
-              :min="ABILITY_SCORE.min"
+              :min="minScore"
               :max="ABILITY_SCORE.max"
               class="w-40"
             />

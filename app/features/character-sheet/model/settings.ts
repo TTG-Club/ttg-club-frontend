@@ -13,9 +13,12 @@ import type {
   SpeedUnit,
 } from './types';
 
+import { clamp } from 'es-toolkit';
+
 import {
   ABILITY_ABBREVIATIONS,
   ABILITY_KEYS,
+  ABILITY_SCORE,
   ABILITY_SETTINGS_TEXT,
   METERS_PER_FOOT,
   SKILL_BONUS_EFFECTS_LABEL,
@@ -396,4 +399,22 @@ export function getSheetAbilityIncreases(
   }
 
   return { total, sources };
+}
+
+/**
+ * Наименьшее записанное значение характеристики: единица и прибавки расы,
+ * черт и повышений, которые уже сидят в значении. Ниже опускать нельзя —
+ * снятие источника увело бы характеристику за предел.
+ * @param document - лист персонажа
+ * @param key - характеристика
+ */
+export function getAbilityScoreMinimum(
+  document: Pick<SheetDocument, 'sources' | 'raceAbilityBonuses' | 'race'>,
+  key: AbilityKey,
+): number {
+  return clamp(
+    ABILITY_SCORE.min + (getSheetAbilityIncreases(document).total[key] ?? 0),
+    ABILITY_SCORE.min,
+    ABILITY_SCORE.max,
+  );
 }

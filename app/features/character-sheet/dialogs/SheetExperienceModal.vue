@@ -1,26 +1,28 @@
 <script setup lang="ts">
-  import type { SheetClass } from '../model';
+  import type { LevelUpTarget } from '../composables';
+  import type { SheetDocument } from '../model';
 
-  import {
-    useCharacterSheet,
-    useClassLevelActions,
-    useSheetStats,
-  } from '../composables';
+  import { useCharacterSheet, useLevelUpWizard } from '../composables';
   import {
     CHARACTER_LEVEL,
     EXPERIENCE_TEXT,
-    getExperienceProgress,
+    getCharacterLevel,
     getLevelByExperience,
+    getLevelUpRailItems,
+    getLevelUpViews,
     LEVEL_UP_TEXT,
-    SHEET_ICON,
+    lowerClassLevels,
+    WIZARD_SECTION_CLASS,
+    WIZARD_SECTION_TITLE_CLASS,
   } from '../model';
-  import SheetConfirmModal from './SheetConfirmModal.vue';
+  import SheetLevelUpRail from './SheetLevelUpRail.vue';
+  import SheetLevelUpStepBody from './SheetLevelUpStepBody.vue';
 
   /**
-   * Опыт и уровень, как на new.ttg.club: путь к следующему уровню, правка
-   * опыта и «получить опыт» прибавкой, подсказка, когда опыта хватает на
-   * повышение, и уровни классов — повышение (мастер) и понижение прямо отсюда.
-   * Получать опыт можно и на запертом листе, уровни правятся на отпертом.
+   * «Опыт и уровень», как в core-app: слева рельса шагов, справа — уровни
+   * классов и опыт, а за ними по шагу на каждый взятый уровень. Лист
+   * меняется только кнопкой «Применить». Опыт правится и на запертом листе,
+   * уровни — на отпертом.
    */
   const isOpen = defineModel<boolean>('open', { default: false });
 
@@ -30,299 +32,529 @@
   }>();
 
   const { document, update, ensureEditable } = useCharacterSheet();
-  const { stats } = useSheetStats();
-  const { levelUp, levelDown } = useClassLevelActions();
+  const wizard = useLevelUpWizard();
+  const { isLoading, steps } = wizard;
 
-  const gain = ref<number | null>(null);
-  const levelDownId = ref<string | null>(null);
+  /** Черновик уровней по идентификатору класса. */
+  const levels = ref<Record<string, number>>({});
+  const experience = ref(0);
+  const additional = ref(0);
+  const isSkipped = ref(false);
+  const hasError = ref(false);
+  /** Открытый экран: 0 — «Уровень и опыт», дальше экраны мастера. */
+  const viewIndex = ref(0);
 
-  watch(isOpen, (open) => {
-    if (open) {
-      gain.value = null;
-    }
+  const rows = computed(() => {
+    const total = document.value.classes.reduce(
+      (sum, sheetClass) => sum + getDraftLevel(sheetClass.id, sheetClass.level),
+      0,
+    );
+
+    return document.value.classes.map((sheetClass) => {
+      const level = getDraftLevel(sheetClass.id, sheetClass.level);
+
+      const name = sheetClass.archetypeName
+        ? `${sheetClass.name} (${sheetClass.archetypeName})`
+        : sheetClass.name;
+
+      return {
+        id: sheetClass.id,
+        className: sheetClass.name,
+        name,
+        from: sheetClass.level,
+        level,
+        max: CHARACTER_LEVEL.max - total + level,
+        summary:
+          level === sheetClass.level
+            ? `${name} ${level}`
+            : `${name} ${sheetClass.level} → ${level}`,
+      };
+    });
   });
 
-  const level = computed(() => stats.value.level);
+  /**
+   * Уровень класса в черновике.
+   * @param id - класс листа
+   * @param fallback - уровень класса на листе
+   */
+  function getDraftLevel(id: string, fallback: number): number {
+    return levels.value[id] ?? fallback;
+  }
 
-  const progress = computed(() =>
-    getExperienceProgress(document.value.experience, level.value),
+  const totalLevel = computed(() =>
+    rows.value.reduce((sum, row) => sum + row.level, 0),
   );
 
-  const barWidth = computed(() => `${progress.value.percent}%`);
-
-  const progressLabel = computed(() =>
-    progress.value.to === null
-      ? EXPERIENCE_TEXT.maxLevel
-      : `${EXPERIENCE_TEXT.remaining}: ${progress.value.remaining}`,
+  const totalExperience = computed(() =>
+    Math.max(0, experience.value + additional.value),
   );
 
-  const experienceLabel = computed(
-    () => `${document.value.experience} / ${progress.value.to ?? '—'}`,
+  const raised = computed(() =>
+    rows.value.filter((row) => row.level > row.from),
   );
 
-  const experienceLevel = computed(() =>
-    getLevelByExperience(document.value.experience),
+  const isRaising = computed(() => raised.value.length > 0);
+
+  const isLowering = computed(() =>
+    rows.value.some((row) => row.level < row.from),
   );
 
-  const hasClasses = computed(() => document.value.classes.length > 0);
+  /** Лист без снятых уровней: повышение считается от него. */
+  const lowered = computed(() =>
+    lowerClassLevels(document.value, levels.value),
+  );
+
+  const removedFeatures = computed(() => {
+    const kept = new Set(lowered.value.sources.map((source) => source.id));
+
+    return document.value.sources
+      .filter((source) => !source.parentId && !kept.has(source.id))
+      .map((source) => source.name)
+      .join(', ');
+  });
+
+  const hitPointsLabel = computed(
+    () => `${document.value.health.max} → ${lowered.value.health.max}`,
+  );
+
+  const readyLevel = computed(() =>
+    getLevelByExperience(totalExperience.value),
+  );
 
   const isReady = computed(
-    () => hasClasses.value && experienceLevel.value > level.value,
+    () => rows.value.length > 0 && readyLevel.value > totalLevel.value,
   );
 
   const readyDescription = computed(
+    () => `${EXPERIENCE_TEXT.readyDescription} ${readyLevel.value}.`,
+  );
+
+  const skipHint = computed(() =>
+    isRaising.value ? EXPERIENCE_TEXT.skipHint : EXPERIENCE_TEXT.skipIdleHint,
+  );
+
+  const title = computed(() =>
+    isRaising.value ? LEVEL_UP_TEXT.title : EXPERIENCE_TEXT.title,
+  );
+
+  const description = computed(
     () =>
-      `${EXPERIENCE_TEXT.readyDescription} ${experienceLevel.value}. ${EXPERIENCE_TEXT.readyHint}`,
+      rows.value.map((row) => row.summary).join(', ')
+      || `${EXPERIENCE_TEXT.level} ${getCharacterLevel(document.value.classes)}`,
   );
 
-  const canLevelUp = computed(() => level.value < CHARACTER_LEVEL.max);
+  const views = computed(() => getLevelUpViews(steps.value));
 
-  const classRows = computed(() =>
-    document.value.classes.map((sheetClass) => ({
-      sheetClass,
-      title: sheetClass.archetypeName
-        ? `${sheetClass.name} (${sheetClass.archetypeName})`
-        : sheetClass.name,
-      level: sheetClass.level,
-    })),
+  const currentView = computed(() => views.value[viewIndex.value - 1] ?? null);
+
+  const viewKey = computed(
+    () => `${currentView.value?.stepIndex}:${currentView.value?.kind}`,
   );
 
-  const isConfirmOpen = computed({
-    get: () => levelDownId.value !== null,
-    set: (open: boolean) => {
-      if (!open) {
-        levelDownId.value = null;
-      }
-    },
-  });
+  /** Подписи взятых уровней, пока шаги ещё не собраны. */
+  const upcoming = computed(() =>
+    raised.value.flatMap((row) =>
+      Array.from(
+        { length: row.level - row.from },
+        (_, index) =>
+          `${row.className} · ${row.from + index + 1} ${LEVEL_UP_TEXT.levelWord}`,
+      ),
+    ),
+  );
+
+  const railItems = computed(() =>
+    getLevelUpRailItems(views.value, upcoming.value, viewIndex.value),
+  );
+
+  const hasPending = computed(() =>
+    views.value.slice(0, viewIndex.value).some((view) => view.pending > 0),
+  );
+
+  const isNextVisible = computed(
+    () =>
+      isRaising.value
+      && !isSkipped.value
+      && (!viewIndex.value || viewIndex.value < views.value.length),
+  );
+
+  const nextLabel = computed(() =>
+    hasError.value ? EXPERIENCE_TEXT.retry : LEVEL_UP_TEXT.next,
+  );
+
+  const content = useTemplateRef<HTMLElement>('content');
+
+  /** Собранные шаги к новым уровням не относятся. */
+  function resetSteps(): void {
+    wizard.close();
+    viewIndex.value = 0;
+    hasError.value = false;
+  }
 
   /**
-   * Записанный опыт.
+   * Уровень класса в черновике.
+   * @param id - класс листа
+   * @param level - новый уровень
+   */
+  function setLevel(id: string, level: number | null): void {
+    levels.value = {
+      ...levels.value,
+      [id]: level ?? CHARACTER_LEVEL.min,
+    };
+
+    resetSteps();
+  }
+
+  /**
+   * Опыт на листе.
    * @param value - очки опыта
    */
   function setExperience(value: number | null): void {
-    update((current) => ({
-      ...current,
-      experience: Math.max(0, Math.trunc(value ?? 0)),
-    }));
-  }
-
-  function applyGain(): void {
-    const value = Math.trunc(gain.value ?? 0);
-
-    if (value) {
-      setExperience(document.value.experience + value);
-    }
-
-    gain.value = null;
+    experience.value = Math.trunc(value ?? 0);
   }
 
   /**
-   * Повышает уровень класса; мастер открывается вместо этого окна.
-   * @param sheetClass - класс листа
+   * Добавляемый опыт; отрицательный — отнимается.
+   * @param value - очки опыта
    */
-  function raise(sheetClass: SheetClass): void {
-    if (!ensureEditable()) {
+  function setAdditional(value: number | null): void {
+    additional.value = Math.trunc(value ?? 0);
+  }
+
+  /** Собирает шаги взятых уровней. */
+  async function prepare(): Promise<boolean> {
+    const targets: Array<LevelUpTarget> = raised.value.map((row) => ({
+      classId: row.id,
+      level: row.level,
+    }));
+
+    const isPrepared = await wizard.prepareLevels(lowered.value, targets);
+
+    hasError.value = !isPrepared;
+
+    return isPrepared;
+  }
+
+  /**
+   * Открывает экран мастера.
+   * @param index - номер экрана
+   */
+  async function showView(index: number): Promise<void> {
+    const view = views.value[index - 1];
+
+    if (index && (!view || !(await wizard.goToStep(view.stepIndex)))) {
       return;
     }
 
-    if (levelUp(sheetClass)) {
-      isOpen.value = false;
+    viewIndex.value = index;
+    content.value?.scrollTo({ top: 0 });
+  }
+
+  async function goNext(): Promise<void> {
+    if (!viewIndex.value && !steps.value.length) {
+      if (!ensureEditable() || !(await prepare())) {
+        return;
+      }
     }
+
+    await showView(viewIndex.value + 1);
+  }
+
+  function goBack(): void {
+    void showView(viewIndex.value - 1);
   }
 
   /**
-   * Просит подтвердить понижение уровня класса.
-   * @param classId - класс листа
+   * Лист с опытом из окна.
+   * @param result - лист с новыми уровнями
    */
-  function askLevelDown(classId: string): void {
-    if (ensureEditable()) {
-      levelDownId.value = classId;
-    }
+  function withExperience(result: SheetDocument): SheetDocument {
+    return { ...result, experience: totalExperience.value };
   }
 
-  function confirmLevelDown(): void {
-    if (levelDownId.value) {
-      levelDown(levelDownId.value);
+  async function apply(): Promise<void> {
+    if ((isRaising.value || isLowering.value) && !ensureEditable()) {
+      return;
     }
+
+    if (isRaising.value) {
+      if (isSkipped.value && !(await prepare())) {
+        return;
+      }
+
+      wizard.apply(withExperience);
+    } else {
+      update((current) =>
+        withExperience(lowerClassLevels(current, levels.value)),
+      );
+    }
+
+    close();
   }
 
   function pickClass(): void {
-    if (!ensureEditable()) {
-      return;
+    if (ensureEditable()) {
+      close();
+      emit('pick-class');
     }
-
-    isOpen.value = false;
-    emit('pick-class');
   }
 
   function close(): void {
     isOpen.value = false;
   }
+
+  watch(isOpen, (open) => {
+    resetSteps();
+
+    if (open) {
+      levels.value = {};
+      experience.value = document.value.experience;
+      additional.value = 0;
+      isSkipped.value = false;
+    }
+  });
+
+  watch(isSkipped, resetSteps);
 </script>
 
 <template>
   <UModal
     v-model:open="isOpen"
-    :title="EXPERIENCE_TEXT.title"
-    :ui="{ content: 'max-w-md' }"
+    :title="title"
+    :description="description"
+    :ui="{ content: 'sm:max-w-5xl' }"
   >
     <template #body>
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-2 rounded-lg bg-elevated/40 p-3">
-          <div class="flex items-end justify-between gap-3">
-            <div class="flex flex-col gap-1">
-              <span
-                class="text-[10px] font-bold tracking-wider text-muted uppercase"
-              >
-                {{ EXPERIENCE_TEXT.level }}
-              </span>
-
-              <span
-                class="text-3xl leading-none font-bold text-highlighted tabular-nums"
-              >
-                {{ level }}
-              </span>
-            </div>
-
-            <span class="text-sm text-toned tabular-nums">
-              {{ experienceLabel }}
-            </span>
-          </div>
-
-          <span class="h-1.5 overflow-hidden rounded-full bg-elevated">
-            <span
-              class="block h-full rounded-full bg-primary transition-[width] duration-300"
-              :style="{ width: barWidth }"
-            />
-          </span>
-
-          <span class="text-[10px] text-dimmed">{{ progressLabel }}</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <UFormField :label="EXPERIENCE_TEXT.experience">
-            <UInputNumber
-              :model-value="document.experience"
-              :min="0"
-              class="w-full"
-              @update:model-value="setExperience"
-            />
-          </UFormField>
-
-          <UFormField
-            :label="EXPERIENCE_TEXT.gain"
-            :help="EXPERIENCE_TEXT.gainHint"
-          >
-            <UFieldGroup class="w-full">
-              <UInputNumber
-                v-model="gain"
-                :placeholder="EXPERIENCE_TEXT.gainPlaceholder"
-                :increment="false"
-                :decrement="false"
-                class="min-w-0 grow"
-                @keydown.enter.prevent="applyGain"
-              />
-
-              <UButton
-                :icon="SHEET_ICON.add"
-                :aria-label="EXPERIENCE_TEXT.gainApply"
-                color="neutral"
-                variant="subtle"
-                :disabled="!gain"
-                @click.left.exact.prevent="applyGain"
-              />
-            </UFieldGroup>
-          </UFormField>
-        </div>
-
-        <UAlert
-          v-if="isReady"
-          icon="tabler:arrow-big-up-lines"
-          color="primary"
-          variant="subtle"
-          :title="EXPERIENCE_TEXT.readyTitle"
-          :description="readyDescription"
+      <div class="flex flex-col gap-4 md:max-h-[70dvh] md:flex-row md:gap-6">
+        <SheetLevelUpRail
+          v-if="rows.length"
+          :items="railItems"
+          :model-value="viewIndex"
+          class="shrink-0 md:w-60 md:overflow-y-auto md:pr-1"
+          @update:model-value="showView"
         />
 
-        <div class="flex flex-col gap-2">
-          <span
-            class="text-[10px] font-bold tracking-wider text-muted uppercase"
-          >
-            {{ EXPERIENCE_TEXT.classes }}
-          </span>
+        <div
+          ref="content"
+          class="flex min-w-0 grow flex-col gap-3 md:min-h-96 md:overflow-y-auto md:pr-1"
+        >
+          <template v-if="!currentView">
+            <section :class="WIZARD_SECTION_CLASS">
+              <h4 :class="WIZARD_SECTION_TITLE_CLASS">
+                {{ EXPERIENCE_TEXT.classes }}
+              </h4>
 
-          <div
-            v-for="row in classRows"
-            :key="row.sheetClass.id"
-            class="flex items-center gap-2 rounded-lg border border-default/50 bg-elevated/20 px-3 py-2"
-          >
-            <span
-              class="min-w-0 grow truncate text-sm font-semibold text-highlighted"
+              <template v-if="rows.length">
+                <div
+                  v-for="row in rows"
+                  :key="row.id"
+                  class="flex items-center justify-between gap-4"
+                >
+                  <span class="min-w-0 truncate text-sm text-toned">
+                    {{ row.name }}
+                  </span>
+
+                  <UInputNumber
+                    :model-value="row.level"
+                    :min="CHARACTER_LEVEL.min"
+                    :max="row.max"
+                    :disabled="isLoading"
+                    :aria-label="row.name"
+                    class="w-40 shrink-0"
+                    @update:model-value="setLevel(row.id, $event)"
+                  />
+                </div>
+
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-muted">
+                    {{ EXPERIENCE_TEXT.totalLevel }}
+                  </span>
+
+                  <span class="font-bold text-highlighted">
+                    {{ totalLevel }}
+                  </span>
+                </div>
+
+                <span class="text-xs text-dimmed">
+                  {{ EXPERIENCE_TEXT.classesHint }}
+                </span>
+              </template>
+
+              <template v-else>
+                <span class="text-sm text-muted">
+                  {{ EXPERIENCE_TEXT.noClasses }}
+                </span>
+
+                <UButton
+                  :label="EXPERIENCE_TEXT.pickClass"
+                  icon="tabler:plus"
+                  color="primary"
+                  variant="subtle"
+                  class="self-start"
+                  @click.left.exact.prevent="pickClass"
+                />
+              </template>
+            </section>
+
+            <section :class="WIZARD_SECTION_CLASS">
+              <h4 :class="WIZARD_SECTION_TITLE_CLASS">
+                {{ EXPERIENCE_TEXT.experience }}
+              </h4>
+
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-toned">
+                  {{ EXPERIENCE_TEXT.current }}
+                </span>
+
+                <UInputNumber
+                  :model-value="experience"
+                  :min="0"
+                  :aria-label="EXPERIENCE_TEXT.current"
+                  class="w-40 shrink-0"
+                  @update:model-value="setExperience"
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-toned">
+                  {{ EXPERIENCE_TEXT.additional }}
+                </span>
+
+                <UInputNumber
+                  :model-value="additional"
+                  :aria-label="EXPERIENCE_TEXT.additional"
+                  class="w-40 shrink-0"
+                  @update:model-value="setAdditional"
+                />
+              </div>
+
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-muted">{{ EXPERIENCE_TEXT.total }}</span>
+
+                <span class="font-bold text-highlighted">
+                  {{ totalExperience }}
+                </span>
+              </div>
+            </section>
+
+            <UAlert
+              v-if="isReady"
+              icon="tabler:arrow-big-up-lines"
+              color="primary"
+              variant="subtle"
+              class="shrink-0"
+              :title="EXPERIENCE_TEXT.readyTitle"
+              :description="readyDescription"
+            />
+
+            <section
+              v-if="rows.length"
+              :class="WIZARD_SECTION_CLASS"
             >
-              {{ row.title }}
+              <UCheckbox
+                v-model="isSkipped"
+                :disabled="!isRaising"
+                :label="EXPERIENCE_TEXT.skip"
+              />
+
+              <span class="text-xs text-dimmed">{{ skipHint }}</span>
+            </section>
+
+            <span
+              v-if="hasError"
+              class="text-xs text-error"
+            >
+              {{ LEVEL_UP_TEXT.loadFailed }}
             </span>
 
-            <span class="text-lg font-bold text-highlighted tabular-nums">
-              {{ row.level }}
-            </span>
+            <section
+              v-if="isLowering"
+              :class="WIZARD_SECTION_CLASS"
+            >
+              <h4 :class="WIZARD_SECTION_TITLE_CLASS">
+                {{ EXPERIENCE_TEXT.levelDownTitle }}
+              </h4>
 
-            <UTooltip :text="LEVEL_UP_TEXT.levelDown">
-              <UButton
-                icon="tabler:arrow-big-down-lines"
-                :aria-label="LEVEL_UP_TEXT.levelDown"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                square
-                @click.left.exact.prevent="askLevelDown(row.sheetClass.id)"
-              />
-            </UTooltip>
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-muted">
+                  {{ LEVEL_UP_TEXT.hitPointsMax }}
+                </span>
 
-            <UTooltip :text="LEVEL_UP_TEXT.levelUp">
-              <UButton
-                icon="tabler:arrow-big-up-lines"
-                :aria-label="LEVEL_UP_TEXT.levelUp"
-                :variant="isReady ? 'solid' : 'soft'"
-                size="sm"
-                square
-                :disabled="!canLevelUp"
-                @click.left.exact.prevent="raise(row.sheetClass)"
-              />
-            </UTooltip>
-          </div>
+                <span class="font-bold text-highlighted">
+                  {{ hitPointsLabel }}
+                </span>
+              </div>
 
-          <template v-if="!hasClasses">
-            <p class="text-xs text-dimmed">{{ EXPERIENCE_TEXT.noClasses }}</p>
+              <span class="text-xs text-dimmed">
+                {{ EXPERIENCE_TEXT.levelDownHint }}
+              </span>
 
-            <UButton
-              :label="EXPERIENCE_TEXT.pickClass"
-              :icon="SHEET_ICON.add"
-              color="neutral"
-              variant="outline"
-              class="self-start"
-              @click.left.exact.prevent="pickClass"
-            />
+              <template v-if="removedFeatures">
+                <span :class="WIZARD_SECTION_TITLE_CLASS">
+                  {{ EXPERIENCE_TEXT.levelDownFeatures }}
+                </span>
+
+                <span class="text-sm text-toned">{{ removedFeatures }}</span>
+              </template>
+            </section>
           </template>
-        </div>
 
-        <SheetConfirmModal
-          v-model:open="isConfirmOpen"
-          :title="LEVEL_UP_TEXT.removeLevelTitle"
-          :description="LEVEL_UP_TEXT.removeLevelDescription"
-          @confirm="confirmLevelDown"
-        />
+          <SheetLevelUpStepBody
+            v-else-if="currentView.kind === 'improvement'"
+            :key="viewKey"
+            :parts="['improvement']"
+          />
+
+          <SheetLevelUpStepBody
+            v-else
+            :key="viewKey"
+            :parts="['hitPoints', 'subclass', 'features', 'spells']"
+          />
+        </div>
       </div>
     </template>
 
     <template #footer>
-      <div class="flex w-full justify-end">
+      <div class="flex w-full flex-wrap items-center justify-between gap-2">
         <UButton
-          :label="EXPERIENCE_TEXT.close"
+          v-if="viewIndex"
+          :label="LEVEL_UP_TEXT.back"
+          icon="tabler:arrow-left"
           color="neutral"
           variant="ghost"
-          @click.left.exact.prevent="close"
+          :disabled="isLoading"
+          @click.left.exact.prevent="goBack"
         />
+
+        <span
+          v-if="hasPending"
+          class="text-xs text-dimmed"
+        >
+          {{ LEVEL_UP_TEXT.pendingChoices }}
+        </span>
+
+        <div class="ml-auto flex gap-2">
+          <UButton
+            :label="LEVEL_UP_TEXT.cancel"
+            color="neutral"
+            variant="ghost"
+            @click.left.exact.prevent="close"
+          />
+
+          <UButton
+            v-if="isNextVisible"
+            :label="nextLabel"
+            icon="tabler:arrow-right"
+            :loading="isLoading"
+            @click.left.exact.prevent="goNext"
+          />
+
+          <UButton
+            v-else
+            :label="LEVEL_UP_TEXT.apply"
+            :loading="isLoading"
+            @click.left.exact.prevent="apply"
+          />
+        </div>
       </div>
     </template>
   </UModal>
