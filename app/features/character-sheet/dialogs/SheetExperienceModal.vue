@@ -2,6 +2,8 @@
   import type { LevelUpTarget } from '../composables';
   import type { SheetDocument } from '../model';
 
+  import { uniq } from 'es-toolkit';
+
   import { useCharacterSheet, useLevelUpWizard } from '../composables';
   import {
     CHARACTER_LEVEL,
@@ -107,10 +109,13 @@
   const removedFeatures = computed(() => {
     const kept = new Set(lowered.value.sources.map((source) => source.id));
 
-    return document.value.sources
+    const names = document.value.sources
       .filter((source) => !source.parentId && !kept.has(source.id))
-      .map((source) => source.name)
-      .join(', ');
+      .map((source) => source.name);
+
+    // Умение и само увеличение характеристик на листе — два источника с
+    // одним названием
+    return uniq(names).join(', ');
   });
 
   const hitPointsLabel = computed(

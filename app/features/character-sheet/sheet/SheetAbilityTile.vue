@@ -19,8 +19,10 @@
    * проверка), значение на плашке у нижней грани с быстрой правкой ± и
    * шестерёнка точной правки (на сенсорном экране — долгое нажатие). Значение с прибавкой эффекта выделено.
    */
+  // У неактивной кнопки своя прозрачность: без `disabled:` упёршийся в предел
+  // минус был бы виден и без наведения
   const ADJUST_BUTTON_CLASSES =
-    'rounded-full border border-primary/60 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100';
+    'rounded-full border border-primary/60 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-50';
 
   const {
     abilityKey,
