@@ -19,6 +19,7 @@ export * from './health';
 export * from './import';
 export * from './inventory';
 export * from './levelUp';
+export * from './levelUpSteps';
 export * from './loaders';
 export * from './magicItems';
 export * from './mechanics';

@@ -443,6 +443,30 @@ export function removeClass(
 }
 
 /**
+ * Ставит класс первым в листе: основной класс — всегда первый.
+ * @param document - лист персонажа
+ * @param classId - класс листа
+ */
+export function moveClassFirst(
+  document: SheetDocument,
+  classId: string,
+): SheetDocument {
+  /**
+   * Порядок класса: основной раньше прочих.
+   * @param sheetClass - класс листа
+   */
+  const getOrder = (sheetClass: SheetClass): number =>
+    sheetClass.id === classId ? 0 : 1;
+
+  return {
+    ...document,
+    classes: document.classes.toSorted(
+      (left, right) => getOrder(left) - getOrder(right),
+    ),
+  };
+}
+
+/**
  * Источники умений класса, которых на листе ещё нет, — для листов, созданных
  * до механики: умения до текущего уровня без прироста хитов.
  * @param document - лист персонажа

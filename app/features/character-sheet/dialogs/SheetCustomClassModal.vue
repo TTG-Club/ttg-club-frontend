@@ -28,6 +28,11 @@
    * умения. Применяется как каталожный — хиты, владения и умения сразу
    * ложатся в лист.
    */
+  const { isPrimary = false } = defineProps<{
+    /** Класс займёт место основного: у него есть спасброски. */
+    isPrimary?: boolean;
+  }>();
+
   const emit = defineEmits<{
     save: [payload: CustomClassPayload];
   }>();
@@ -52,7 +57,9 @@
 
   let nextFeatureId = 0;
 
-  const isFirstClass = computed(() => !document.value.classes.length);
+  const isFirstClass = computed(
+    () => isPrimary || !document.value.classes.length,
+  );
 
   const hitDieOptions = HIT_DIE_SIZES.map((size) => ({
     label: `${HIT_DIE_LABEL_PREFIX}${size}`,

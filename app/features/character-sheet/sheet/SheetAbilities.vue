@@ -15,6 +15,7 @@
     ABILITY_LABELS,
     ABILITY_SCORE,
     getAbilityModifier,
+    getAbilityScoreMinimum,
     ROLL_MODAL_TITLES,
   } from '../model';
   import SheetAbilityTile from './SheetAbilityTile.vue';
@@ -53,6 +54,16 @@
     ),
   );
 
+  /** Ниже чего характеристику не опустить: единица и бонусы. */
+  const minimums = computed(() =>
+    Object.fromEntries(
+      ABILITY_KEYS.map((key) => [
+        key,
+        getAbilityScoreMinimum(document.value, key),
+      ]),
+    ),
+  );
+
   /**
    * Меняет записанное значение.
    * @param key - характеристика
@@ -67,7 +78,11 @@
       ...current,
       abilities: {
         ...current.abilities,
-        [key]: clamp(value, ABILITY_SCORE.min, ABILITY_SCORE.max),
+        [key]: clamp(
+          value,
+          getAbilityScoreMinimum(current, key),
+          ABILITY_SCORE.max,
+        ),
       },
     }));
   }
@@ -125,6 +140,7 @@
         :ability-key="key"
         :score="stats.abilities[key]"
         :base-score="document.abilities[key]"
+        :min-score="minimums[key]"
         :hint="hints[key]"
         @roll="rollCheck(key, $event)"
         @settings="openEdit(key)"

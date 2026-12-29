@@ -19,13 +19,16 @@
    * проверка), значение на плашке у нижней грани с быстрой правкой ± и
    * шестерёнка точной правки (на сенсорном экране — долгое нажатие). Значение с прибавкой эффекта выделено.
    */
+  // У неактивной кнопки своя прозрачность: без `disabled:` упёршийся в предел
+  // минус был бы виден и без наведения
   const ADJUST_BUTTON_CLASSES =
-    'rounded-full border border-primary/60 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100';
+    'rounded-full border border-primary/60 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-50';
 
   const {
     abilityKey,
     score,
     baseScore,
+    minScore = ABILITY_SCORE.min,
     hint = '',
   } = defineProps<{
     abilityKey: AbilityKey;
@@ -33,6 +36,8 @@
     score: number;
     /** Записанное значение. */
     baseScore: number;
+    /** Наименьшее записанное значение: единица и бонусы расы и черт. */
+    minScore?: number;
     /** Подсказка: откуда прибавка (раса, черта, эффект). */
     hint?: string;
   }>();
@@ -155,7 +160,7 @@
           variant="soft"
           size="xs"
           square
-          :disabled="baseScore <= ABILITY_SCORE.min"
+          :disabled="baseScore <= minScore"
           :class="[ADJUST_BUTTON_CLASSES, editControlClass]"
           :aria-label="`${SHEET_BODY_LABELS.quantityDecrease}: ${label.name}`"
           @click.left.exact.prevent.stop="emit('adjust', -1)"

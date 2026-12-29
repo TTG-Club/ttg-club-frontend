@@ -14,7 +14,6 @@
     SheetArmorClassModal,
     SheetHealthModal,
     SheetHealthQuickModal,
-    SheetLevelUpModal,
     SheetResourcesModal,
     SheetSpeedModal,
   } from '../dialogs';
@@ -521,8 +520,6 @@
       <SheetHealthQuickModal v-model:open="isHealthQuickOpen" />
 
       <SheetResourcesModal v-model:open="isResourcesOpen" />
-
-      <SheetLevelUpModal />
     </template>
   </div>
 </template>

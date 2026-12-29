@@ -633,6 +633,29 @@ export interface LevelUpFeature {
   activeEffects: Array<ActiveEffect>;
 }
 
+/** Экран мастера уровней: сам уровень или его повышение характеристик. */
+export interface LevelUpView {
+  kind: 'level' | 'improvement';
+  /** Номер шага мастера. */
+  stepIndex: number;
+  title: string;
+  subtitle: string;
+  /** Сколько выборов ещё не сделано. */
+  pending: number;
+}
+
+/** Пункт рельсы мастера уровней. */
+export interface LevelUpRailItem {
+  /** Номер экрана; 0 — «Уровень и опыт». */
+  value: number;
+  title: string;
+  subtitle: string;
+  pending: number;
+  state: 'done' | 'current' | 'upcoming';
+  isNested: boolean;
+  isReachable: boolean;
+}
+
 /** Свой класс из окна «Свой класс». */
 export interface CustomClassPayload {
   name: string;
