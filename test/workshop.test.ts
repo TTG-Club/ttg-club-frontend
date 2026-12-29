@@ -24,6 +24,7 @@ import {
   createScreenForm,
   createSpellForm,
   createWeaponForm,
+  CREATURE_FIELD_TABS,
   describeHtmlProblem,
   extractFormula,
   findFreePersonalizationType,
@@ -1237,6 +1238,19 @@ describe('вкладки и спойлеры редакторов', () => {
     );
 
     expect(getWorkshopFieldTab(CLASS_FIELD_TABS, 'name')).toBeUndefined();
+  });
+
+  it('знает вкладку каждого поля существа, кроме общих над вкладками', () => {
+    const withoutTab = Object.keys(createCreatureForm()).filter(
+      (field) => !getWorkshopFieldTab(CREATURE_FIELD_TABS, field),
+    );
+
+    expect(withoutTab.sort()).toEqual([
+      'altName',
+      'englishName',
+      'name',
+      'npc',
+    ]);
   });
 
   it('собирает номера элементов списка с ошибками', () => {

@@ -205,8 +205,10 @@ export const CREATURE_EDITOR_TEXT = {
   armorClass: 'Класс доспеха',
   armorText: 'Текст КД',
   armors: 'Доспехи',
-  parametersTitle: 'Параметры',
-  hitsTitle: 'Хиты',
+  headerTitle: 'Заголовок',
+  statblockTitle: 'Класс доспеха и хиты',
+  defencesTitle: 'Защита',
+  languagesTitle: 'Языки',
   diceCount: 'Количество костей',
   average: 'Среднее',
   formula: 'Формула',
@@ -220,7 +222,6 @@ export const CREATURE_EDITOR_TEXT = {
   hover: 'Парит',
   abilitiesTitle: 'Характеристики',
   sensesTitle: 'Чувства (дистанции в футах)',
-  traitsTitle: 'Языки, сопротивления и среда',
   passivePerception: 'Пассивная внимательность',
   darkvision: 'Тёмное зрение',
   truesight: 'Истинное зрение',
@@ -236,7 +237,6 @@ export const CREATURE_EDITOR_TEXT = {
   damageVulnerabilities: 'Уязвимости',
   conditionImmunities: 'Иммунитеты к состояниям',
   environment: 'Среда обитания',
-  actionsTitle: 'Реакции и легендарные действия',
   reaction: 'Свободный текст реакций',
   legendaryDescription: 'Описание легендарных действий',
   npc: 'Именованный НИП',
@@ -289,10 +289,73 @@ export const CREATURE_LIST_ICON = {
   remove: 'tabler:trash',
   shared: 'tabler:alert-triangle',
 } as const;
-/** Списки особенностей и действий в порядке карточки; мистические — в конце формы. */
-export const CREATURE_BLOCK_SECTIONS = [
-  { field: 'feats', title: CREATURE_BLOCK_TEXT.feats },
+
+/** Списки действий в порядке карточки; мистические — в конце вкладки. */
+export const CREATURE_ACTION_SECTIONS = [
   { field: 'actions', title: CREATURE_BLOCK_TEXT.actions },
   { field: 'bonusActions', title: CREATURE_BLOCK_TEXT.bonusActions },
   { field: 'reactions', title: CREATURE_BLOCK_TEXT.reactions },
 ] as const;
+
+/** Вкладки редактора существа. */
+export const CREATURE_EDITOR_TAB = {
+  main: 'main',
+  statblock: 'statblock',
+  feats: 'feats',
+  actions: 'actions',
+} as const;
+
+/** Подписи вкладок; у особенностей и действий — названия их списков. */
+export const CREATURE_EDITOR_TAB_TEXT = {
+  main: 'Основное',
+  statblock: 'Статблок',
+} as const;
+
+/**
+ * Вкладки полей формы существа: при ошибке открывается вкладка с ней.
+ * Названия, источник и признак НИП стоят над вкладками и видны всегда.
+ */
+export const CREATURE_FIELD_TABS: Readonly<Record<string, string>> = {
+  size: CREATURE_EDITOR_TAB.main,
+  type: CREATURE_EDITOR_TAB.main,
+  alignment: CREATURE_EDITOR_TAB.main,
+  tags: CREATURE_EDITOR_TAB.main,
+  tagDescriptions: CREATURE_EDITOR_TAB.main,
+  environment: CREATURE_EDITOR_TAB.main,
+  description: CREATURE_EDITOR_TAB.main,
+  armorClass: CREATURE_EDITOR_TAB.statblock,
+  armorText: CREATURE_EDITOR_TAB.statblock,
+  armors: CREATURE_EDITOR_TAB.statblock,
+  diceCount: CREATURE_EDITOR_TAB.statblock,
+  hitText: CREATURE_EDITOR_TAB.statblock,
+  speed: CREATURE_EDITOR_TAB.statblock,
+  fly: CREATURE_EDITOR_TAB.statblock,
+  swim: CREATURE_EDITOR_TAB.statblock,
+  climb: CREATURE_EDITOR_TAB.statblock,
+  dig: CREATURE_EDITOR_TAB.statblock,
+  hover: CREATURE_EDITOR_TAB.statblock,
+  ability: CREATURE_EDITOR_TAB.statblock,
+  savingThrows: CREATURE_EDITOR_TAB.statblock,
+  skills: CREATURE_EDITOR_TAB.statblock,
+  damageVulnerabilities: CREATURE_EDITOR_TAB.statblock,
+  damageResistances: CREATURE_EDITOR_TAB.statblock,
+  damageImmunities: CREATURE_EDITOR_TAB.statblock,
+  conditionImmunities: CREATURE_EDITOR_TAB.statblock,
+  passivePerception: CREATURE_EDITOR_TAB.statblock,
+  darkvision: CREATURE_EDITOR_TAB.statblock,
+  truesight: CREATURE_EDITOR_TAB.statblock,
+  tremorsense: CREATURE_EDITOR_TAB.statblock,
+  blindsight: CREATURE_EDITOR_TAB.statblock,
+  blindBeyond: CREATURE_EDITOR_TAB.statblock,
+  languages: CREATURE_EDITOR_TAB.statblock,
+  language: CREATURE_EDITOR_TAB.statblock,
+  challengeRating: CREATURE_EDITOR_TAB.statblock,
+  feats: CREATURE_EDITOR_TAB.feats,
+  actions: CREATURE_EDITOR_TAB.actions,
+  bonusActions: CREATURE_EDITOR_TAB.actions,
+  reactions: CREATURE_EDITOR_TAB.actions,
+  reaction: CREATURE_EDITOR_TAB.actions,
+  legendaryDescription: CREATURE_EDITOR_TAB.actions,
+  legendary: CREATURE_EDITOR_TAB.actions,
+  mysticalActions: CREATURE_EDITOR_TAB.actions,
+};
