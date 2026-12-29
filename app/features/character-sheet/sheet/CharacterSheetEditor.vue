@@ -409,6 +409,7 @@
                 :label="SHEET_BODY_LABELS.armorClass"
                 :short-label="SHEET_BODY_LABELS.armorClassShort"
                 :value="stats.armorClass"
+                :icon="SHEET_ICON.shield"
                 interactive
                 :press-label="SHEET_BODY_LABELS.armorClassPress"
                 @press="openArmor"
