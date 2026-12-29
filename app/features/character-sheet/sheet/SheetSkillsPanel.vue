@@ -57,8 +57,9 @@
   /**
    * Навыки списком: значок владения (клик — по кругу «нет → половина →
    * владение → компетентность»), характеристика (своя, если её подменили в
-   * настройке), название, бонус с эффектами и своими бонусами (клик —
-   * проверка с преимуществом или помехой от эффектов) и пассивное значение.
+   * настройке), название, бонус с эффектами и своими бонусами и пассивное
+   * значение. Клик по строке запертого листа — проверка с преимуществом или
+   * помехой от эффектов, отпертого — владение, как клик по значку.
    * Свои навыки встают в общий список по алфавиту; по настройке список
    * группируется по характеристикам. Шестерёнка открывает настройку.
    */
@@ -67,6 +68,7 @@
     update,
     editControlClass,
     ensureEditable,
+    isLocked,
     highlightedAbility,
   } = useCharacterSheet();
 
@@ -250,6 +252,27 @@
       event,
     });
   }
+
+  /**
+   * Клик по строке навыка: на запертом листе — бросок, на отпертом —
+   * переключение владения.
+   * @param row - строка навыка
+   * @param event - клик
+   */
+  function handleRowClick(row: SkillPanelRow, event: MouseEvent): void {
+    if (isLocked.value) {
+      roll(row, event);
+
+      return;
+    }
+
+    cycle(row);
+  }
+
+  /** Что делает клик по строке: для подписи кнопки. */
+  const rowActionLabel = computed(() =>
+    isLocked.value ? SHEET_BODY_LABELS.roll : SHEET_BODY_LABELS.proficiency,
+  );
 </script>
 
 <template>
@@ -312,8 +335,8 @@
           <button
             type="button"
             class="flex min-w-0 grow cursor-pointer items-center gap-3 after:absolute after:inset-0 after:cursor-pointer"
-            :aria-label="`${SHEET_BODY_LABELS.roll}: ${row.name}`"
-            @click.left.prevent="roll(row, $event)"
+            :aria-label="`${rowActionLabel}: ${row.name}`"
+            @click.left.prevent="handleRowClick(row, $event)"
           >
             <span
               v-if="group.withAbilityLabel"
