@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import type { AbilityKey, AbilityScores } from '../model';
+  import type { AbilityScores, AbilitySlotKeys } from '../model';
 
   import { useDiceRoll } from '~dice-roller/composables';
   import { ROLL_TOAST_ICON } from '~dice-roller/model';
@@ -9,25 +9,44 @@
     ABILITY_CALC_TEXT,
     ABILITY_ROLL_FORMULA,
     buildAssignedScores,
+    getRollKeys,
+    getRollValues,
     TOOLS_ICON,
   } from '../model';
   import AbilityAssign from './AbilityAssign.vue';
 
   /**
    * Случайный набор: шесть бросков 4к6 без худшего кубика, от большего к
-   * меньшему, и каждому назначается характеристика.
+   * меньшему, и каждому назначается характеристика. По настройке броски
+   * остаются в порядке следования и сразу достаются характеристикам.
    */
+  const { isRollOrder = false } = defineProps<{
+    isRollOrder?: boolean;
+  }>();
+
   const scores = defineModel<AbilityScores>({ required: true });
 
   const { roll } = useDiceRoll();
 
   const toast = useToast();
 
-  const values = ref<Array<number | undefined>>(ABILITIES.map(() => undefined));
+  /** Броски в порядке следования: порядок показа зависит от настройки. */
+  const rolls = defineModel<Array<number | undefined>>('rolls', {
+    default: () => ABILITIES.map(() => undefined),
+  });
 
-  const keys = ref<Array<AbilityKey | undefined>>(
-    ABILITIES.map(() => undefined),
-  );
+  const selectedKeys = defineModel<AbilitySlotKeys>('keys', {
+    default: () => ABILITIES.map(() => undefined),
+  });
+
+  const values = computed(() => getRollValues(rolls.value, isRollOrder));
+
+  const keys = computed<AbilitySlotKeys>({
+    get: () => getRollKeys(selectedKeys.value, isRollOrder),
+    set: (next) => {
+      selectedKeys.value = next;
+    },
+  });
 
   const sum = computed(() =>
     values.value.reduce<number>((total, value) => total + (value ?? 0), 0),
@@ -55,12 +74,14 @@
       return;
     }
 
-    values.value = rolled.toSorted((a, b) => (b ?? 0) - (a ?? 0));
-    keys.value = ABILITIES.map(() => undefined);
+    rolls.value = rolled;
+    selectedKeys.value = ABILITIES.map(() => undefined);
+
+    const rolledLabel = getRollValues(rolled, isRollOrder).join(', ');
 
     // Шесть бросков — одно уведомление, подробности в истории бросков
     toast.add({
-      title: `${ABILITY_CALC_TEXT.rolled}: ${values.value.join(', ')}`,
+      title: `${ABILITY_CALC_TEXT.rolled}: ${rolledLabel}`,
       description: ABILITY_CALC_TEXT.source,
       icon: ROLL_TOAST_ICON,
       color: 'neutral',
@@ -94,6 +115,7 @@
     <AbilityAssign
       v-model="keys"
       :values="values"
+      :is-disabled="isRollOrder"
     />
   </div>
 </template>

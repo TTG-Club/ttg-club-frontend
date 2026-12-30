@@ -25,8 +25,9 @@
 
   /**
    * Настройки листа, как на new.ttg.club: базовая характеристика атаки
-   * оружием, основа и свои бонусы бонуса мастерства и инициативы. Правки
-   * копятся в черновике и уходят в лист по «Применить».
+   * оружием, основа и свои бонусы бонуса мастерства и инициативы, показ
+   * дополнительных блоков. Правки копятся в черновике и уходят в лист по
+   * «Применить».
    */
   const isOpen = defineModel<boolean>('open', { default: false });
 
@@ -44,6 +45,7 @@
   const initiativeBaseSource = ref<string>(DEFAULT_INITIATIVE_ABILITY);
   const initiativeBaseValue = ref(0);
   const initiativeBonuses = ref<Array<CustomBonus>>([]);
+  const showPassivePerception = ref(false);
 
   const abilityItems = ABILITY_KEYS.map((key) => ({
     value: key,
@@ -135,6 +137,8 @@
         : []),
       ...current.initiativeBonuses.map((bonus) => ({ ...bonus })),
     ];
+
+    showPassivePerception.value = current.showPassivePerception;
   });
 
   /** Поле числа, очищенное во время правки, считается нулём. */
@@ -240,6 +244,7 @@
         : toInteger(initiativeBaseValue.value),
       initiativeBonuses: toStoredBonuses(initiativeBonuses.value),
       initiativeBonus: 0,
+      showPassivePerception: showPassivePerception.value,
     };
 
     update((current) => ({ ...current, ...next }));
@@ -368,6 +373,14 @@
               :hint="SHEET_SETTINGS_TEXT.initiativeHint"
             />
           </div>
+        </template>
+
+        <template #display>
+          <USwitch
+            v-model="showPassivePerception"
+            :label="SHEET_SETTINGS_TEXT.passivePerceptionTitle"
+            :description="SHEET_SETTINGS_TEXT.passivePerceptionHint"
+          />
         </template>
       </UTabs>
     </template>

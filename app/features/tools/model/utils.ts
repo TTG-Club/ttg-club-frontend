@@ -1,6 +1,7 @@
 import type { EntryName } from '~section/model';
 
 import type {
+  AbilityRace,
   LootMagicItem,
   NameRace,
   RaceBonus,
@@ -8,8 +9,10 @@ import type {
 } from './schema';
 import type {
   AbilityKey,
+  AbilityRaceChoice,
   AbilityRow,
   AbilityScores,
+  AbilitySlotKeys,
   AbilitySplit,
   EncounterRequest,
   LootGroup,
@@ -20,6 +23,8 @@ import type {
   NameSex,
   NamesRequest,
   PointBuyItem,
+  PointBuySettings,
+  ResolvedRaceChoice,
   Tavern,
   TavernBase,
   TavernField,
@@ -34,11 +39,13 @@ import { formatModifier, getAbilityModifier } from '~bestiary/model';
 
 import {
   ABILITIES,
+  ABILITY_SETTINGS_DEFAULT,
+  ABILITY_SPLITS,
   LOOT_TEXT,
   NAME_RACE_CHILD_CLASS,
   NAME_SHARED_HINT,
   POINT_BUY_COST,
-  POINT_BUY_MAX,
+  POINT_BUY_START_SCORE,
   POINTS_FORMS,
   RACE_BONUS_TYPE,
   TAVERN_HABITATS,
@@ -394,6 +401,34 @@ export function buildAssignedScores(
 }
 
 /**
+ * Броски в том порядке, в котором их показывают: по настройке — в порядке
+ * следования, иначе — от большего к меньшему.
+ * @param rolls - броски в порядке следования
+ * @param isRollOrder - оставить порядок следования
+ */
+export function getRollValues(
+  rolls: ReadonlyArray<number | undefined>,
+  isRollOrder: boolean,
+): Array<number | undefined> {
+  return isRollOrder
+    ? [...rolls]
+    : rolls.toSorted((a, b) => (b ?? 0) - (a ?? 0));
+}
+
+/**
+ * Характеристики бросков: по настройке — по порядку листа, иначе — как
+ * выбрал посетитель.
+ * @param keys - выбор посетителя
+ * @param isRollOrder - распределять по порядку
+ */
+export function getRollKeys(
+  keys: AbilitySlotKeys,
+  isRollOrder: boolean,
+): AbilitySlotKeys {
+  return isRollOrder ? ABILITIES.map((ability) => ability.key) : keys;
+}
+
+/**
  * Стоимость значения при «покупке».
  * @param value - значение характеристики
  */
@@ -413,6 +448,28 @@ export function getPointBuySpent(scores: AbilityScores): number {
 }
 
 /**
+ * Держит значения «покупки» в границах из настроек; пустые начинаются с 8
+ * или с ближайшей к нему границы.
+ * @param scores - значения характеристик
+ * @param settings - правила «покупки»
+ */
+export function clampPointBuyScores(
+  scores: AbilityScores,
+  settings: PointBuySettings,
+): AbilityScores {
+  return Object.fromEntries(
+    ABILITIES.map((ability) => [
+      ability.key,
+      clamp(
+        scores[ability.key] ?? POINT_BUY_START_SCORE,
+        settings.min,
+        settings.max,
+      ),
+    ]),
+  );
+}
+
+/**
  * «Очко», «очка» или «очков» по числу.
  * @param count - число очков
  */
@@ -428,18 +485,23 @@ export function getPointsWord(count: number): string {
 
 /**
  * Значения «покупки» для характеристики, как в старом SPA: у каждого
- * разница в очках с текущим, а недоступные по бюджету отключены.
+ * разница в очках с текущим, а недоступные по бюджету отключены. Понизить
+ * значение можно всегда, даже если очков уже потрачено больше, чем есть.
  * @param scores - значения характеристик
  * @param key - характеристика
+ * @param settings - правила «покупки»
  */
 export function getPointBuyItems(
   scores: AbilityScores,
   key: AbilityKey,
+  settings: PointBuySettings = ABILITY_SETTINGS_DEFAULT.pointBuy,
 ): Array<PointBuyItem> {
   const spent = getPointBuySpent(scores);
   const currentCost = getPointCost(scores[key] ?? 0);
 
-  return POINT_BUY_COST.map((item) => {
+  return POINT_BUY_COST.filter(
+    (item) => item.value >= settings.min && item.value <= settings.max,
+  ).map((item) => {
     const difference = item.cost - currentCost;
 
     const label = difference
@@ -449,7 +511,7 @@ export function getPointBuyItems(
     return {
       label,
       value: item.value,
-      disabled: spent + difference > POINT_BUY_MAX,
+      disabled: difference > 0 && spent + difference > settings.points,
     };
   });
 }
@@ -544,6 +606,41 @@ export function buildRaceBonuses(
   });
 
   return result;
+}
+
+/**
+ * Сверяет выбор расы со списком рас: какие ячейки бонусов есть и что они
+ * дают. Бонусы подрасы уже включают бонусы расы; у подрасы без своих — расы.
+ * @param races - список рас
+ * @param choice - выбор расы
+ */
+export function resolveRaceChoice(
+  races: ReadonlyArray<AbilityRace>,
+  choice: AbilityRaceChoice,
+): ResolvedRaceChoice {
+  const race = races.find((entry) => entry.url === choice.raceUrl);
+  const subraces = race?.subraces ?? [];
+
+  const own = subraces.find(
+    (entry) => entry.url === choice.subraceUrl,
+  )?.abilities;
+
+  const abilities = own?.length ? own : (race?.abilities ?? []);
+  const isSplit = isSplitBonus(abilities);
+
+  const split = isSplit ? (choice.split ?? ABILITY_SPLITS[0].value) : undefined;
+
+  const slots = getRaceBonusSlots(abilities, split);
+  const keys = slots.map((_, index) => choice.keys[index]);
+
+  return {
+    subraces,
+    isSplit,
+    split,
+    slots,
+    keys,
+    bonuses: buildRaceBonuses(abilities, slots, keys),
+  };
 }
 
 /**

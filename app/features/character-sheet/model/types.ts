@@ -328,6 +328,13 @@ export interface SheetChoiceOption {
   detail?: { type: DetailType; path: string };
 }
 
+/** Заклинание листа как вариант выбора. */
+export interface KnownSpell {
+  url: string;
+  name: string;
+  level: number;
+}
+
 /** Что нужно знать о персонаже, чтобы пометить варианты выбора. */
 export interface ChoiceContext {
   /** Навыки и их владение без учёта самого источника. */
@@ -341,6 +348,8 @@ export interface ChoiceContext {
   /** Инструменты с компетентностью; «*» — все. */
   toolExpertise: ReadonlyArray<string>;
   spellNames: ReadonlyArray<string>;
+  /** Заклинания листа со ссылкой: из них выбирают «из своей книги». */
+  knownSpells: ReadonlyArray<KnownSpell>;
   /** Ответы соседних выборов источника: взятое ими не предлагается. */
   takenValues: ReadonlyArray<string>;
 }
@@ -622,6 +631,29 @@ export interface LevelUpFeature {
   isAbilityImprovement: boolean;
   mechanics: CatalogMechanics;
   activeEffects: Array<ActiveEffect>;
+}
+
+/** Экран мастера уровней: сам уровень или его повышение характеристик. */
+export interface LevelUpView {
+  kind: 'level' | 'improvement';
+  /** Номер шага мастера. */
+  stepIndex: number;
+  title: string;
+  subtitle: string;
+  /** Сколько выборов ещё не сделано. */
+  pending: number;
+}
+
+/** Пункт рельсы мастера уровней. */
+export interface LevelUpRailItem {
+  /** Номер экрана; 0 — «Уровень и опыт». */
+  value: number;
+  title: string;
+  subtitle: string;
+  pending: number;
+  state: 'done' | 'current' | 'upcoming';
+  isNested: boolean;
+  isReachable: boolean;
 }
 
 /** Свой класс из окна «Свой класс». */

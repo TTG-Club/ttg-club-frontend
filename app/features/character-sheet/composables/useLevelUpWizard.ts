@@ -4,6 +4,7 @@ import type {
   ClassDetails,
   HitPointsGainMode,
   LevelUpFeature,
+  LevelUpStep,
   SheetClass,
   SheetDocument,
   SheetSource,
@@ -16,58 +17,48 @@ import { buildListRequest, SECTION_PAGE_SIZE_ALL } from '~section/model';
 import { getApiErrorMessage } from '~user/model';
 
 import {
-  addSources,
   applyLevelUpStep,
+  changeStepHitPoints,
   CHARACTER_LEVEL,
   createClassFeatureSource,
   createSheetElementId,
   createSource,
   findSource,
   getAbilityModifier,
+  getClassFeatureEntries,
   getClassLevelFeatures,
   getClassSpellGrowth,
   getFirstClassMechanics,
   getGrownSourceIds,
   getHitPointGain,
   getMulticlassMechanics,
-  getPendingChoices,
   getSheetStats,
+  isAbilityImprovementFeature,
   LEVEL_UP_TEXT,
   loadClassDetails,
   loadFeatSource,
+  moveClassFirst,
   parseHitDie,
   parseSavingThrows,
-  removeSources,
-  setSourceAnswers,
+  removeClass,
+  replaceStepImprovement,
+  replayStep,
   toSkillKey,
 } from '../model';
 import { useCharacterSheet } from './useCharacterSheet';
 import { useSheetRoll } from './useSheetRoll';
 
-/** Шаг мастера: один взятый уровень одного из классов. */
-export interface LevelUpStep {
-  /** Класс листа, которому шаг добавляет уровень. */
+/** Повышение класса: до какого уровня его поднимают. */
+export interface LevelUpTarget {
   classId: string;
-  className: string;
-  classLevel: number;
-  hitPointsMode: HitPointsGainMode;
-  roll: number | null;
-  subclass: { name: string; url: string } | null;
-  /** Документ до шага и после него: выборы шага правят `after`. */
-  before: SheetDocument;
-  after: SheetDocument;
-  features: Array<LevelUpFeature>;
-  /** Источники, добавленные шагом. */
-  sourceIds: Array<string>;
-  /** Взятые раньше источники, у которых на этом уровне вырос выбор. */
-  grownSourceIds: Array<string>;
-  /** Источник «Увеличения характеристик» или взятой вместо него черты. */
-  improvementSourceId: string | null;
-  isFeatImprovement: boolean;
-  hitPointGain: number;
-  /** Сколько заговоров и заклинаний класс узнаёт на этом уровне. */
-  spellGrowth: { cantrips: number; spells: number; maxLevel: number };
+  level: number;
 }
+
+/** Что известно о шаге до его сборки. */
+type StepSetup = Pick<
+  LevelUpStep,
+  'classId' | 'classLevel' | 'isPrimary' | 'hitPointsMode' | 'roll' | 'subclass'
+>;
 
 /**
  * Сумма уровней классов без нижней границы: у листа без классов — ноль.
@@ -122,14 +113,14 @@ function createClassSource(
 }
 
 /**
- * Мастер повышения уровня — порт `useLevelUpWizard` core-app. Каждый шаг —
- * один уровень одного класса: прирост хитов (среднее, бросок, максимум),
- * подкласс на его уровне, умения уровня с выборами, «Увеличение
- * характеристик» (характеристики или черта) и новые заклинания. Шаги
- * применяются к черновику листа по очереди, и следующий шаг можно отдать
- * любому классу — за один заход поднимаются несколько классов. «Применить»
- * переносит черновик в лист. Новый класс — тот же мастер с первого уровня
- * нового класса; окно выбора класса показывает его шаг у себя.
+ * Мастер уровней — порт `useLevelUpWizard` core-app. Каждый шаг — один
+ * уровень одного класса: прирост хитов (среднее, бросок, максимум), подкласс
+ * на его уровне, умения уровня с выборами, «Увеличение характеристик»
+ * (характеристики или черта) и новые заклинания. Шаги собираются сразу все,
+ * каждый — от черновика предыдущего; правка прежнего шага пересобирает
+ * следующий, сделанные на нём выборы переносятся. «Применить» переносит
+ * последний черновик в лист. Новый класс — тот же мастер из одного шага: окно
+ * классов показывает его у себя.
  */
 export const useLevelUpWizard = createSharedComposable(() => {
   const api = useApi();
@@ -137,31 +128,18 @@ export const useLevelUpWizard = createSharedComposable(() => {
   const { document, update } = useCharacterSheet();
   const { rollFormula } = useSheetRoll();
 
-  const isOpen = ref(false);
   const isLoading = ref(false);
   const classList = shallowRef<Array<ClassLink>>([]);
   const details = shallowRef<ReadonlyMap<string, ClassDetails>>(new Map());
   const newClass = shallowRef<SheetClass | null>(null);
   const steps = shallowRef<Array<LevelUpStep>>([]);
 
-  const currentStep = computed(() => steps.value.at(-1) ?? null);
+  /** Номер открытого шага. */
+  const activeIndex = ref(0);
+
+  const currentStep = computed(() => steps.value[activeIndex.value] ?? null);
 
   const draft = computed(() => currentStep.value?.after ?? document.value);
-
-  /** На взятых уровнях остались выборы без ответа. */
-  const hasPendingChoices = computed(() => {
-    const stepSourceIds = new Set(
-      steps.value.flatMap((step) => [
-        ...step.sourceIds,
-        ...step.grownSourceIds,
-        step.improvementSourceId,
-      ]),
-    );
-
-    return getPendingChoices(draft.value).some(({ source }) =>
-      stepSourceIds.has(source.id),
-    );
-  });
 
   const sheetClass = computed(
     () =>
@@ -183,25 +161,20 @@ export const useLevelUpWizard = createSharedComposable(() => {
       getDetails(sheetClass.value?.url)?.detail.enabledArhitypeLevel ?? null,
   );
 
+  /**
+   * Подклассы класса для выбора.
+   * @param url - адрес класса
+   */
+  function getArchetypeOptions(
+    url: string | null | undefined,
+  ): Array<{ label: string; value: string }> {
+    return (
+      classList.value.find((link) => link.url === url)?.archetypes ?? []
+    ).map((link) => ({ label: link.name.rus, value: link.url }));
+  }
+
   const archetypeOptions = computed(() =>
-    (
-      classList.value.find((link) => link.url === sheetClass.value?.url)
-        ?.archetypes ?? []
-    ).map((link) => ({ label: link.name.rus, value: link.url })),
-  );
-
-  /** Классы черновика, которым можно взять ещё уровень мастером. */
-  const classOptions = computed(() =>
-    draft.value.classes
-      .filter((candidate) => candidate.url)
-      .map((candidate) => ({
-        label: `${candidate.name} ${candidate.level + 1}`,
-        value: candidate.id,
-      })),
-  );
-
-  const canAddStep = computed(
-    () => getRawLevel(draft.value) < CHARACTER_LEVEL.max,
+    getArchetypeOptions(sheetClass.value?.url),
   );
 
   /** Загружает список классов один раз. */
@@ -257,148 +230,243 @@ export const useLevelUpWizard = createSharedComposable(() => {
 
   /**
    * Собирает шаг: уровень класса, хиты, подкласс, умения уровня,
-   * «Увеличение характеристик» и рост заклинаний.
+   * «Увеличение характеристик» и рост заклинаний. Новый класс, занявший место
+   * прежнего, получает за один шаг все его уровни.
    * @param before - документ до шага
-   * @param classId - класс листа
-   * @param hitPointsMode - способ прироста хитов
-   * @param roll - результат броска кости
-   * @param subclass - подкласс, выбранный на шаге
+   * @param setup - класс, уровень и выбранное на шаге
    */
   function buildStep(
     before: SheetDocument,
-    classId: string,
-    hitPointsMode: HitPointsGainMode,
-    roll: number | null,
-    subclass: { name: string; url: string } | null,
+    setup: StepSetup,
   ): LevelUpStep | null {
     const existing = before.classes.find(
-      (candidate) => candidate.id === classId,
+      (candidate) => candidate.id === setup.classId,
     );
 
     const owner =
-      existing ?? (newClass.value?.id === classId ? newClass.value : null);
+      existing
+      ?? (newClass.value?.id === setup.classId ? newClass.value : null);
 
     const base = getDetails(owner?.url);
 
-    if (!owner || !base) {
+    // У своего класса карточки нет: растут только уровень и хиты
+    if (!owner || (owner.url && !base)) {
       return null;
     }
 
+    const { subclass, isPrimary } = setup;
     const archetype = getDetails(subclass?.url ?? owner.archetypeUrl);
-    const classLevel = (existing?.level ?? 0) + 1;
-    const rawLevel = getRawLevel(before);
+    const fromLevel = existing?.level ?? 0;
+    const subclassFrom = base?.detail.enabledArhitypeLevel ?? null;
 
-    const constitution = getAbilityModifier(
-      getSheetStats(before).abilities.CONSTITUTION,
-    );
+    const isSubclassStep =
+      !owner.archetypeUrl
+      && subclassFrom !== null
+      && setup.classLevel >= subclassFrom
+      && getArchetypeOptions(owner.url).length > 0;
 
-    const hitPointGain = getHitPointGain(
-      hitPointsMode,
-      owner.hitDie,
-      constitution,
-      roll,
-      rawLevel === 0,
-    );
+    const sources: Array<SheetSource> = [];
+    const improvements: Array<SheetSource> = [];
+    const spellGrowth = { cantrips: 0, spells: 0, maxLevel: 0 };
 
-    const characterLevel = rawLevel + 1;
-    const ownerAtLevel = { ...owner, level: classLevel };
+    let after = before;
+    let hitPointGain = 0;
 
-    const features = getClassLevelFeatures(
-      (archetype ?? base).mechanics,
-      classLevel,
-    );
+    for (let level = fromLevel + 1; level <= setup.classLevel; level += 1) {
+      const rawLevel = getRawLevel(after);
+      const characterLevel = rawLevel + 1;
+      const isNew = level === 1;
+      const ownerAtLevel = { ...owner, level };
 
-    const sources: Array<SheetSource> = [
-      ...(existing
-        ? []
-        : [createClassSource(base, ownerAtLevel, rawLevel === 0)]),
-      ...(subclass && archetype
-        ? [
-            createSource({
-              kind: 'subclass',
-              name: subclass.name,
-              url: subclass.url,
-              classId: owner.id,
-              level: classLevel,
-              characterLevel,
-              mechanics: archetype.mechanics.mechanics,
-              activeEffects: archetype.mechanics.activeEffects,
-            }),
-          ]
-        : []),
-      ...features.map((feature) =>
-        createClassFeatureSource(ownerAtLevel, feature, characterLevel),
-      ),
-    ];
+      const gain = getHitPointGain(
+        setup.hitPointsMode,
+        owner.hitDie,
+        getAbilityModifier(getSheetStats(after).abilities.CONSTITUTION),
+        setup.roll,
+        isNew && isPrimary,
+      );
 
-    const improvement = features.some((feature) => feature.isAbilityImprovement)
-      ? createSource({
-          kind: 'asi',
-          name: LEVEL_UP_TEXT.abilityImprovement,
-          classId: owner.id,
-          level: classLevel,
-          characterLevel,
-        })
-      : null;
+      const features: Array<LevelUpFeature> = getClassLevelFeatures(
+        (archetype ?? base)?.mechanics,
+        level,
+      );
 
-    const allSources = improvement ? [...sources, improvement] : sources;
+      // Подкласс, отложенный прежним повышением, приносит и умения
+      // пропущенных уровней; снимается он вместе со своим уровнем
+      const isLateSubclass =
+        level === fromLevel + 1
+        && subclass !== null
+        && subclassFrom !== null
+        && subclassFrom < level;
 
-    const after = applyLevelUpStep(before, {
-      classId: owner.id,
-      newClass: existing ? null : owner,
-      classLevel,
-      hitPointGain,
-      subclass,
-      sources: allSources,
-    });
+      const missed =
+        isLateSubclass && archetype
+          ? Array.from({ length: level - 1 }, (_, index) =>
+              getClassLevelFeatures(archetype.mechanics, index + 1),
+            )
+              .flat()
+              .filter((feature) => feature.isArchetype)
+          : [];
+
+      const isSubclassTaken =
+        isLateSubclass || (subclass !== null && level === subclassFrom);
+
+      const levelSources = [
+        ...(isNew && base
+          ? [createClassSource(base, ownerAtLevel, isPrimary)]
+          : []),
+        ...(isSubclassTaken && subclass && archetype
+          ? [
+              createSource({
+                kind: 'subclass',
+                name: subclass.name,
+                url: subclass.url,
+                classId: owner.id,
+                level: Math.min(level, subclassFrom ?? level),
+                characterLevel,
+                mechanics: archetype.mechanics.mechanics,
+                activeEffects: archetype.mechanics.activeEffects,
+              }),
+            ]
+          : []),
+        ...[...missed, ...features].map((feature) =>
+          createClassFeatureSource(ownerAtLevel, feature, characterLevel),
+        ),
+      ];
+
+      const improvement = features.some(
+        (feature) => feature.isAbilityImprovement,
+      )
+        ? createImprovement(owner.id, level, characterLevel)
+        : null;
+
+      after = applyLevelUpStep(after, {
+        classId: owner.id,
+        newClass: isNew ? owner : null,
+        classLevel: level,
+        hitPointGain: gain,
+        subclass: isSubclassTaken ? subclass : null,
+        sources: improvement ? [...levelSources, improvement] : levelSources,
+      });
+
+      sources.push(...levelSources);
+      hitPointGain += gain;
+
+      if (improvement) {
+        improvements.push(improvement);
+      }
+
+      if (base) {
+        const growth = getClassSpellGrowth(
+          base.detail,
+          archetype?.detail ?? null,
+          level,
+        );
+
+        spellGrowth.cantrips += growth.cantrips;
+        spellGrowth.spells += growth.spells;
+        spellGrowth.maxLevel = growth.maxLevel;
+      }
+    }
 
     return {
       classId: owner.id,
       className: owner.name,
-      classLevel,
-      hitPointsMode,
-      roll,
+      fromLevel,
+      classLevel: setup.classLevel,
+      hitDie: owner.hitDie,
+      isPrimary,
+      hitPointsMode: setup.hitPointsMode,
+      roll: setup.roll,
       subclass,
+      isSubclassStep,
       before,
-      after,
-      features,
-      sourceIds: allSources.map((source) => source.id),
+      after: isPrimary ? moveClassFirst(after, owner.id) : after,
+      features: getStepFeatures(owner, base, archetype, fromLevel, setup),
+      sourceIds: sources.map((source) => source.id),
       grownSourceIds: getGrownSourceIds(before, after),
-      improvementSourceId: improvement?.id ?? null,
-      isFeatImprovement: false,
+      improvementSourceIds: improvements.map((source) => source.id),
       hitPointGain,
-      spellGrowth: getClassSpellGrowth(
-        base.detail,
-        archetype?.detail ?? null,
-        classLevel,
-      ),
+      spellGrowth,
     };
   }
 
   /**
-   * Заменяет текущий шаг собранным заново.
-   * @param patch - изменённые настройки шага
+   * Источник «Увеличения характеристик».
+   * @param classId - класс листа
+   * @param level - уровень класса
+   * @param characterLevel - уровень персонажа
    */
-  function rebuildCurrent(
-    patch: Partial<Pick<LevelUpStep, 'hitPointsMode' | 'roll' | 'subclass'>>,
-  ): void {
-    const step = currentStep.value;
+  function createImprovement(
+    classId: string,
+    level: number | null,
+    characterLevel: number | null,
+  ): SheetSource {
+    return createSource({
+      kind: 'asi',
+      name: LEVEL_UP_TEXT.abilityImprovement,
+      classId,
+      level,
+      characterLevel,
+    });
+  }
 
-    if (!step) {
-      return;
-    }
-
-    const rebuilt = buildStep(
-      step.before,
-      step.classId,
-      patch.hitPointsMode ?? step.hitPointsMode,
-      patch.roll === undefined ? step.roll : patch.roll,
-      patch.subclass === undefined ? step.subclass : patch.subclass,
+  /**
+   * Умения шага с описаниями: новые и повторы, растущие с уровнем. Сам
+   * подкласс и «Увеличение характеристик» сюда не входят.
+   * @param owner - класс листа
+   * @param base - карточка класса
+   * @param archetype - карточка подкласса
+   * @param fromLevel - уровень класса до шага
+   * @param setup - уровень после шага
+   */
+  function getStepFeatures(
+    owner: SheetClass,
+    base: ClassDetails | null,
+    archetype: ClassDetails | null,
+    fromLevel: number,
+    setup: StepSetup,
+  ): LevelUpStep['features'] {
+    const rootIds = new Set(
+      (archetype?.mechanics.traits?.features ?? [])
+        .filter((feature) => feature.archetypeRoot)
+        .map((feature) => `${owner.id}:${feature.id}`),
     );
 
-    if (rebuilt) {
-      steps.value = [...steps.value.slice(0, -1), rebuilt];
-    }
+    return getClassFeatureEntries(
+      { ...owner, level: setup.classLevel },
+      base?.detail,
+      archetype?.detail,
+    ).filter(
+      (entry) =>
+        entry.level > fromLevel
+        && !rootIds.has(entry.id)
+        && !isAbilityImprovementFeature(entry.name),
+    );
+  }
+
+  /**
+   * Заменяет открытый шаг.
+   * @param step - новый шаг
+   */
+  function setCurrentStep(step: LevelUpStep): void {
+    steps.value = steps.value.with(activeIndex.value, step);
+  }
+
+  /**
+   * Собирает шаг заново от нового документа и возвращает сделанные выборы.
+   * @param step - прежний шаг
+   * @param before - документ до шага
+   * @param subclass - подкласс шага
+   */
+  function rebuildStep(
+    step: LevelUpStep,
+    before: SheetDocument,
+    subclass = step.subclass,
+  ): Promise<LevelUpStep> {
+    const fresh = buildStep(before, { ...step, subclass });
+
+    return fresh ? replayStep(step, fresh) : Promise.resolve(step);
   }
 
   /**
@@ -413,73 +481,117 @@ export const useLevelUpWizard = createSharedComposable(() => {
   }
 
   /**
-   * Добавляет шаг уровня класса от текущего черновика.
-   * @param classId - класс листа
+   * Собирает шаги повышения: по шагу на каждый взятый уровень.
+   * @param base - лист, от которого повышают
+   * @param targets - классы и их новые уровни
+   * @returns удалось ли загрузить карточки классов
    */
-  async function addStep(classId: string): Promise<void> {
-    const before = draft.value;
-
-    const owner =
-      before.classes.find((candidate) => candidate.id === classId)
-      ?? (newClass.value?.id === classId ? newClass.value : null);
-
-    if (!owner || !canAddStep.value) {
-      return;
-    }
-
+  async function prepareLevels(
+    base: SheetDocument,
+    targets: ReadonlyArray<LevelUpTarget>,
+  ): Promise<boolean> {
+    close();
     isLoading.value = true;
 
     try {
-      await ensureDetails([owner.url, owner.archetypeUrl]);
+      await Promise.all([
+        loadClassList(),
+        ensureDetails(
+          base.classes
+            .filter((candidate) =>
+              targets.some((target) => target.classId === candidate.id),
+            )
+            .flatMap((candidate) => [candidate.url, candidate.archetypeUrl]),
+        ),
+      ]);
 
-      const step = buildStep(
-        before,
-        classId,
-        currentStep.value?.hitPointsMode ?? 'average',
-        null,
-        null,
-      );
+      const built: Array<LevelUpStep> = [];
 
-      if (step) {
-        steps.value = [...steps.value, step];
+      for (const target of targets) {
+        const from =
+          base.classes.find((candidate) => candidate.id === target.classId)
+            ?.level ?? target.level;
+
+        for (let level = from + 1; level <= target.level; level += 1) {
+          const step = buildStep(built.at(-1)?.after ?? base, {
+            classId: target.classId,
+            classLevel: level,
+            isPrimary: false,
+            hitPointsMode: 'average',
+            roll: null,
+            subclass: null,
+          });
+
+          if (!step) {
+            return false;
+          }
+
+          built.push(step);
+        }
       }
+
+      steps.value = built;
+
+      return built.length > 0;
     } catch (error) {
       notifyFailure(error);
+
+      return false;
     } finally {
       isLoading.value = false;
     }
   }
 
   /**
-   * Открывает мастер повышения уровня класса.
-   * @param id - класс листа
+   * Открывает шаг. Шаг, собранный до правки предыдущего, собирается заново.
+   * @param index - номер шага
+   * @returns открыт ли шаг
    */
-  async function startLevelUp(id: string): Promise<void> {
-    newClass.value = null;
-    steps.value = [];
-    isOpen.value = true;
+  async function goToStep(index: number): Promise<boolean> {
+    const step = steps.value[index];
 
-    await loadClassList();
-    await addStep(id);
-
-    if (!steps.value.length) {
-      isOpen.value = false;
+    if (!step) {
+      return false;
     }
+
+    const previous = steps.value[index - 1];
+
+    if (index > activeIndex.value && previous?.after !== step.before) {
+      isLoading.value = true;
+
+      try {
+        const rebuilt = await rebuildStep(step, previous?.after ?? step.before);
+
+        steps.value = steps.value.with(index, rebuilt);
+      } catch (error) {
+        notifyFailure(error);
+
+        return false;
+      } finally {
+        isLoading.value = false;
+      }
+    }
+
+    activeIndex.value = index;
+
+    return true;
   }
 
   /**
-   * Готовит шаг нового класса: первый уровень класса. Подкласс,
-   * выбранный в списке, ставится сразу, если класс выбирает его на первом
-   * уровне.
+   * Готовит шаг нового класса: первый уровень или, если он занимает место
+   * основного, все уровни прежнего класса. Подкласс, выбранный в списке,
+   * ставится сразу, если класс уже может его взять.
    * @param url - адрес класса
    * @param subclassUrl - адрес подкласса из списка
+   * @param replacedId - класс листа, чьё место занимает новый
    * @returns удалось ли подготовить шаг
    */
   async function prepareNewClass(
     url: string,
     subclassUrl: string | null = null,
+    replacedId: string | null = null,
   ): Promise<boolean> {
-    steps.value = [];
+    close();
     isLoading.value = true;
 
     try {
@@ -491,7 +603,17 @@ export const useLevelUpWizard = createSharedComposable(() => {
         return false;
       }
 
-      newClass.value = {
+      const replaced = document.value.classes.find(
+        (candidate) => candidate.id === replacedId,
+      );
+
+      const before = replaced
+        ? removeClass(document.value, replaced.id)
+        : document.value;
+
+      const classLevel = replaced?.level ?? CHARACTER_LEVEL.min;
+
+      const added: SheetClass = {
         id: createSheetElementId(),
         name: base.detail.name.rus,
         url,
@@ -504,23 +626,24 @@ export const useLevelUpWizard = createSharedComposable(() => {
         spellcastingAbility: null,
       };
 
+      newClass.value = added;
+
       const archetype = getDetails(subclassUrl);
 
-      const subclass =
-        subclassUrl
-        && archetype
-        && (base.detail.enabledArhitypeLevel ?? CHARACTER_LEVEL.max)
-          <= CHARACTER_LEVEL.min
-          ? { name: archetype.detail.name.rus, url: subclassUrl }
-          : null;
+      const canTakeSubclass =
+        (base.detail.enabledArhitypeLevel ?? CHARACTER_LEVEL.max) <= classLevel;
 
-      const step = buildStep(
-        document.value,
-        newClass.value.id,
-        'average',
-        null,
-        subclass,
-      );
+      const step = buildStep(before, {
+        classId: added.id,
+        classLevel,
+        isPrimary: Boolean(replaced) || !document.value.classes.length,
+        hitPointsMode: 'average',
+        roll: null,
+        subclass:
+          subclassUrl && archetype && canTakeSubclass
+            ? { name: archetype.detail.name.rus, url: subclassUrl }
+            : null,
+      });
 
       steps.value = step ? [step] : [];
 
@@ -539,30 +662,39 @@ export const useLevelUpWizard = createSharedComposable(() => {
    * @param mode - способ прироста
    */
   function setHitPointsMode(mode: HitPointsGainMode): void {
-    rebuildCurrent({ hitPointsMode: mode });
+    if (currentStep.value) {
+      setCurrentStep(
+        changeStepHitPoints(currentStep.value, mode, currentStep.value.roll),
+      );
+    }
   }
 
   /** Бросает кость хитов текущего шага. */
   function rollHitDie(): void {
-    const die = sheetClass.value?.hitDie;
-
-    if (die) {
-      rebuildCurrent({
-        hitPointsMode: 'roll',
-        roll: rollFormula(LEVEL_UP_TEXT.hitPoints, `1к${die}`),
-      });
+    if (currentStep.value) {
+      setCurrentStep(
+        changeStepHitPoints(
+          currentStep.value,
+          'roll',
+          rollFormula(
+            LEVEL_UP_TEXT.hitPoints,
+            `1к${currentStep.value.hitDie}`,
+            true,
+          ),
+        ),
+      );
     }
   }
 
   /**
    * Выбирает подкласс на текущем шаге: карточка архетипа догружается, и
-   * шаг собирается заново с умениями архетипа.
+   * этот и следующие шаги собираются заново с умениями архетипа.
    * @param url - адрес архетипа
    */
   async function setSubclass(url: string): Promise<void> {
     const option = archetypeOptions.value.find((item) => item.value === url);
 
-    if (!option) {
+    if (!option || !currentStep.value) {
       return;
     }
 
@@ -570,7 +702,25 @@ export const useLevelUpWizard = createSharedComposable(() => {
 
     try {
       await ensureDetails([url]);
-      rebuildCurrent({ subclass: { name: option.label, url } });
+
+      const index = activeIndex.value;
+      const next = [...steps.value];
+
+      for (const [position, step] of steps.value.entries()) {
+        if (position === index) {
+          next[position] = await rebuildStep(step, step.before, {
+            name: option.label,
+            url,
+          });
+        } else if (position > index) {
+          next[position] = await rebuildStep(
+            step,
+            next[position - 1]?.after ?? step.before,
+          );
+        }
+      }
+
+      steps.value = next;
     } catch (error) {
       notifyFailure(error);
     } finally {
@@ -583,42 +733,24 @@ export const useLevelUpWizard = createSharedComposable(() => {
    * @param next - новый черновик
    */
   function setDraft(next: SheetDocument): void {
-    const step = currentStep.value;
-
-    if (step) {
-      steps.value = [...steps.value.slice(0, -1), { ...step, after: next }];
-    }
-  }
-
-  /**
-   * Характеристики «Увеличения характеристик»: две прибавки по +1 (одна и
-   * та же характеристика дважды — это +2).
-   * @param abilities - характеристики прибавок
-   */
-  function setImprovementAbilities(abilities: ReadonlyArray<string>): void {
-    const step = currentStep.value;
-
-    if (step?.improvementSourceId && !step.isFeatImprovement) {
-      setDraft(
-        setSourceAnswers(
-          step.after,
-          step.improvementSourceId,
-          'asi',
-          abilities,
-        ),
-      );
+    if (currentStep.value) {
+      setCurrentStep({ ...currentStep.value, after: next });
     }
   }
 
   /**
    * Черта вместо «Увеличения характеристик»: источник увеличения снимается,
    * черта становится источником уровня класса.
+   * @param sourceId - источник увеличения или прежней черты
    * @param url - адрес черты
    */
-  async function setImprovementFeat(url: string): Promise<void> {
-    const step = currentStep.value;
+  async function setImprovementFeat(
+    sourceId: string,
+    url: string,
+  ): Promise<void> {
+    const source = getDraftSource(sourceId);
 
-    if (!step?.improvementSourceId) {
+    if (!source) {
       return;
     }
 
@@ -626,25 +758,16 @@ export const useLevelUpWizard = createSharedComposable(() => {
 
     try {
       const feat = await loadFeatSource('feat', url, {
-        classId: step.classId,
-        level: step.classLevel,
-        characterLevel: getRawLevel(step.before) + 1,
+        classId: source.classId,
+        level: source.level ?? CHARACTER_LEVEL.min,
+        characterLevel: source.characterLevel ?? CHARACTER_LEVEL.min,
       });
 
-      const next = addSources(
-        removeSources(step.after, [step.improvementSourceId]),
-        [feat],
-      );
-
-      steps.value = [
-        ...steps.value.slice(0, -1),
-        {
-          ...step,
-          after: next,
-          improvementSourceId: feat.id,
-          isFeatImprovement: true,
-        },
-      ];
+      if (currentStep.value) {
+        setCurrentStep(
+          replaceStepImprovement(currentStep.value, sourceId, feat),
+        );
+      }
     } catch (error) {
       notifyFailure(error);
     } finally {
@@ -652,32 +775,47 @@ export const useLevelUpWizard = createSharedComposable(() => {
     }
   }
 
-  /** Возвращает «Увеличение характеристик» вместо взятой черты. */
-  function resetImprovement(): void {
-    rebuildCurrent({});
-  }
+  /**
+   * Возвращает «Увеличение характеристик» вместо взятой черты.
+   * @param sourceId - источник черты
+   */
+  function resetImprovement(sourceId: string): void {
+    const source = getDraftSource(sourceId);
 
-  /** Предыдущий шаг: последний шаг снимается целиком. */
-  function back(): void {
-    if (steps.value.length > 1) {
-      steps.value = steps.value.slice(0, -1);
+    if (currentStep.value && source?.classId) {
+      setCurrentStep(
+        replaceStepImprovement(
+          currentStep.value,
+          sourceId,
+          createImprovement(
+            source.classId,
+            source.level,
+            source.characterLevel,
+          ),
+        ),
+      );
     }
   }
 
-  /** Переносит черновик в лист и закрывает мастер. */
-  function apply(): void {
-    const result = currentStep.value?.after;
+  /**
+   * Переносит последний черновик в лист и закрывает мастер.
+   * @param finalize - последняя правка черновика: опыт из окна уровня
+   */
+  function apply(
+    finalize: (result: SheetDocument) => SheetDocument = (result) => result,
+  ): void {
+    const result = steps.value.at(-1)?.after;
 
     if (result) {
-      update(() => result);
+      update(() => finalize(result));
     }
 
     close();
   }
 
   function close(): void {
-    isOpen.value = false;
     steps.value = [];
+    activeIndex.value = 0;
     newClass.value = null;
   }
 
@@ -690,33 +828,24 @@ export const useLevelUpWizard = createSharedComposable(() => {
   }
 
   return {
-    isOpen,
     isLoading,
-    classList,
     steps,
     currentStep,
     draft,
-    hasPendingChoices,
     sheetClass,
     subclassLevel,
     archetypeOptions,
-    classOptions,
-    canAddStep,
-    loadClassList,
-    startLevelUp,
+    prepareLevels,
+    goToStep,
     prepareNewClass,
-    addStep,
     setHitPointsMode,
     rollHitDie,
     setSubclass,
     setDraft,
-    setImprovementAbilities,
     setImprovementFeat,
     resetImprovement,
-    back,
     apply,
     close,
-    getDraftSource,
     getDetails,
   };
 });

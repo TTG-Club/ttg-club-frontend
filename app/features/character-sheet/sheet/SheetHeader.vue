@@ -27,6 +27,7 @@
     SheetCustomEntryModal,
     SheetExperienceModal,
     SheetLongRestModal,
+    SheetNameModal,
     SheetSettingsModal,
     SheetShareModal,
     SheetShortRestModal,
@@ -101,7 +102,6 @@
     shareToken,
     sharedToken,
     update,
-    rename,
     reload,
     toggleLock,
     ensureEditable,
@@ -132,6 +132,7 @@
   const backgroundDraft = shallowRef<WizardDraft | null>(null);
   const isWizardPreparing = ref(false);
   const isClassesOpen = ref(false);
+  const isNameOpen = ref(false);
   const isVisionOpen = ref(false);
   const isSizeOpen = ref(false);
 
@@ -428,12 +429,10 @@
     isShareOpen.value = true;
   }
 
-  /**
-   * Имя персонажа.
-   * @param value - новое имя
-   */
-  function setName(value: string | number): void {
-    rename(String(value));
+  function openName(): void {
+    if (ensureEditable()) {
+      isNameOpen.value = true;
+    }
   }
 
   function toggleInspiration(): void {
@@ -778,29 +777,14 @@
     </div>
 
     <div class="flex w-full min-w-0 grow flex-col gap-1 @2xl:w-auto">
-      <UPopover :disabled="isLocked">
-        <button
-          type="button"
-          class="max-w-full cursor-pointer truncate text-center text-3xl font-bold tracking-wide text-highlighted transition-colors hover:text-primary @2xl:max-w-fit @2xl:text-left"
-          :aria-label="SHEET_BODY_LABELS.name"
-        >
-          {{ name || SHEET_TEXT.defaultName }}
-        </button>
-
-        <template #content>
-          <div class="flex w-72 flex-col gap-3 p-3">
-            <UFormField :label="SHEET_LABELS.name">
-              <UInput
-                :model-value="name"
-                :placeholder="SHEET_TEXT.defaultName"
-                autofocus
-                class="w-full"
-                @update:model-value="setName"
-              />
-            </UFormField>
-          </div>
-        </template>
-      </UPopover>
+      <button
+        type="button"
+        class="max-w-full cursor-pointer truncate text-center text-3xl font-bold tracking-wide text-highlighted transition-colors hover:text-primary @2xl:max-w-fit @2xl:text-left"
+        :aria-label="SHEET_BODY_LABELS.name"
+        @click.left.exact.prevent="openName"
+      >
+        {{ name || SHEET_TEXT.defaultName }}
+      </button>
 
       <span
         class="flex min-w-0 flex-wrap items-center justify-center gap-1 text-sm text-muted italic @2xl:justify-start"
@@ -1102,6 +1086,8 @@
       :hint="WIZARD_TEXT.customBackgroundHint"
       @save="pickCustomBackground"
     />
+
+    <SheetNameModal v-model:open="isNameOpen" />
 
     <SheetClassesModal v-model:open="isClassesOpen" />
 

@@ -16,7 +16,12 @@ import {
 } from '~character/model';
 
 import { CATALOG_TREE_COLLATOR_LOCALE, CHARACTER_LEVEL } from './constants';
-import { applyLevelUpStep, getHitPointGain } from './levelUp';
+import {
+  applyLevelUpStep,
+  getHitPointGain,
+  moveClassFirst,
+  removeClass,
+} from './levelUp';
 import { catalogMechanicsSchema } from './mechanics';
 import { createSource } from './sources';
 import { getSheetStats } from './stats';
@@ -192,17 +197,19 @@ export function toCatalogOption(lookup: CatalogTreeLookup): CatalogOption {
  * максимум.
  * @param document - лист до шага
  * @param hitDie - кость хитов
+ * @param isPrimary - первый уровень основного класса
  */
 function getCustomHitPointGain(
   document: SheetDocument,
   hitDie: number,
+  isPrimary = document.classes.length === 0,
 ): number {
   return getHitPointGain(
     'average',
     hitDie,
     getAbilityModifier(getSheetStats(document).abilities.CONSTITUTION),
     null,
-    document.classes.length === 0,
+    isPrimary,
   );
 }
 
@@ -212,11 +219,13 @@ function getCustomHitPointGain(
  * @param document - лист персонажа
  * @param name - название класса
  * @param hitDie - кость хитов
+ * @param isPrimary - класс берётся основным
  */
 export function createCustomClassStep(
   document: SheetDocument,
   name: string,
   hitDie: number,
+  isPrimary = document.classes.length === 0,
 ): LevelUpStepResult {
   const newClass: SheetClass = {
     id: createSheetElementId(),
@@ -234,7 +243,7 @@ export function createCustomClassStep(
     classId: newClass.id,
     newClass,
     classLevel: CHARACTER_LEVEL.min,
-    hitPointGain: getCustomHitPointGain(document, hitDie),
+    hitPointGain: getCustomHitPointGain(document, hitDie, isPrimary),
     subclass: null,
     sources: [],
   };
@@ -246,13 +255,20 @@ export function createCustomClassStep(
  * заклинательная характеристика и умения особенностями листа.
  * @param document - лист персонажа
  * @param payload - свой класс
+ * @param isFirst - класс берётся основным
  */
 export function applyCustomClass(
   document: SheetDocument,
   payload: CustomClassPayload,
+  isFirst = !document.classes.length,
 ): SheetDocument {
-  const step = createCustomClassStep(document, payload.name, payload.hitDie);
-  const isFirst = !document.classes.length;
+  const step = createCustomClassStep(
+    document,
+    payload.name,
+    payload.hitDie,
+    isFirst,
+  );
+
   const subclassName = payload.subclassName.trim();
 
   const newClass: SheetClass | null = step.newClass
@@ -306,6 +322,39 @@ export function applyCustomClass(
         })),
     ],
   };
+}
+
+/**
+ * Заменяет основной класс своим на том же уровне: уровни после первого
+ * берутся по среднему кости.
+ * @param document - лист персонажа
+ * @param classId - заменяемый класс
+ * @param payload - свой класс
+ */
+export function replaceWithCustomClass(
+  document: SheetDocument,
+  classId: string,
+  payload: CustomClassPayload,
+): SheetDocument {
+  const level =
+    document.classes.find((candidate) => candidate.id === classId)?.level
+    ?? CHARACTER_LEVEL.min;
+
+  let result = applyCustomClass(removeClass(document, classId), payload, true);
+
+  const added = result.classes.at(-1);
+
+  if (!added) {
+    return result;
+  }
+
+  for (let next = added.level; next < level; next += 1) {
+    const step = createCustomLevelStep(result, added.id);
+
+    result = step ? applyLevelUpStep(result, step) : result;
+  }
+
+  return moveClassFirst(result, added.id);
 }
 
 /**

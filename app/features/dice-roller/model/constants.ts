@@ -38,6 +38,7 @@ export const ROLL_HISTORY_OPEN_STORAGE_KEY = 'ttg-dice-history-open';
 export const ROLL_HISTORY_TEXT = {
   title: 'История бросков',
   clear: 'Очистить историю',
+  close: 'Закрыть историю',
   empty: 'Здесь появятся ваши броски',
   placeholder: 'Введите формулу',
   inputLabel: 'Формула для броска',

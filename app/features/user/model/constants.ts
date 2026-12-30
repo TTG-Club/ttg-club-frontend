@@ -1,3 +1,6 @@
+import { CHARACTER_SHEET_PAGE_PATH } from '~/shared/consts';
+import { CHARACTER_SHEET_MENU_ICON } from '~infrastructure/navigation/model';
+
 /** Подпись кнопки входа на боковой панели. */
 export const SIGN_IN_BUTTON_LABEL = 'Войти';
 
@@ -14,6 +17,13 @@ export const USER_HELMET_ICON = 'ttg:profile-helmet-filled';
 export const USER_MENU_PROFILE_LINK = {
   label: 'Личный кабинет',
   icon: 'tabler:user-cog',
+} as const;
+
+/** Пункт меню пользователя «Листы персонажей». */
+export const USER_MENU_SHEETS_LINK = {
+  label: 'Листы персонажей',
+  to: CHARACTER_SHEET_PAGE_PATH,
+  icon: CHARACTER_SHEET_MENU_ICON,
 } as const;
 
 /** Пункт меню редактора: ролики на главной. */

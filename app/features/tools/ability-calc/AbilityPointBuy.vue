@@ -1,39 +1,46 @@
 <script setup lang="ts">
-  import type { AbilityKey, AbilityScores } from '../model';
+  import type { AbilityKey, AbilityScores, PointBuySettings } from '../model';
 
   import {
     ABILITIES,
     ABILITY_CALC_TEXT,
+    ABILITY_SETTINGS_DEFAULT,
+    clampPointBuyScores,
     getPointBuyItems,
     getPointBuySpent,
-    POINT_BUY_MAX,
-    POINT_BUY_MIN_SCORE,
     TOOLS_ICON,
   } from '../model';
 
   /**
-   * «Покупка» значений: 27 очков, значения от 8 до 15. У каждого варианта
-   * видно, сколько очков он добавит или вернёт.
+   * «Покупка» значений: 27 очков, значения от 8 до 15 или свои границы из
+   * настроек. У каждого варианта видно, сколько очков он добавит или вернёт.
    */
+  const { settings = ABILITY_SETTINGS_DEFAULT.pointBuy } = defineProps<{
+    settings?: PointBuySettings;
+  }>();
+
   const scores = defineModel<AbilityScores>({ required: true });
 
-  /** Все характеристики по 8: с этого «покупка» начинается. */
-  function getInitial(): AbilityScores {
-    return Object.fromEntries(
-      ABILITIES.map((ability) => [ability.key, POINT_BUY_MIN_SCORE]),
-    );
-  }
+  /** Выбранные значения; пустые начинаются с 8. */
+  const selected = defineModel<AbilityScores>('selected', {
+    default: () => ({}),
+  });
 
-  const values = ref<AbilityScores>(getInitial());
+  // Границы могли сузиться после выбора — держим значения в них
+  const values = computed(() => clampPointBuyScores(selected.value, settings));
 
-  const left = computed(() => POINT_BUY_MAX - getPointBuySpent(values.value));
+  const left = computed(() => settings.points - getPointBuySpent(values.value));
+
+  const leftClass = computed(() =>
+    left.value < 0 ? 'text-error' : 'text-highlighted',
+  );
 
   /**
    * Варианты значения для характеристики.
    * @param key - характеристика
    */
   function getItems(key: AbilityKey) {
-    return getPointBuyItems(values.value, key);
+    return getPointBuyItems(values.value, key, settings);
   }
 
   /**
@@ -42,11 +49,11 @@
    * @param value - новое значение
    */
   function setValue(key: AbilityKey, value: number): void {
-    values.value = { ...values.value, [key]: value };
+    selected.value = { ...values.value, [key]: value };
   }
 
   function reset(): void {
-    values.value = getInitial();
+    selected.value = {};
   }
 
   watch(
@@ -71,7 +78,7 @@
 
       <span class="text-muted">
         {{ ABILITY_CALC_TEXT.points }}:
-        <span class="text-highlighted">{{ left }} / {{ POINT_BUY_MAX }}</span>
+        <span :class="leftClass">{{ left }} / {{ settings.points }}</span>
       </span>
     </div>
 

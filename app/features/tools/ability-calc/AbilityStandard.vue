@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import type { AbilityKey, AbilityScores } from '../model';
+  import type { AbilityScores, AbilitySlotKeys } from '../model';
 
   import {
     ABILITIES,
@@ -8,17 +8,24 @@
   } from '../model';
   import AbilityAssign from './AbilityAssign.vue';
 
-  /** Стандартный набор 15, 14, 13, 12, 10, 8 по характеристикам. */
+  /**
+   * Стандартный набор по характеристикам: 15, 14, 13, 12, 10, 8 или свой из
+   * настроек.
+   */
+  const { values = ABILITY_STANDARD_ARRAY } = defineProps<{
+    values?: ReadonlyArray<number>;
+  }>();
+
   const scores = defineModel<AbilityScores>({ required: true });
 
-  const keys = ref<Array<AbilityKey | undefined>>(
-    ABILITIES.map(() => undefined),
-  );
+  const keys = defineModel<AbilitySlotKeys>('keys', {
+    default: () => ABILITIES.map(() => undefined),
+  });
 
   watch(
-    keys,
+    [() => values, keys],
     () => {
-      scores.value = buildAssignedScores(ABILITY_STANDARD_ARRAY, keys.value);
+      scores.value = buildAssignedScores(values, keys.value);
     },
     { immediate: true },
   );
@@ -27,6 +34,6 @@
 <template>
   <AbilityAssign
     v-model="keys"
-    :values="ABILITY_STANDARD_ARRAY"
+    :values="values"
   />
 </template>

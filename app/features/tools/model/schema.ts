@@ -150,6 +150,8 @@ export type EncounterResult = z.infer<typeof encounterResultSchema>;
 export type NameRace = z.infer<typeof nameRacesSchema>[number];
 export type NameResult = z.infer<typeof nameResultSchema>;
 export type RaceBonus = z.infer<typeof raceBonusSchema>;
+export type AbilityRaceBase = z.infer<typeof abilityRaceBaseSchema>;
+
 export type AbilityRace = z.infer<typeof abilityRacesSchema>[number];
 export type TraderOptions = z.infer<typeof traderOptionsSchema>;
 export type LootMagicItem = z.infer<typeof lootMagicItemSchema>;

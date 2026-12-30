@@ -1,3 +1,5 @@
+import type { AbilitySettings } from './types';
+
 /** Ручки генераторов: GET отдаёт варианты формы, POST — результат. */
 export const TOOLS_API_URL = {
   madness: '/api/v1/tools/madness',
@@ -140,6 +142,19 @@ export const ABILITY_CALC_TEXT = {
   rolled: 'Выпало',
   points: 'Очков',
   reset: 'Сбросить',
+  copyScores: 'Ссылка на характеристики',
+  settings: 'Настройки',
+  settingsHint: 'Правила вашего стола для каждого способа',
+  copySettings: 'Ссылка на настройки',
+  pointBuySettings: '«Покупка» значений',
+  pointBuyPoints: 'Очки',
+  pointBuyMin: 'Минимум',
+  pointBuyMax: 'Максимум',
+  standardSettings: 'Стандартный набор',
+  standardValue: 'Значение №',
+  randomSettings: 'Случайный набор',
+  rollOrder: 'Распределять броски по порядку',
+  rollOrderHint: 'Первый бросок — сила, последний — харизма',
   valuePlaceholder: 'Значение',
   ability: 'Характеристика',
   base: 'Значение',
@@ -172,12 +187,32 @@ export const ABILITY_ROLL_FORMULA = '4к6kh3';
 /** Стандартный набор из «Книги игрока». */
 export const ABILITY_STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
 
-/** Сколько очков на «покупку» и что стоит каждое значение. */
-export const POINT_BUY_MAX = 27;
+/** Пределы значений стандартного набора в настройках. */
+export const ABILITY_STANDARD_RANGE = { min: 1, max: 20 } as const;
 
-export const POINT_BUY_MIN_SCORE = 8;
+/** Пределы результата одного броска 4к6 без худшего кубика. */
+export const ABILITY_ROLL_RANGE = { min: 3, max: 18 } as const;
 
+/** Значение, с которого начинается «покупка»: оно ничего не стоит. */
+export const POINT_BUY_START_SCORE = 8;
+
+/** Пределы числа очков на «покупку» в настройках. */
+export const POINT_BUY_POINTS_RANGE = { min: 0, max: 120 } as const;
+
+/** Пределы значений, между которыми настраиваются границы «покупки». */
+export const POINT_BUY_SCORE_RANGE = { min: 3, max: 18 } as const;
+
+/**
+ * Что стоит каждое значение «покупки». От 8 до 15 — по «Книге игрока»; выше
+ * шаг стоит столько же, сколько модификатор значения, как у 14 и 15, а ниже
+ * каждый шаг возвращает одно очко.
+ */
 export const POINT_BUY_COST = [
+  { value: 3, cost: -5 },
+  { value: 4, cost: -4 },
+  { value: 5, cost: -3 },
+  { value: 6, cost: -2 },
+  { value: 7, cost: -1 },
   { value: 8, cost: 0 },
   { value: 9, cost: 1 },
   { value: 10, cost: 2 },
@@ -186,7 +221,17 @@ export const POINT_BUY_COST = [
   { value: 13, cost: 5 },
   { value: 14, cost: 7 },
   { value: 15, cost: 9 },
+  { value: 16, cost: 12 },
+  { value: 17, cost: 15 },
+  { value: 18, cost: 19 },
 ] as const;
+
+/** Настройки калькулятора по «Книге игрока». */
+export const ABILITY_SETTINGS_DEFAULT: AbilitySettings = {
+  pointBuy: { points: 27, min: 8, max: 15 },
+  standard: ABILITY_STANDARD_ARRAY,
+  isRollOrder: false,
+};
 
 /** Склонения «очка» для подписей «покупки». */
 export const POINTS_FORMS = {
@@ -290,6 +335,8 @@ export const TOOLS_ICON = {
   table: 'tabler:table',
   reset: 'tabler:restore',
   reroll: 'tabler:refresh',
+  link: 'tabler:link',
+  settings: 'tabler:settings',
 } as const;
 
 export const TAVERN_TEXT = {

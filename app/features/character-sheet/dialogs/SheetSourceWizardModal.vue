@@ -39,6 +39,7 @@
     excludedUrls = [],
     isPreparing = false,
     reviewTitle = '',
+    hasNextSection = false,
   } = defineProps<{
     title: string;
     source: CatalogTreeSource<Schema>;
@@ -55,13 +56,17 @@
     isPreparing?: boolean;
     /** Что выбрано — подпись над итогом. */
     reviewTitle?: string;
+    /** В итоге есть следующий раздел: вместо «Применить» — «Далее». */
+    hasNextSection?: boolean;
   }>();
 
   const emit = defineEmits<{
     /** Переход к итогу: родитель готовит черновик и ставит шаг `review`. */
-    next: [option: CatalogOption];
-    custom: [];
-    apply: [];
+    'next': [option: CatalogOption];
+    'custom': [];
+    'apply': [];
+    /** «Далее» внутри итога: родитель открывает следующий раздел. */
+    'next-section': [];
   }>();
 
   const isOpen = defineModel<boolean>('open', { default: false });
@@ -136,6 +141,10 @@
     if (selected.value) {
       emit('next', selected.value);
     }
+  }
+
+  function goNextSection(): void {
+    emit('next-section');
   }
 
   function goBack(): void {
@@ -417,7 +426,15 @@
           />
 
           <UButton
-            v-if="step === 'review'"
+            v-if="step === 'review' && hasNextSection"
+            :label="CATALOG_TREE_TEXT.next"
+            :icon="CATALOG_TREE_ICON.next"
+            color="primary"
+            @click.left.exact.prevent="goNextSection"
+          />
+
+          <UButton
+            v-else-if="step === 'review'"
             :label="WIZARD_TEXT.apply"
             color="primary"
             @click.left.exact.prevent="apply"

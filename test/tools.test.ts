@@ -1,6 +1,14 @@
+import type { AbilityCalcShare } from '~tools/ability-calc/model';
+
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildScoresQuery,
+  buildSettingsQuery,
+  parseAbilityQuery,
+} from '~tools/ability-calc/model';
+import {
+  ABILITY_SETTINGS_DEFAULT,
   assignUnique,
   buildAbilityRows,
   buildAssignedScores,
@@ -8,6 +16,7 @@ import {
   buildNameRaceGroups,
   buildNamesRequest,
   buildRaceBonuses,
+  clampPointBuyScores,
   formatLootPrice,
   getDefaultSources,
   getLootCountLabel,
@@ -16,6 +25,8 @@ import {
   getPointBuySpent,
   getPointsWord,
   getRaceBonusSlots,
+  getRollKeys,
+  getRollValues,
   getTavernRequest,
   getTavernTags,
   getTraderPrice,
@@ -26,6 +37,7 @@ import {
   parseLootPrice,
   parseTavernVisitors,
   patchTavern,
+  resolveRaceChoice,
   resolveTavernSettings,
   toggleRequired,
 } from '~tools/model';
@@ -266,6 +278,37 @@ describe('«покупка» значений', () => {
     expect(getPointBuyItems(scores, 'STRENGTH')[0]?.label).toBe('8 (−9 очков)');
   });
 
+  it('предлагает значения в границах из настроек', () => {
+    const settings = { points: 40, min: 7, max: 17 };
+    const items = getPointBuyItems({ STRENGTH: 8 }, 'STRENGTH', settings);
+
+    expect(items.map((item) => item.value)).toEqual([
+      7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    ]);
+
+    expect(items[0]?.label).toBe('7 (−1 очко)');
+    expect(items.at(-1)?.label).toBe('17 (+15 очков)');
+  });
+
+  it('разрешает понизить значение при перерасходе очков', () => {
+    const settings = { points: 10, min: 8, max: 15 };
+    const items = getPointBuyItems(scores, 'STRENGTH', settings);
+
+    expect(items.every((item) => !item.disabled)).toBe(true);
+
+    expect(
+      getPointBuyItems(scores, 'WISDOM', settings)
+        .filter((item) => !item.disabled)
+        .map((item) => item.value),
+    ).toEqual([8]);
+  });
+
+  it('держит значения в новых границах', () => {
+    expect(
+      clampPointBuyScores({ STRENGTH: 15 }, { points: 27, min: 10, max: 13 }),
+    ).toMatchObject({ STRENGTH: 13, WISDOM: 10 });
+  });
+
   it('склоняет «очко»', () => {
     expect(getPointsWord(1)).toBe('очко');
     expect(getPointsWord(3)).toBe('очка');
@@ -302,6 +345,211 @@ describe('бонусы расы', () => {
       CHARISMA: 3,
       WISDOM: 1,
     });
+  });
+});
+
+describe('броски по порядку', () => {
+  const rolls = [9, 16, 12, 14, 8, 11];
+
+  it('сортирует броски, если порядок не важен', () => {
+    expect(getRollValues(rolls, false)).toEqual([16, 14, 12, 11, 9, 8]);
+    expect(getRollKeys(['WISDOM'], false)).toEqual(['WISDOM']);
+  });
+
+  it('отдаёт броски характеристикам в порядке следования', () => {
+    expect(
+      buildAssignedScores(
+        getRollValues(rolls, true),
+        getRollKeys(['WISDOM'], true),
+      ),
+    ).toEqual({
+      STRENGTH: 9,
+      DEXTERITY: 16,
+      CONSTITUTION: 12,
+      INTELLIGENCE: 14,
+      WISDOM: 8,
+      CHARISMA: 11,
+    });
+  });
+});
+
+describe('resolveRaceChoice', () => {
+  const races = [
+    {
+      name: { rus: 'Эльф', eng: 'Elf' },
+      url: '/races/elf',
+      abilities: [{ key: 'DEXTERITY', name: 'Ловкость', value: 2 }],
+      subraces: [
+        {
+          name: { rus: 'Высший', eng: 'High' },
+          url: '/races/elf/high',
+          abilities: [
+            { key: 'DEXTERITY', name: 'Ловкость', value: 2 },
+            { key: 'INTELLIGENCE', name: 'Интеллект', value: 1 },
+          ],
+        },
+      ],
+    },
+    {
+      name: { rus: 'Своё происхождение', eng: 'Custom' },
+      url: '/races/custom',
+      abilities: [{ key: 'CHOICE_DOUBLE', name: '+2 и +1', value: 0 }],
+    },
+  ];
+
+  it('берёт бонусы подрасы, а после отмены — расы', () => {
+    const choice = { raceUrl: '/races/elf', keys: [] };
+
+    expect(
+      resolveRaceChoice(races, { ...choice, subraceUrl: '/races/elf/high' })
+        .bonuses,
+    ).toEqual({ DEXTERITY: 2, INTELLIGENCE: 1 });
+
+    expect(resolveRaceChoice(races, choice).bonuses).toEqual({ DEXTERITY: 2 });
+  });
+
+  it('без расы бонусов и ячеек нет', () => {
+    expect(resolveRaceChoice(races, { keys: ['WISDOM'] })).toMatchObject({
+      slots: [],
+      bonuses: {},
+    });
+  });
+
+  it('распределяет набор, начиная с «+2 и +1»', () => {
+    expect(
+      resolveRaceChoice(races, {
+        raceUrl: '/races/custom',
+        keys: ['WISDOM', 'CHARISMA'],
+      }),
+    ).toMatchObject({
+      split: 'FOR_TWO',
+      bonuses: { WISDOM: 2, CHARISMA: 1 },
+    });
+  });
+});
+
+describe('ссылки калькулятора характеристик', () => {
+  const empty = parseAbilityQuery({});
+
+  const settings = {
+    pointBuy: { points: 30, min: 7, max: 16 },
+    standard: [16, 14, 13, 12, 10, 9],
+    isRollOrder: true,
+  };
+
+  /** Открывает собранную ссылку. */
+  const reopen = (share: AbilityCalcShare) =>
+    parseAbilityQuery(buildScoresQuery(share));
+
+  it('без параметров открывает обычные настройки', () => {
+    expect(empty.settings).toEqual(ABILITY_SETTINGS_DEFAULT);
+    expect(empty.state.method).toBe('random');
+    expect(buildSettingsQuery(empty.settings)).toEqual({});
+  });
+
+  it('передаёт настройки без характеристик', () => {
+    const query = buildSettingsQuery(settings);
+
+    expect(query).toEqual({
+      points: '30',
+      min: '7',
+      max: '16',
+      array: '16,14,13,12,10,9',
+      order: '1',
+    });
+
+    expect(parseAbilityQuery(query).settings).toEqual(settings);
+  });
+
+  it('передаёт «покупку» вместе с границами и расой', () => {
+    const share: AbilityCalcShare = {
+      settings,
+      state: {
+        ...empty.state,
+        method: 'pointBuy',
+        race: {
+          raceUrl: '/races/custom',
+          split: 'FOR_THREE',
+          keys: [
+            'WISDOM',
+            undefined,
+            'STRENGTH',
+            undefined,
+            undefined,
+            undefined,
+          ],
+        },
+        pointBuy: {
+          STRENGTH: 16,
+          DEXTERITY: 7,
+          CONSTITUTION: 12,
+          INTELLIGENCE: 8,
+          WISDOM: 8,
+          CHARISMA: 8,
+        },
+      },
+    };
+
+    expect(reopen(share)).toEqual(share);
+  });
+
+  it('передаёт броски и стандартный набор с распределением', () => {
+    const random: AbilityCalcShare = {
+      settings: empty.settings,
+      state: {
+        ...empty.state,
+        rolls: [9, 16, 12, 14, 8, 11],
+        randomKeys: [
+          'DEXTERITY',
+          'WISDOM',
+          undefined,
+          undefined,
+          undefined,
+          'STRENGTH',
+        ],
+      },
+    };
+
+    const standard: AbilityCalcShare = {
+      settings: empty.settings,
+      state: {
+        ...empty.state,
+        method: 'standard',
+        standardKeys: random.state.randomKeys,
+      },
+    };
+
+    expect(reopen(random)).toEqual(random);
+    expect(reopen(standard)).toEqual(standard);
+  });
+
+  it('отбрасывает неверные параметры', () => {
+    const { settings: parsed, state } = parseAbilityQuery({
+      points: '-5',
+      min: '16',
+      max: '10',
+      array: '15,14,99,12,10,8',
+      order: '',
+      method: 'magic',
+      rolls: '18,18,18',
+      keys: 'str,str,luck',
+      split: null,
+    });
+
+    expect(parsed).toEqual(ABILITY_SETTINGS_DEFAULT);
+    expect(state.method).toBe('random');
+    expect(state.rolls.every((value) => value === undefined)).toBe(true);
+
+    expect(state.randomKeys).toEqual([
+      'STRENGTH',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+
+    expect(state.race.split).toBeUndefined();
   });
 });
 

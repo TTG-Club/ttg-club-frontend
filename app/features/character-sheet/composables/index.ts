@@ -1,4 +1,4 @@
-export type { LevelUpStep } from './useLevelUpWizard';
+export type { LevelUpTarget } from './useLevelUpWizard';
 export type { SheetPdfExportOptions } from './useSheetPdf';
 export type {
   SheetCheckDialogOptions,
@@ -11,7 +11,6 @@ export { useCatalogSearch } from './useCatalogSearch';
 export { useCatalogTree } from './useCatalogTree';
 export { useCharacterSheet } from './useCharacterSheet';
 export { useChoicePool } from './useChoicePool';
-export { useClassLevelActions } from './useClassLevelActions';
 export { useLevelUpWizard } from './useLevelUpWizard';
 export { useRemoveConfirm } from './useRemoveConfirm';
 export { useSavedSheets } from './useSavedSheets';

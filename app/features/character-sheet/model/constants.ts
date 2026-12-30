@@ -7,15 +7,18 @@ import type {
   SpellCastingTextPattern,
 } from './types';
 
+import { CHARACTER_SHEET_PAGE_PATH } from '~/shared/consts';
+import { CHARACTER_SHEET_MENU_ICON } from '~infrastructure/navigation/model';
+
 /** Адреса и названия раздела. */
-export const CHARACTER_SHEET_ROUTE = '/tools/character-sheet';
+export const CHARACTER_SHEET_ROUTE = CHARACTER_SHEET_PAGE_PATH;
 
 export const CHARACTER_SHEET_API_URL = '/api/v1/character-sheets';
 
 /** Страница листа, открытого по ссылке: `/tools/character-sheet/shared/<token>`. */
 export const CHARACTER_SHEET_SHARED_SEGMENT = 'shared';
 
-export const CHARACTER_SHEET_ICON = 'tabler:user-square-rounded';
+export const CHARACTER_SHEET_ICON = CHARACTER_SHEET_MENU_ICON;
 
 /** Версия формата документа листа: при несовместимых изменениях растёт. */
 export const SHEET_SCHEMA_VERSION = 1;
@@ -54,12 +57,6 @@ export const SHEET_LOCKED_STORAGE_KEY = 'ttg-character-sheet-locked';
 
 export const SHEET_TEXT = {
   title: 'Лист персонажа',
-  accessTitle: 'Лист персонажа пока в работе',
-  accessGuestDescription:
-    'Сейчас он открыт только модераторам и администраторам — войдите под таким аккаунтом',
-  accessSignIn: 'Войти',
-  accessForbiddenDescription:
-    'Сейчас он открыт только модераторам и администраторам',
   lockedTitle: 'Лист заперт',
   lockedDescription: 'Чтобы править лист, отоприте его замком в шапке.',
   listTitle: 'Листы персонажей',
@@ -823,7 +820,6 @@ export const SHEET_LABELS = {
 /** Значки элементов листа. */
 export const SHEET_ICON = {
   accessGuest: 'tabler:lock',
-  accessForbidden: 'tabler:shield-lock',
   add: 'tabler:plus',
   remove: 'tabler:trash',
   edit: 'tabler:pencil',
@@ -835,7 +831,8 @@ export const SHEET_ICON = {
   catalog: 'tabler:book-2',
   link: 'tabler:external-link',
   loading: 'tabler:loader-2',
-  shield: 'tabler:shield',
+  shield: 'tabler:shield-filled',
+  perception: 'tabler:eye',
   initiative: 'tabler:bolt',
   speed: 'tabler:shoe',
   heart: 'tabler:heart',
@@ -1512,12 +1509,15 @@ export const SETTINGS_BASE_SOURCE = {
 export const SHEET_SETTINGS_TABS = [
   { label: 'Атака оружием', value: 'weapon', slot: 'weapon' },
   { label: 'Свои бонусы', value: 'bonuses', slot: 'bonuses' },
+  { label: 'Отображение', value: 'display', slot: 'display' },
 ] as const;
 
 /** Подписи окна настроек листа. */
 export const SHEET_SETTINGS_TEXT = {
   title: 'Настройки листа',
   open: 'Настройки листа',
+  passivePerceptionTitle: 'Пассивная Внимательность',
+  passivePerceptionHint: 'Отдельная плитка после инициативы.',
   weaponAbilityTitle: 'Базовая характеристика',
   weaponAbilityAuto: 'По правилам',
   weaponAbilityAutoHint: 'По правилам: Сила',
@@ -2272,62 +2272,73 @@ export const SPELL_ADD_TEXT = {
 export const HIT_POINTS_GAIN_MODES = ['average', 'roll', 'max'] as const;
 
 export const HIT_POINTS_GAIN_LABELS = {
-  average: 'Среднее',
-  roll: 'Бросок',
-  max: 'Максимум',
+  average: 'Взять среднее',
+  roll: 'Бросить кость',
+  max: 'Взять максимум',
 } as const;
 
 export const ABILITY_IMPROVEMENT_MODES = ['abilities', 'feat'] as const;
 
+/** Ключ ответа «Увеличения характеристик». */
+export const ABILITY_IMPROVEMENT_KEY = 'asi';
+
 export const ABILITY_IMPROVEMENT_LABELS = {
   abilities: 'Повысить характеристики',
   feat: 'Взять черту',
-  points: 'Распределите 2 очка (не выше 20)',
+  hint: '+2 к одной характеристике или +1 к двум (не выше 20)',
+  pointsLeft: 'Осталось очков',
+  decrease: 'Убавить прибавку',
+  increase: 'Добавить прибавку',
+  reset: 'Сбросить прибавки',
+  maxed: 'Все характеристики уже на пределе — остаётся взять черту',
+  featHint: 'Черта берётся вместо повышения характеристик',
   featPick: 'Черта',
+  featChoose: 'Выбрать черту',
+  featChange: 'Выбрать другую',
 } as const;
 
 export const LEVEL_UP_TEXT = {
   title: 'Повышение уровня',
-  classTitle: 'Новый класс',
-  levelUp: 'Повысить уровень',
-  levelDown: 'Понизить уровень',
-  removeLevelTitle: 'Понизить уровень?',
-  removeLevelDescription:
-    'Умения, ресурсы, черты и хиты, полученные на этом уровне, будут сняты.',
-  removeClassTitle: 'Убрать класс?',
-  removeClassDescription:
-    'Владения, умения, ресурсы и хиты, полученные от класса, будут сняты.',
-  addClass: 'Взять класс',
-  pickClass: 'Класс',
-  multiclassNote:
-    'Класс взят не первым: владения выдаются по таблице мультиклассирования PHB.',
-  hitPoints: 'Хиты за уровень',
-  hitPointsFirst: 'Первый уровень персонажа: максимум кости',
+  progressStep: 'Уровень и опыт',
+  progressStepSubtitle: 'Опыт и уровни классов',
+  levelWord: 'уровень',
+  hitPointsShort: 'хиты',
+  railLabel: 'Шаги повышения уровня',
+  pendingLabel: 'Не сделано выборов',
+  hitPoints: 'Хиты за повышение уровня',
+  hitPointsFirst: 'Первый уровень персонажа: максимум кости хитов.',
+  hitPointsPrimary:
+    'Первый уровень — максимум кости хитов, каждый следующий — среднее значение.',
+  hitPointsPerLevel: 'хитов за уровень',
+  hitPointsRollHint: 'и модификатор Телосложения за уровень',
+  hitPointsMax: 'Максимум хитов',
+  constitution: 'Телосложение',
+  perLevel: 'за уровень',
+  rollDie: 'Бросить',
+  rerollDie: 'Перебросить',
+  rollPending: 'бросьте кость',
+  rolled: 'Выпало',
   subclass: 'Подкласс',
+  subclassPlaceholder: 'Выберите подкласс',
   features: 'Умения уровня',
-  noFeatures: 'Новых умений на этом уровне нет',
+  noFeatures: 'На этом уровне класс умений не даёт',
+  featureDescription: 'Описание умения',
   abilityImprovement: 'Увеличение характеристик',
   back: 'Назад',
+  next: 'Далее',
   apply: 'Применить',
   cancel: 'Отмена',
   pendingChoices: 'Остались несделанные выборы — их можно сделать позже',
-  loading: 'Загрузка класса…',
   loadFailed: 'Не удалось загрузить класс',
   syncFeatures: 'Подтянуть умения из справочника',
   syncHint:
     'Лист создан до механики: у класса нет умений с выборами и эффектами.',
-  rollDie: 'Бросить',
-  proficiencies: 'Владения класса',
-  choices: 'Выборы',
   pendingBadge: 'Нужно выбрать',
   spells: 'Заклинания',
   newCantrips: 'Новых заговоров',
   newSpells: 'Новых заклинаний',
   maxSpellLevel: 'Наибольший уровень заклинаний',
   addSpells: 'Добавить из справочника',
-  nextClass: 'Следующий уровень',
-  addLevel: 'Ещё уровень',
-  stepOf: 'Шаг',
 } as const;
 
 /** Подписи окна опыта и уровня. */
@@ -2335,19 +2346,49 @@ export const EXPERIENCE_TEXT = {
   title: 'Опыт и уровень',
   level: 'Уровень',
   experience: 'Опыт',
-  remaining: 'До следующего уровня',
-  maxLevel: 'Достигнут последний уровень',
-  gain: 'Получить опыт',
-  gainPlaceholder: 'Сколько',
-  gainApply: 'Добавить',
-  gainHint: 'Отрицательное число отнимет опыт.',
+  current: 'Текущий опыт',
+  additional: 'Добавить опыт',
+  total: 'Итого опыта',
   readyTitle: 'Опыта хватает на повышение',
   readyDescription: 'По опыту персонажу положен уровень',
-  readyHint: 'Повысьте уровень одного из классов ниже.',
   classes: 'Уровни классов',
+  classesHint:
+    'Уровень поднимается у каждого класса отдельно; общий уровень персонажа — их сумма (правило D&D).',
+  totalLevel: 'Общий уровень',
   noClasses: 'У персонажа пока нет класса: уровень растёт вместе с ним.',
-  pickClass: 'Взять класс',
+  pickClass: 'Выбрать класс',
+  skip: 'Пропустить подготовку',
+  skipHint:
+    'Уровень поднимется сразу: умения добавятся, а хиты вырастут на среднее значение кости класса. Выборы умений можно сделать позже на листе, а подкласс — при следующем повышении.',
+  skipIdleHint:
+    'Пропускать пока нечего: поднимите уровень класса, и подготовку можно будет пропустить.',
+  levelDownTitle: 'Что заберут снятые уровни',
+  levelDownHint:
+    'Из максимума хитов уйдёт ровно тот прирост, который дали снимаемые уровни.',
+  levelDownFeatures: 'Умения снятых уровней',
+  retry: 'Повторить',
+} as const;
+
+/** Подписи окна «Классы персонажа». */
+export const CLASSES_MODAL_TEXT = {
+  title: 'Классы персонажа',
+  add: 'Добавить класс',
+  choose: 'Выбрать класс',
+  edit: 'Изменить',
+  editTitle: 'Замена класса',
   close: 'Закрыть',
+  level: 'уровень',
+  remove: 'Удалить',
+  removeCancel: 'Отмена',
+  removeDescription:
+    'Удалить класс? С листа уйдут его умения, владения, ресурсы и хиты. Выборы, сделанные в его умениях, восстановить будет нельзя.',
+  totalLevel: 'Общий уровень',
+  empty: 'Класс пока не выбран.',
+  hint: 'Общий уровень персонажа — сумма уровней его классов. Бонус мастерства и опыт считаются по нему.',
+  levelLimit:
+    'Общий уровень персонажа не может превышать 20 — сперва снизьте уровень другого класса.',
+  editHint:
+    'Новый класс займёт место текущего на том же уровне: умения, владения и хиты прежнего класса уйдут с листа. Стартовое снаряжение останется.',
 } as const;
 
 /* --- Отдых -------------------------------------------------------------- */
@@ -2823,6 +2864,7 @@ export const SHEET_BODY_LABELS = {
   proficiencyBonus: 'Мастерство',
   armorClass: 'Класс доспеха',
   armorClassShort: 'КД',
+  passivePerceptionShort: 'Пасс. вним.',
   armorClassPress: 'Настроить класс доспеха',
   walk: 'Ходьба',
   initiative: 'Инициатива',
@@ -2949,12 +2991,12 @@ export const SHEET_MENU_LABELS = {
   dawn: 'Наступил рассвет',
 } as const;
 
-/** Пометки шагов мастера повышения уровня. */
-export const LEVEL_UP_RAIL_CLASSES = {
-  done: 'border-primary/60 bg-primary/15 text-primary',
-  current: 'border-primary bg-primary text-inverted',
-  upcoming: 'border-default text-muted',
-} as const;
+/** Раздел окон мастера: рамка и заголовок. */
+export const WIZARD_SECTION_CLASS =
+  'flex flex-col gap-2 rounded-lg border border-default/50 bg-elevated/20 p-3';
+
+export const WIZARD_SECTION_TITLE_CLASS =
+  'text-[10px] font-bold tracking-wider text-muted uppercase';
 
 /* --- Список листов ------------------------------------------------------ */
 
@@ -3024,7 +3066,9 @@ export const CATALOG_TREE_TEXT = {
   empty: 'Ничего не найдено',
   loadFailed: 'Не удалось загрузить список',
   classHint:
-    'Класс добавится первым уровнем — общий уровень персонажа вырастет на единицу. Дальше его поднимают в окне классов кнопкой «Повысить уровень». Подкласс выбирается на уровне, указанном в классе.',
+    'Класс добавится первым уровнем — общий уровень персонажа вырастет на единицу. Дальше его поднимают в окне «Опыт и уровень». Подкласс выбирается на уровне, указанном в классе.',
+  multiclassHint:
+    'Класс добавится первым уровнем, общий уровень персонажа вырастет на единицу. Владения выдаются по таблице мультиклассирования PHB.',
   raceHint:
     'Раса заменит текущую: её бонусы, чувства, скорости и владения применятся к листу. Можно выбрать и разновидность; выборы делаются на следующем шаге.',
   expandClass: 'Показать подклассы',
@@ -3144,7 +3188,11 @@ export const WIZARD_TEXT = {
   backgroundReviewHint:
     'Проверьте, что даёт предыстория, и сделайте выборы. Несделанные можно закончить позже в «Выборах».',
   equipment: 'Снаряжение',
-  classTabs: { overview: 'Основное', features: 'Умения' },
+  classTabs: {
+    overview: 'Основное',
+    features: 'Умения',
+    improvement: 'Характеристики',
+  },
   multiclassWarning:
     'Для мультиклассирования по правилам 2014 года нужны значения характеристик 13 и выше',
   subclassLater:

@@ -55,6 +55,24 @@ describe('умения расы из карточки', () => {
     ]);
   });
 
+  it('у карточки разновидности умения основной расы без номера и с флагом opened', () => {
+    const description = ['Текст.'];
+
+    const traits = parseRaceTraits({
+      features: [entry(20, 'Дварфская выдержка', true)],
+      skills: [
+        { name: 'Возраст', description },
+        { name: 'Тёмное зрение', description, opened: true },
+        { name: 'Дварфская выдержка', description, opened: true },
+      ],
+    });
+
+    expect(traits.map(({ id, name }) => [id, name])).toEqual([
+      ['тёмное зрение', 'Тёмное зрение'],
+      ['дварфская выдержка', 'Дварфская выдержка'],
+    ]);
+  });
+
   it('битый ответ даёт пустой список', () => {
     expect(parseRaceTraits(null)).toEqual([]);
     expect(parseRaceTraits({ features: [{ name: 1 }] })).toEqual([]);
