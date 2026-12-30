@@ -133,6 +133,18 @@
         variant="subtle"
         @click.left.exact.prevent="openTable"
       />
+
+      <!-- Не в слоте результатов: он не рендерится, пока их нет -->
+      <UModal
+        v-if="table"
+        v-model:open="isTableOpen"
+        :title="table.name"
+        :ui="{ content: 'max-w-3xl' }"
+      >
+        <template #body>
+          <RollTable :table="table" />
+        </template>
+      </UModal>
     </template>
 
     <ToolResultGrid>
@@ -158,16 +170,5 @@
         </template>
       </ToolResultCard>
     </ToolResultGrid>
-
-    <UModal
-      v-if="table"
-      v-model:open="isTableOpen"
-      :title="table.name"
-      :ui="{ content: 'max-w-3xl' }"
-    >
-      <template #body>
-        <RollTable :table="table" />
-      </template>
-    </UModal>
   </ToolGenerator>
 </template>
