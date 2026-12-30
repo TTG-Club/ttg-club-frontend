@@ -744,7 +744,7 @@ export const sheetDocumentSchema = z.object({
   initiativeBase: integerSchema.nullable().catch(null),
   /** Свои бонусы инициативы. */
   initiativeBonuses: lenientList(customBonusSchema),
-  /** Показывать пассивную Внимательность отдельным блоком после инициативы. */
+  /** Показывать пассивную Внимательность плиткой после инициативы. */
   showPassivePerception: z.boolean().catch(false),
 });
 

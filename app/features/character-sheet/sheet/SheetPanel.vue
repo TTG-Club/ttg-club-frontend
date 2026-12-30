@@ -59,6 +59,10 @@
   );
 
   const frameClass = computed(() => [
+    // Плитке показателя хватает малых полей: подпись не вылезает за рамку,
+    // когда плиток в ряду пять
+    props.centerTitle ? 'px-1' : 'px-3',
+
     props.interactive
       ? 'transition-colors hover:border-primary/60 hover:bg-elevated/40'
       : undefined,
@@ -76,7 +80,7 @@
 
 <template>
   <fieldset
-    class="group/panel relative flex min-w-0 flex-col gap-3 rounded-lg border border-default px-3 pt-1 pb-3"
+    class="group/panel relative flex min-w-0 flex-col gap-3 rounded-lg border border-default pt-1 pb-3"
     :class="frameClass"
   >
     <!-- Слот заголовка нужен скелетону: там на месте подписи серая плашка,
