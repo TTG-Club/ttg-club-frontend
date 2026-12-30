@@ -71,6 +71,7 @@
 
   const {
     sheetId,
+    document,
     loadStatus,
     name,
     isLocked,
@@ -443,6 +444,13 @@
                 :value="initiativeLabel"
                 interactive
                 @press="rollInitiative"
+              />
+
+              <SheetStatTile
+                v-if="document.showPassivePerception"
+                :label="SHEET_LABELS.passivePerception"
+                :value="stats.passivePerception"
+                class="col-span-full"
               />
             </div>
 

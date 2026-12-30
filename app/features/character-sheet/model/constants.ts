@@ -1505,12 +1505,15 @@ export const SETTINGS_BASE_SOURCE = {
 export const SHEET_SETTINGS_TABS = [
   { label: 'Атака оружием', value: 'weapon', slot: 'weapon' },
   { label: 'Свои бонусы', value: 'bonuses', slot: 'bonuses' },
+  { label: 'Отображение', value: 'display', slot: 'display' },
 ] as const;
 
 /** Подписи окна настроек листа. */
 export const SHEET_SETTINGS_TEXT = {
   title: 'Настройки листа',
   open: 'Настройки листа',
+  passivePerceptionTitle: 'Пассивная Внимательность',
+  passivePerceptionHint: 'Отдельный блок после инициативы.',
   weaponAbilityTitle: 'Базовая характеристика',
   weaponAbilityAuto: 'По правилам',
   weaponAbilityAutoHint: 'По правилам: Сила',

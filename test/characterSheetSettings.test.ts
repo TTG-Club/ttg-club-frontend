@@ -18,6 +18,7 @@ import {
   getSheetAbilityIncreases,
   getSheetStats,
   getWeaponAttack,
+  sheetDocumentSchema,
   sheetSourceSchema,
   toSpeedUnit,
 } from '~character-sheet/model';
@@ -300,5 +301,16 @@ describe('прибавки к характеристикам для кальку
       'Тифлинг',
       'Наблюдательный',
     ]);
+  });
+});
+
+describe('блок пассивной Внимательности', () => {
+  it('у старых листов скрыт, включённый переживает сохранение', () => {
+    expect(createEmptySheetDocument().showPassivePerception).toBe(false);
+
+    expect(
+      sheetDocumentSchema.parse({ showPassivePerception: true })
+        .showPassivePerception,
+    ).toBe(true);
   });
 });
