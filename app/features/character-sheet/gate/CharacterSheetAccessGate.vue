@@ -4,10 +4,9 @@
   import { SHEET_ICON, SHEET_TEXT } from '../model';
 
   /**
-   * Пока лист в работе, пускает к нему только модераторов и администраторов:
-   * гостю предлагает войти, остальным говорит, что лист пока закрыт.
+   * Пускает к листу персонажа вошедших пользователей, гостю предлагает войти.
    */
-  const { isLoggedIn, isEditor, pending } = useUser();
+  const { isLoggedIn, pending } = useUser();
 
   const isAuthOpen = ref(false);
 
@@ -17,26 +16,18 @@
 </script>
 
 <template>
-  <slot v-if="isEditor" />
-
-  <UEmpty
-    v-else-if="isLoggedIn"
-    :icon="SHEET_ICON.accessForbidden"
-    :title="SHEET_TEXT.accessTitle"
-    :description="SHEET_TEXT.accessForbiddenDescription"
-    variant="naked"
-  />
+  <slot v-if="isLoggedIn" />
 
   <template v-else>
     <UEmpty
       :icon="SHEET_ICON.accessGuest"
-      :title="SHEET_TEXT.accessTitle"
-      :description="SHEET_TEXT.accessGuestDescription"
+      :title="SHEET_TEXT.authRequired"
+      :description="SHEET_TEXT.authDescription"
       variant="naked"
     >
       <template #actions>
         <UButton
-          :label="SHEET_TEXT.accessSignIn"
+          :label="SHEET_TEXT.signIn"
           :loading="pending"
           @click.left.exact.prevent="openAuth"
         />

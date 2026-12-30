@@ -7,23 +7,33 @@ import {
 
 const SHEET_HREF = '/tools/character-sheet';
 
-/**
- * Адреса всех пунктов меню.
- * @param isEditor - посетитель — модератор или администратор
- */
-function getHrefs(isEditor: boolean): Array<string> {
-  return getVisibleMenuSections(MENU_SECTIONS, isEditor).flatMap((section) =>
-    section.items.map((item) => item.href),
-  );
-}
-
 describe('пункты меню только для редакторов', () => {
-  it('лист персонажа скрыт от гостей и обычных пользователей', () => {
-    expect(getHrefs(false)).not.toContain(SHEET_HREF);
+  it('лист персонажа видят все посетители', () => {
+    const hrefs = getVisibleMenuSections(MENU_SECTIONS, false).flatMap(
+      (section) => section.items.map((item) => item.href),
+    );
+
+    expect(hrefs).toContain(SHEET_HREF);
   });
 
-  it('модераторы и администраторы видят лист персонажа', () => {
-    expect(getHrefs(true)).toContain(SHEET_HREF);
+  it('закрытый пункт видят только редакторы', () => {
+    const menuSections = [
+      {
+        label: 'Раздел',
+        items: [
+          { label: 'А', href: '/a', icon: 'tabler:point', editorOnly: true },
+          { label: 'Б', href: '/b', icon: 'tabler:point' },
+        ],
+      },
+    ];
+
+    const getHrefs = (isEditor: boolean): Array<string> =>
+      getVisibleMenuSections(menuSections, isEditor).flatMap((section) =>
+        section.items.map((item) => item.href),
+      );
+
+    expect(getHrefs(false)).toEqual(['/b']);
+    expect(getHrefs(true)).toEqual(['/a', '/b']);
   });
 
   it('опустевший раздел скрывается', () => {
