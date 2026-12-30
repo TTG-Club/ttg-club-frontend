@@ -58,5 +58,8 @@ export const DM_SCREEN_PAGE_PATH = '/dm-screen';
 /** Название ширмы Мастера: заголовок страницы и подпись пункта меню. */
 export const DM_SCREEN_PAGE_TITLE = 'Ширма Мастера';
 
+/** Адрес списка листов персонажей. */
+export const CHARACTER_SHEET_PAGE_PATH = '/tools/character-sheet';
+
 /** Новый сайт (редакция 2024): там же живут юридические документы. */
 export const NEW_SITE_URL = 'https://new.ttg.club';

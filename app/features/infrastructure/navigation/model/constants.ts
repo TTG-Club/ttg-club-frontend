@@ -1,6 +1,7 @@
 import type { MenuSection, SocialLink, SupportLink } from './types';
 
 import {
+  CHARACTER_SHEET_PAGE_PATH,
   DM_SCREEN_PAGE_PATH,
   DM_SCREEN_PAGE_TITLE,
   NEW_SITE_URL,
@@ -11,6 +12,9 @@ export const MENU_DEFAULT_ICON = 'tabler:point';
 
 /** Иконка ширмы Мастера в меню и на самой ширме. */
 export const DM_SCREEN_MENU_ICON = 'tabler:layout-dashboard';
+
+/** Иконка листов персонажей: меню сайта, меню пользователя, главная, список. */
+export const CHARACTER_SHEET_MENU_ICON = 'tabler:id';
 
 /** Токенатор переехал на новый сайт. */
 export const TOKENATOR_URL = `${NEW_SITE_URL}/tokenator`;
@@ -244,9 +248,9 @@ export const MENU_SECTIONS: Array<MenuSection> = [
         onHome: true,
       },
       {
-        href: '/tools/character-sheet',
+        href: CHARACTER_SHEET_PAGE_PATH,
         label: 'Лист персонажа',
-        icon: 'tabler:user-square-rounded',
+        icon: CHARACTER_SHEET_MENU_ICON,
         onHome: true,
       },
       {

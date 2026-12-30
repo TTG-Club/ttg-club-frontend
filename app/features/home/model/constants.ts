@@ -1,7 +1,12 @@
 import type { HomePromoCardContent, HomeSocialLink } from './types';
 
-import { DM_SCREEN_PAGE_PATH, NEW_SITE_URL } from '~/shared/consts';
 import {
+  CHARACTER_SHEET_PAGE_PATH,
+  DM_SCREEN_PAGE_PATH,
+  NEW_SITE_URL,
+} from '~/shared/consts';
+import {
+  CHARACTER_SHEET_MENU_ICON,
   DM_SCREEN_MENU_ICON,
   TOKENATOR_URL,
 } from '~infrastructure/navigation/model';
@@ -52,6 +57,7 @@ export const HOME_TOOL_ICONS: Partial<Record<string, string>> = {
   '/tools/names': 'tabler:signature',
   '/tools/tavern': 'tabler:beer',
   '/tools/initiative': 'tabler:swords',
+  [CHARACTER_SHEET_PAGE_PATH]: CHARACTER_SHEET_MENU_ICON,
   [DM_SCREEN_PAGE_PATH]: DM_SCREEN_MENU_ICON,
 };
 
