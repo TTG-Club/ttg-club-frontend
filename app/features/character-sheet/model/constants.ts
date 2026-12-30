@@ -54,12 +54,6 @@ export const SHEET_LOCKED_STORAGE_KEY = 'ttg-character-sheet-locked';
 
 export const SHEET_TEXT = {
   title: 'Лист персонажа',
-  accessTitle: 'Лист персонажа пока в работе',
-  accessGuestDescription:
-    'Сейчас он открыт только модераторам и администраторам — войдите под таким аккаунтом',
-  accessSignIn: 'Войти',
-  accessForbiddenDescription:
-    'Сейчас он открыт только модераторам и администраторам',
   lockedTitle: 'Лист заперт',
   lockedDescription: 'Чтобы править лист, отоприте его замком в шапке.',
   listTitle: 'Листы персонажей',
@@ -823,7 +817,6 @@ export const SHEET_LABELS = {
 /** Значки элементов листа. */
 export const SHEET_ICON = {
   accessGuest: 'tabler:lock',
-  accessForbidden: 'tabler:shield-lock',
   add: 'tabler:plus',
   remove: 'tabler:trash',
   edit: 'tabler:pencil',
@@ -835,7 +828,7 @@ export const SHEET_ICON = {
   catalog: 'tabler:book-2',
   link: 'tabler:external-link',
   loading: 'tabler:loader-2',
-  shield: 'tabler:shield',
+  shield: 'tabler:shield-filled',
   initiative: 'tabler:bolt',
   speed: 'tabler:shoe',
   heart: 'tabler:heart',
@@ -1512,12 +1505,15 @@ export const SETTINGS_BASE_SOURCE = {
 export const SHEET_SETTINGS_TABS = [
   { label: 'Атака оружием', value: 'weapon', slot: 'weapon' },
   { label: 'Свои бонусы', value: 'bonuses', slot: 'bonuses' },
+  { label: 'Отображение', value: 'display', slot: 'display' },
 ] as const;
 
 /** Подписи окна настроек листа. */
 export const SHEET_SETTINGS_TEXT = {
   title: 'Настройки листа',
   open: 'Настройки листа',
+  passivePerceptionTitle: 'Пассивная Внимательность',
+  passivePerceptionHint: 'Отдельный блок после инициативы.',
   weaponAbilityTitle: 'Базовая характеристика',
   weaponAbilityAuto: 'По правилам',
   weaponAbilityAutoHint: 'По правилам: Сила',

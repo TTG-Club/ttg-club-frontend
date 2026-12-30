@@ -1,10 +1,9 @@
 <script setup lang="ts">
-  import { CharacterSheetAccessGate } from '~character-sheet/gate';
   import { CharacterSheetEditor } from '~character-sheet/sheet';
 
   definePageMeta({ layout: 'section' });
 
-  // Лист по секретной ссылке — поисковикам он не нужен
+  // Лист по секретной ссылке открыт и гостю, но поисковикам он не нужен
   useSeoMeta({ robots: 'noindex, nofollow' });
 
   const route = useRoute();
@@ -18,8 +17,6 @@
 
 <template>
   <ClientOnly>
-    <CharacterSheetAccessGate>
-      <CharacterSheetEditor :share-token="token" />
-    </CharacterSheetAccessGate>
+    <CharacterSheetEditor :share-token="token" />
   </ClientOnly>
 </template>

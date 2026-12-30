@@ -1,18 +1,14 @@
 <script setup lang="ts">
-  import { CharacterSheetAccessGate } from '~character-sheet/gate';
   import { CharacterSheetList } from '~character-sheet/list';
   import { SHEET_TEXT } from '~character-sheet/model';
 
   definePageMeta({ layout: 'section' });
 
-  // Пока лист в работе, поисковикам он не нужен
-  useSeoMeta({ title: SHEET_TEXT.listTitle, robots: 'noindex, nofollow' });
+  useSeoMeta({ title: SHEET_TEXT.listTitle });
 </script>
 
 <template>
   <ClientOnly>
-    <CharacterSheetAccessGate>
-      <CharacterSheetList />
-    </CharacterSheetAccessGate>
+    <CharacterSheetList />
   </ClientOnly>
 </template>
