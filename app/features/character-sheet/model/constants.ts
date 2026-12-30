@@ -828,7 +828,7 @@ export const SHEET_ICON = {
   catalog: 'tabler:book-2',
   link: 'tabler:external-link',
   loading: 'tabler:loader-2',
-  shield: 'tabler:shield',
+  shield: 'tabler:shield-filled',
   initiative: 'tabler:bolt',
   speed: 'tabler:shoe',
   heart: 'tabler:heart',

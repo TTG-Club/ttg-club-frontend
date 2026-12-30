@@ -4,8 +4,8 @@
 
   /**
    * Плитка показателя листа (мастерство, КД, инициатива): подпись на рамке и
-   * крупное значение. С иконкой значение вписано в неё (КД — в щит).
-   * Кликабельная плитка отдаёт `press`.
+   * крупное значение, при желании с иконкой слева (щит у КД). Кликабельная
+   * плитка отдаёт `press`.
    */
   const {
     label,
@@ -18,7 +18,7 @@
     label: string;
     value: string | number;
     unit?: string;
-    /** Иконка-подложка: значение стоит по её центру. */
+    /** Иконка слева от значения. */
     icon?: string;
     /** Короткая подпись для узкой плитки («КД» вместо «Класс доспеха»). */
     shortLabel?: string;
@@ -46,25 +46,13 @@
     :interactive="interactive"
   >
     <DefineValue>
-      <!-- Отрицательные поля: щит выше строки значения, но плитку не растит -->
-      <span
+      <UIcon
         v-if="icon"
-        class="relative -my-2.5 flex size-11 items-center justify-center"
-      >
-        <UIcon
-          :name="icon"
-          class="absolute inset-0 size-full text-primary/40"
-        />
+        :name="icon"
+        class="mr-1.5 size-6 shrink-0 text-primary"
+      />
 
-        <span class="relative text-xl leading-none font-bold text-highlighted">
-          {{ value }}
-        </span>
-      </span>
-
-      <span
-        v-else
-        class="text-2xl leading-none font-bold text-highlighted"
-      >
+      <span class="text-2xl leading-none font-bold text-highlighted">
         {{ value }}
 
         <span
