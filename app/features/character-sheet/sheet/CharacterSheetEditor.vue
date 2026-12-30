@@ -200,6 +200,17 @@
     formatModifier(stats.value.proficiencyBonus),
   );
 
+  /**
+   * Раскладка плиток. Четыре встают в ряд (на телефоне — 2×2). Пятая,
+   * пассивная Внимательность, идёт в тот же ряд, а где пять не влезают — три
+   * плитки и под ними две.
+   */
+  const statTilesClass = computed(() =>
+    document.value.showPassivePerception
+      ? 'grid-cols-6 gap-2 *:col-span-2 *:nth-[n+4]:col-span-3 @min-[35rem]/tiles:grid-cols-5 @min-[35rem]/tiles:*:col-span-1 @min-[35rem]/tiles:*:nth-[n+4]:col-span-1 @min-[38rem]/tiles:gap-4'
+      : 'grid-cols-2 gap-4 @md/tiles:grid-cols-4',
+  );
+
   const initiativeLabel = computed(() =>
     formatModifier(stats.value.initiative),
   );
@@ -394,13 +405,16 @@
         />
       </div>
 
-      <!-- На телефоне колонки и пары плиток схлопываются в display:contents:
-        четыре плитки всплывают наверх (2×2, с @md — в строку), остальные
-        блоки идут во всю ширину в порядке order-* -->
+      <!-- Плитки показателей — общим рядом над колонками. На телефоне колонки
+        схлопываются в display:contents, и блоки идут во всю ширину в порядке
+        order-* -->
       <DefineSummary>
-        <div class="grid grid-cols-2 gap-4 max-sm:@md:grid-cols-4">
-          <div class="flex flex-col gap-4 max-sm:contents">
-            <div class="grid grid-cols-2 gap-4 max-sm:contents">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="@container/tiles col-span-full">
+            <div
+              class="grid"
+              :class="statTilesClass"
+            >
               <SheetStatTile
                 :label="SHEET_BODY_LABELS.proficiencyBonus"
                 :value="proficiencyLabel"
@@ -415,8 +429,31 @@
                 :press-label="SHEET_BODY_LABELS.armorClassPress"
                 @press="openArmor"
               />
-            </div>
 
+              <SheetSpeedTile @edit="openSpeed" />
+
+              <SheetStatTile
+                :label="SHEET_BODY_LABELS.initiative"
+                :value="initiativeLabel"
+                interactive
+                @press="rollInitiative"
+              />
+
+              <UTooltip
+                v-if="document.showPassivePerception"
+                :text="SHEET_LABELS.passivePerception"
+              >
+                <SheetStatTile
+                  :label="SHEET_BODY_LABELS.passivePerceptionShort"
+                  :value="stats.passivePerception"
+                  :icon="SHEET_ICON.perception"
+                  :aria-label="SHEET_LABELS.passivePerception"
+                />
+              </UTooltip>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-4 max-sm:contents">
             <SheetHealthPanel
               class="max-sm:order-1 max-sm:col-span-full"
               @edit="openHealth"
@@ -436,24 +473,6 @@
           </div>
 
           <div class="flex flex-col gap-4 max-sm:contents">
-            <div class="grid grid-cols-2 gap-4 max-sm:contents">
-              <SheetSpeedTile @edit="openSpeed" />
-
-              <SheetStatTile
-                :label="SHEET_BODY_LABELS.initiative"
-                :value="initiativeLabel"
-                interactive
-                @press="rollInitiative"
-              />
-
-              <SheetStatTile
-                v-if="document.showPassivePerception"
-                :label="SHEET_LABELS.passivePerception"
-                :value="stats.passivePerception"
-                class="col-span-full"
-              />
-            </div>
-
             <SheetResourcesPanel
               class="max-sm:order-3 max-sm:col-span-full"
               @edit="openResources"

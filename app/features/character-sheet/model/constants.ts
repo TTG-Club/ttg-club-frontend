@@ -7,15 +7,18 @@ import type {
   SpellCastingTextPattern,
 } from './types';
 
+import { CHARACTER_SHEET_PAGE_PATH } from '~/shared/consts';
+import { CHARACTER_SHEET_MENU_ICON } from '~infrastructure/navigation/model';
+
 /** Адреса и названия раздела. */
-export const CHARACTER_SHEET_ROUTE = '/tools/character-sheet';
+export const CHARACTER_SHEET_ROUTE = CHARACTER_SHEET_PAGE_PATH;
 
 export const CHARACTER_SHEET_API_URL = '/api/v1/character-sheets';
 
 /** Страница листа, открытого по ссылке: `/tools/character-sheet/shared/<token>`. */
 export const CHARACTER_SHEET_SHARED_SEGMENT = 'shared';
 
-export const CHARACTER_SHEET_ICON = 'tabler:user-square-rounded';
+export const CHARACTER_SHEET_ICON = CHARACTER_SHEET_MENU_ICON;
 
 /** Версия формата документа листа: при несовместимых изменениях растёт. */
 export const SHEET_SCHEMA_VERSION = 1;
@@ -829,6 +832,7 @@ export const SHEET_ICON = {
   link: 'tabler:external-link',
   loading: 'tabler:loader-2',
   shield: 'tabler:shield-filled',
+  perception: 'tabler:eye',
   initiative: 'tabler:bolt',
   speed: 'tabler:shoe',
   heart: 'tabler:heart',
@@ -1513,7 +1517,7 @@ export const SHEET_SETTINGS_TEXT = {
   title: 'Настройки листа',
   open: 'Настройки листа',
   passivePerceptionTitle: 'Пассивная Внимательность',
-  passivePerceptionHint: 'Отдельный блок после инициативы.',
+  passivePerceptionHint: 'Отдельная плитка после инициативы.',
   weaponAbilityTitle: 'Базовая характеристика',
   weaponAbilityAuto: 'По правилам',
   weaponAbilityAutoHint: 'По правилам: Сила',
@@ -2860,6 +2864,7 @@ export const SHEET_BODY_LABELS = {
   proficiencyBonus: 'Мастерство',
   armorClass: 'Класс доспеха',
   armorClassShort: 'КД',
+  passivePerceptionShort: 'Пасс. вним.',
   armorClassPress: 'Настроить класс доспеха',
   walk: 'Ходьба',
   initiative: 'Инициатива',

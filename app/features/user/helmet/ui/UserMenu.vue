@@ -9,6 +9,7 @@
     USER_MENU_ADMIN_LINK,
     USER_MENU_BUTTON_LABEL,
     USER_MENU_PROFILE_LINK,
+    USER_MENU_SHEETS_LINK,
     USER_MENU_WORKSHOP_LINK,
   } from '../../model';
 
@@ -63,6 +64,17 @@
         :to="PROFILE_ROUTE"
         :icon="USER_MENU_PROFILE_LINK.icon"
         :label="USER_MENU_PROFILE_LINK.label"
+        color="neutral"
+        variant="ghost"
+        block
+        :ui="{ base: 'justify-start' }"
+        @click.left.exact="close"
+      />
+
+      <UButton
+        :to="USER_MENU_SHEETS_LINK.to"
+        :icon="USER_MENU_SHEETS_LINK.icon"
+        :label="USER_MENU_SHEETS_LINK.label"
         color="neutral"
         variant="ghost"
         block
