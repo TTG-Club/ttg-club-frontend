@@ -100,6 +100,52 @@ export function isSpellKind(kind: ChoiceKind): boolean {
 }
 
 /**
+ * Адрес ли значение варианта: у вариантов, описанных только в тексте умения
+ * (тотемное животное, вид местности), карточки справочника нет.
+ * @param value - значение варианта
+ */
+export function isCatalogUrl(value: string): boolean {
+  return value.startsWith('/');
+}
+
+/**
+ * Значения без указанных: каждое указанное снимает одну копию, а не все сразу.
+ * Повторяемый вариант лежит в ответе столько раз, сколько его взяли.
+ * @param values - значения ответа, возможно с повторами
+ * @param removed - что снять, по одной копии за каждое упоминание
+ */
+export function withoutValues(
+  values: ReadonlyArray<string>,
+  removed: ReadonlyArray<string>,
+): Array<string> {
+  const left = [...removed];
+
+  return values.filter((value) => {
+    const index = left.indexOf(value);
+
+    if (index === -1) {
+      return true;
+    }
+
+    left.splice(index, 1);
+
+    return false;
+  });
+}
+
+/**
+ * Сколько раз значение взято в ответе.
+ * @param values - значения ответа
+ * @param value - искомое значение
+ */
+export function countValue(
+  values: ReadonlyArray<string>,
+  value: string,
+): number {
+  return values.filter((candidate) => candidate === value).length;
+}
+
+/**
  * Сколько значений выбирают на уровне: ступени количества важнее числа,
  * «равно бонусу мастерства» важнее ступеней.
  * @param choice - выбор из механики
@@ -252,6 +298,17 @@ export function toChoiceAnswer(
 }
 
 /**
+ * Берут ли вариант выбора несколько раз.
+ * @param choice - выбор
+ * @param value - значение варианта
+ */
+export function isRepeatableValue(choice: SheetChoice, value: string): boolean {
+  return choice.options.some(
+    (option) => option.value === value && Boolean(option.repeatable),
+  );
+}
+
+/**
  * Подпись ответа: из вариантов записи, иначе по виду значения.
  * @param choice - выбор
  * @param value - значение ответа
@@ -332,6 +389,7 @@ export function toSheetChoice(
           value: option.value,
           label:
             option.name || getChoiceValueLabel(resolved.kind, resolved.value),
+          ...(option.repeatable ? { repeatable: true } : {}),
         };
       }),
     requiredLevel: raw.requiredLevel ?? null,
@@ -696,7 +754,9 @@ export function buildChoiceContext(
  * выборами повторно не предлагается, а выбору «из того, чем владеете» оно,
  * наоборот, и нужно: черта даёт навык и тут же компетентность в любом из
  * имеющихся. Особенность (боевой стиль) дважды не берут и разными умениями:
- * чемпион и мультикласс выбирают новый стиль, а не прежний.
+ * чемпион и мультикласс выбирают новый стиль, а не прежний. Вариантов без
+ * карточки справочника это не касается: две копии магического предмета вправе
+ * обе быть «обычным магическим предметом».
  * @param document - лист персонажа
  * @param source - источник выбора
  * @param choice - выбор
@@ -714,6 +774,7 @@ export function getChoiceContext(
         ? document.sources
             .filter(({ id }) => id !== source.id)
             .flatMap(({ choiceAnswers }) => Object.values(choiceAnswers).flat())
+            .filter(isCatalogUrl)
         : [];
 
     return {
@@ -893,7 +954,7 @@ function decorateChoiceOption(
   context: ChoiceContext,
   option: ChoiceListedOption,
 ): SheetChoiceOption {
-  if (context.takenValues.includes(option.value)) {
+  if (!option.repeatable && context.takenValues.includes(option.value)) {
     return { ...option, hint: CHOICE_HINTS.taken, disabled: true };
   }
 

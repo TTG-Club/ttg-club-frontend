@@ -1732,6 +1732,10 @@ export const CHOICE_TEXT = {
   detailPlaceholder: 'Выберите вариант, чтобы прочитать описание',
   noDetail: 'Описания нет',
   detailTooltip: 'Описание',
+  repeatable: 'можно несколько',
+  addCopy: 'Взять ещё одну копию',
+  removeCopy: 'Убрать одну копию',
+  copies: '×',
 } as const;
 
 /** Переменные формулы максимума ресурса и значений эффектов. */
@@ -1889,17 +1893,17 @@ export const MULTICLASS_PROFICIENCIES: Readonly<
 
 /**
  * Классы, готовящие заклинания (PHB 2014): предел — модификатор базовой
- * характеристики плюс уровень класса (`full`) или его половина (`half` — вниз,
- * `halfUp` — вверх, у изобретателя). Ключ — конец адреса класса.
+ * характеристики плюс уровень класса (`full`) или его половина с округлением
+ * вниз (`half`). Ключ — конец адреса класса.
  */
 export const PREPARED_CASTER_PROGRESSION: Readonly<
-  Record<string, 'full' | 'half' | 'halfUp'>
+  Record<string, 'full' | 'half'>
 > = {
   cleric: 'full',
   druid: 'full',
   wizard: 'full',
   paladin: 'half',
-  artificer: 'halfUp',
+  artificer: 'half',
 };
 
 /** Колонка таблицы класса с числом известных заклинаний. */

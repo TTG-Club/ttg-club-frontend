@@ -9,9 +9,10 @@ import type {
   SourceKind,
 } from './schema';
 
-import { clamp } from 'es-toolkit';
+import { clamp, partition } from 'es-toolkit';
 
 import {
+  countValue,
   getSourceAbilityIncreases,
   getSourceAbilityLimit,
   getSourceGrantedProficiencies,
@@ -359,6 +360,45 @@ function withoutStaleVariantAnswers(
 }
 
 /**
+ * Источники прежнего ответа, которым не нашлось места в новом. Копий варианта
+ * остаётся столько, сколько раз он назван в ответе; лишними первыми становятся
+ * копии, где игрок ещё ничего не выбрал, затем — взятые последними.
+ * @param document - лист персонажа
+ * @param sourceId - идентификатор источника
+ * @param key - ключ выбора
+ * @param values - выбранные значения
+ */
+function getOrphanSourceIds(
+  document: SheetDocument,
+  sourceId: string,
+  key: string,
+  values: ReadonlyArray<string>,
+): Array<string> {
+  const [answered, untouched] = partition(
+    document.sources.filter(
+      (source) => source.parentId === sourceId && source.choiceKey === key,
+    ),
+    (source) =>
+      Object.values(source.choiceAnswers).some(({ length }) => length),
+  );
+
+  const kept = new Map<string, number>();
+
+  return [...answered, ...untouched].flatMap((source) => {
+    const url = source.url ?? '';
+    const count = kept.get(url) ?? 0;
+
+    if (count >= countValue(values, url)) {
+      return [source.id];
+    }
+
+    kept.set(url, count + 1);
+
+    return [];
+  });
+}
+
+/**
  * Меняет ответ на выбор источника и применяет источник заново. Источники,
  * появившиеся из прежнего ответа и не названные в новом, снимаются.
  * @param document - лист персонажа
@@ -372,14 +412,7 @@ export function setSourceAnswers(
   key: string,
   values: ReadonlyArray<string>,
 ): SheetDocument {
-  const orphans = document.sources
-    .filter(
-      (source) =>
-        source.parentId === sourceId
-        && source.choiceKey === key
-        && !values.includes(source.url ?? ''),
-    )
-    .map((source) => source.id);
+  const orphans = getOrphanSourceIds(document, sourceId, key, values);
 
   const answered = patchSource(
     removeSources(document, orphans),

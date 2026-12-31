@@ -176,6 +176,20 @@ describe('пределы подготовки', () => {
     expect(formatPreparedValue(breakdown)).toBe('1 / 9');
   });
 
+  it('изобретатель и паладин: половина уровня вниз, минимум одно — на всю сумму', () => {
+    const getLimit = (patch: Partial<PreparedClassInput>) =>
+      getPreparedBreakdown(makeDocument(), 'spells', [makeClass(patch)]).value;
+
+    const url = '/classes/artificer';
+
+    expect(getLimit({ url, level: 1 })).toBe(3);
+    expect(getLimit({ url, level: 2 })).toBe(4);
+    expect(getLimit({ url, level: 5 })).toBe(5);
+    expect(getLimit({ url, level: 1, abilityModifier: 0 })).toBe(1);
+    expect(getLimit({ url, level: 1, abilityModifier: -1 })).toBe(1);
+    expect(getLimit({ url: '/classes/paladin', level: 5 })).toBe(5);
+  });
+
   it('бард считает известные заклинания, своё число заменяет таблицу', () => {
     const bard = makeClass({ url: '/classes/bard', knownSpells: 6 });
 
