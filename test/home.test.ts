@@ -10,6 +10,7 @@ import {
   getHomeSiteImageUrl,
   getHomeTools,
   HOME_SECTION_DEFAULT_ICON,
+  parseHomeCharacterSheetsCount,
   parseHomePartners,
 } from '~home/model';
 import {
@@ -174,5 +175,15 @@ describe('разбор ответов', () => {
         order: 0,
       },
     ]);
+  });
+
+  it('считает все листы персонажей, а не только активные', () => {
+    expect(parseHomeCharacterSheetsCount({ total: 120, active: 100 })).toBe(
+      120,
+    );
+  });
+
+  it('не принимает статистику листов без общего числа', () => {
+    expect(() => parseHomeCharacterSheetsCount({ active: 100 })).toThrow();
   });
 });
