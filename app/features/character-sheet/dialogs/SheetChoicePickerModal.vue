@@ -17,9 +17,11 @@
   import { useChoicePool } from '../composables';
   import {
     CHOICE_TEXT,
+    countValue,
     getChoiceSearchPlaceholder,
     getMixedSearchHint,
     SHEET_ICON,
+    withoutValues,
   } from '../model';
 
   /** Строка списка: вариант с состоянием выбора. */
@@ -28,6 +30,10 @@
     isSelected: boolean;
     isDisabled: boolean;
     isActive: boolean;
+    /** Вариант берут несколько раз: у строки кнопки «ещё» и «убрать». */
+    isRepeatable: boolean;
+    /** Сколько копий взято — подписью; пусто — ни одной. */
+    copiesLabel: string;
     icon: string;
     rowClass: string;
   }
@@ -194,10 +200,15 @@
       rowClass = 'border-primary/60 bg-primary/10';
     }
 
+    const isRepeatable = isMultiple.value && Boolean(option.repeatable);
+    const copies = countValue(selected.value, option.value);
+
     return {
       option,
       isSelected,
       isActive,
+      isRepeatable,
+      copiesLabel: copies ? `${CHOICE_TEXT.copies}${copies}` : '',
       isDisabled:
         !isSelected
         && (Boolean(option.disabled) || (isMultiple.value && isFull.value)),
@@ -310,6 +321,30 @@
       : [option.value];
 
     labels.value = { ...labels.value, [option.value]: option.label };
+  }
+
+  /**
+   * Берёт ещё одну копию повторяемого варианта, пока есть место.
+   * @param option - вариант
+   */
+  function addCopy(option: SheetChoiceOption): void {
+    activeValue.value = option.value;
+
+    if (isFull.value) {
+      return;
+    }
+
+    selected.value = [...selected.value, option.value];
+    labels.value = { ...labels.value, [option.value]: option.label };
+  }
+
+  /**
+   * Убирает одну копию повторяемого варианта.
+   * @param option - вариант
+   */
+  function removeCopy(option: SheetChoiceOption): void {
+    activeValue.value = option.value;
+    selected.value = withoutValues(selected.value, [option.value]);
   }
 
   /**
@@ -470,7 +505,47 @@
                   variant="subtle"
                   size="sm"
                 />
+
+                <UBadge
+                  v-if="row.isRepeatable && !row.isSelected"
+                  :label="CHOICE_TEXT.repeatable"
+                  color="info"
+                  variant="subtle"
+                  size="sm"
+                />
               </button>
+
+              <div
+                v-if="row.isRepeatable && row.isSelected"
+                class="flex shrink-0 items-center gap-1"
+              >
+                <UButton
+                  icon="tabler:minus"
+                  color="neutral"
+                  variant="subtle"
+                  square
+                  class="self-stretch"
+                  :aria-label="CHOICE_TEXT.removeCopy"
+                  @click.left.exact.prevent="removeCopy(row.option)"
+                />
+
+                <span
+                  class="min-w-6 text-center text-sm font-medium text-highlighted tabular-nums"
+                >
+                  {{ row.copiesLabel }}
+                </span>
+
+                <UButton
+                  icon="tabler:plus"
+                  color="neutral"
+                  variant="subtle"
+                  square
+                  class="self-stretch"
+                  :disabled="isFull"
+                  :aria-label="CHOICE_TEXT.addCopy"
+                  @click.left.exact.prevent="addCopy(row.option)"
+                />
+              </div>
 
               <UTooltip
                 v-if="row.option.detail"

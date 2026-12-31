@@ -96,6 +96,8 @@ export const mechanicsChoiceSchema = z.object({
         name: nullableStringSchema,
         /** С какого уровня вариант доступен (варианты умения класса). */
         level: nullableNumberSchema,
+        /** Вариант можно взять несколько раз (копия магического предмета). */
+        repeatable: nullableBooleanSchema,
       }),
     )
     .nullish()
@@ -375,6 +377,7 @@ export const mechanicsClassFeatureSchema = z.object({
               name: z.string(),
               url: z.string(),
               level: z.number().nullish(),
+              repeatable: z.boolean().nullish(),
             }),
           )
           .catch([]),
@@ -446,6 +449,7 @@ function withOptionsChoices(
           value: option.url,
           name: option.name,
           level: option.level ?? null,
+          repeatable: option.repeatable ?? null,
         })),
       }),
     ];

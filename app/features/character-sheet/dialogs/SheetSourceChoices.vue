@@ -1,11 +1,14 @@
 <script setup lang="ts">
   import type { SheetChoice, SheetDocument } from '../model';
 
+  import { uniq } from 'es-toolkit';
+
   import { getApiErrorMessage } from '~user/model';
 
   import {
     answerSourceChoice,
     CHOICE_TEXT,
+    countValue,
     findSource,
     getChoiceAnswerLabel,
     getChoiceAnswers,
@@ -76,6 +79,15 @@
     );
   }
 
+  /**
+   * Подпись ответа с числом копий: «Копия магического предмета ×2».
+   * @param label - подпись варианта
+   * @param copies - сколько раз вариант взят
+   */
+  function getCopiesLabel(label: string, copies: number): string {
+    return copies > 1 ? `${label} ${CHOICE_TEXT.copies}${copies}` : label;
+  }
+
   const rows = computed(() => {
     const current = source.value;
 
@@ -95,6 +107,13 @@
           choice,
           answers,
           labels,
+          badges: uniq(answers).map((value) => ({
+            value,
+            label: getCopiesLabel(
+              labels[value] ?? value,
+              countValue(answers, value),
+            ),
+          })),
           badgeColor: getCounterColor(answers.length < choice.count),
           counter: `${answers.length} ${CHOICE_TEXT.of} ${choice.count}`,
         };
@@ -207,9 +226,9 @@
 
       <div class="flex grow flex-wrap gap-1">
         <UBadge
-          v-for="value in row.answers"
-          :key="value"
-          :label="row.labels[value]"
+          v-for="badge in row.badges"
+          :key="badge.value"
+          :label="badge.label"
           color="primary"
           variant="subtle"
           size="sm"
