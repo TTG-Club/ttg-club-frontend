@@ -35,6 +35,13 @@ export const HOME_COUNTERS_MATERIALS_LABEL = 'Материалов';
 
 export const HOME_COUNTERS_MATERIALS_ICON = 'tabler:books';
 
+/** Число листов персонажей этого сайта: всего и активных */
+export const HOME_COUNTERS_SHEETS_PATH = '/api/v1/statistics/character-sheets';
+
+export const HOME_COUNTERS_SHEETS_DATA_KEY = 'home-character-sheets-count';
+
+export const HOME_COUNTERS_SHEETS_LABEL = 'Персонажей';
+
 export const HOME_COUNTERS_FIXED_LABEL = 'Багов исправлено';
 
 export const HOME_COUNTERS_FIXED_ICON = 'tabler:bug';

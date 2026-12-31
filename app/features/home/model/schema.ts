@@ -59,6 +59,11 @@ const displayNameSchema = z.object({
 
 export type HomeDisplayName = z.infer<typeof displayNameSchema>;
 
+/** Статистика листов персонажей; главной нужен только общий итог */
+const characterSheetStatisticsSchema = z.object({
+  total: z.number().int().nonnegative(),
+});
+
 /**
  * Разбирает массив из ответа API, отсеивая битые записи поштучно: одна кривая
  * запись не прячет весь блок главной.
@@ -87,6 +92,17 @@ function parseList<T>(input: unknown, schema: z.ZodType<T>): Array<T> {
  */
 export function parseHomeMaterialsCount(input: unknown): number {
   return z.number().int().nonnegative().parse(input);
+}
+
+/**
+ * Проверяет число листов персонажей. Счётчик показывает все созданные листы,
+ * вместе с историей удалённых, — так же считает главная сайта D&D 2024.
+ *
+ * @param input - ответ `GET /api/v1/statistics/character-sheets`
+ * @returns неотрицательное целое число листов
+ */
+export function parseHomeCharacterSheetsCount(input: unknown): number {
+  return characterSheetStatisticsSchema.parse(input).total;
 }
 
 /**
