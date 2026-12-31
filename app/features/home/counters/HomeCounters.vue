@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { BUG_STATS_PATH } from '#shared/consts';
   import { bugStatsSchema } from '#shared/types';
+  import { CHARACTER_SHEET_MENU_ICON } from '~infrastructure/navigation/model';
 
   import {
     formatHomeCount,
@@ -11,6 +12,10 @@
     HOME_COUNTERS_MATERIALS_ICON,
     HOME_COUNTERS_MATERIALS_LABEL,
     HOME_COUNTERS_MATERIALS_PATH,
+    HOME_COUNTERS_SHEETS_DATA_KEY,
+    HOME_COUNTERS_SHEETS_LABEL,
+    HOME_COUNTERS_SHEETS_PATH,
+    parseHomeCharacterSheetsCount,
     parseHomeMaterialsCount,
   } from '../model';
 
@@ -18,14 +23,22 @@
 
   /**
    * Строка счётчиков над заголовком шапки, как на new.ttg.club: сколько
-   * материалов на этом сайте и сколько багов исправлено. Числа грузятся на
-   * клиенте и не держат ответ главной; строка сразу стоит своей высотой,
-   * поэтому шапка не прыгает, когда они приезжают.
+   * материалов на этом сайте, сколько создано листов персонажей и сколько
+   * багов исправлено. Числа грузятся на клиенте и не держат ответ главной;
+   * строка сразу стоит своей высотой, поэтому шапка не прыгает, когда они
+   * приезжают.
    */
   const { data: materialsCount, status: materialsStatus } = useAsyncData(
     HOME_COUNTERS_MATERIALS_DATA_KEY,
     async () =>
       parseHomeMaterialsCount(await api(HOME_COUNTERS_MATERIALS_PATH)),
+    { lazy: true, server: false },
+  );
+
+  const { data: sheetsCount, status: sheetsStatus } = useAsyncData(
+    HOME_COUNTERS_SHEETS_DATA_KEY,
+    async () =>
+      parseHomeCharacterSheetsCount(await api(HOME_COUNTERS_SHEETS_PATH)),
     { lazy: true, server: false },
   );
 
@@ -48,6 +61,13 @@
         label: HOME_COUNTERS_MATERIALS_LABEL,
         count: materialsCount.value,
         status: materialsStatus.value,
+      },
+      {
+        key: 'sheets',
+        icon: CHARACTER_SHEET_MENU_ICON,
+        label: HOME_COUNTERS_SHEETS_LABEL,
+        count: sheetsCount.value,
+        status: sheetsStatus.value,
       },
       {
         key: 'fixed',
