@@ -26,7 +26,7 @@ import {
 
 import { fetchCatalogRaw } from './api';
 import { createSheetSpell, loadCatalogItem } from './catalog';
-import { isSpellKind } from './choices';
+import { isCatalogUrl, isSpellKind, withoutValues } from './choices';
 import {
   enrichClassMechanicsDetail,
   enrichMechanicsSpells,
@@ -381,15 +381,6 @@ export async function loadMagicItem(option: CatalogOption): Promise<SheetItem> {
 }
 
 /**
- * Адрес ли значение варианта: у вариантов, описанных только в тексте умения
- * (тотемное животное, вид местности), карточки справочника нет.
- * @param value - значение варианта
- */
-function isCatalogUrl(value: string): boolean {
-  return value.startsWith('/');
-}
-
-/**
  * Отмечает заклинания листа всегда подготовленными: «Фирменное заклинание»
  * выбирают из своей книги, а не получают новым.
  * @param document - лист персонажа
@@ -425,7 +416,8 @@ function setSpellsAlwaysPrepared(
  * выбранные заклинания ложатся в книгу с пометкой источника, выбранные черты
  * и особенности становятся дочерними источниками со своей механикой. Вариант
  * без карточки в справочнике (тотемное животное, вид местности) и заклинание
- * «из своей книги» остаются только ответом.
+ * «из своей книги» остаются только ответом. Повторяемый вариант заводит
+ * источник на каждую копию.
  * Работает на любом документе — и на листе, и на черновике мастера.
  * @param document - лист персонажа или черновик
  * @param sourceId - идентификатор источника
@@ -447,8 +439,8 @@ export async function answerSourceChoice(
   }
 
   const previous = source.choiceAnswers[choice.key] ?? [];
-  const added = values.filter((value) => !previous.includes(value));
-  const removed = previous.filter((value) => !values.includes(value));
+  const added = withoutValues(values, previous);
+  const removed = withoutValues(previous, values);
   const answered = setSourceAnswers(document, sourceId, choice.key, values);
 
   if (isSpellKind(choice.kind) && choice.onlyIfProficient) {

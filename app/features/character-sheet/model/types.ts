@@ -264,6 +264,8 @@ export type GrantedProficiencies = Omit<ProficiencyGrant, 'sourceId'>;
 export interface ChoiceListedOption {
   value: string;
   label: string;
+  /** Вариант берут несколько раз: каждая копия занимает своё место. */
+  repeatable?: boolean;
 }
 
 /** Ограничение пула заклинаний выбора. */
@@ -322,6 +324,8 @@ export interface SheetChoiceOption {
   caption?: string;
   /** Взять нельзя: уже есть или не подходит. */
   disabled?: boolean;
+  /** Вариант берут несколько раз: каждая копия занимает своё место. */
+  repeatable?: boolean;
   /** Группа списка окна выбора: характеристика навыка, круг заклинания. */
   group?: string;
   /** Карточка справочника с описанием варианта. */

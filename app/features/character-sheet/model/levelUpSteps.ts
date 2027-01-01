@@ -13,6 +13,8 @@ import {
   getPendingChoices,
   getSourceChoices,
   getSourceLevel,
+  isRepeatableValue,
+  withoutValues,
 } from './choices';
 import {
   ABILITY_IMPROVEMENT_KEY,
@@ -333,17 +335,21 @@ export function replaceStepImprovement(
  * @param document - черновик, где ищут
  * @param source - источник прежнего черновика
  * @param parentId - источник-родитель в новом черновике
+ * @param matchedIds - уже сопоставленные источники: у двух копий одного
+ *   варианта все прочие признаки совпадают
  */
 function findCounterpart(
   document: SheetDocument,
   source: SheetSource,
   parentId: string | null,
+  matchedIds: ReadonlySet<string> = new Set(),
 ): SheetSource | undefined {
   return (
     findSource(document, source.id)
     ?? document.sources.find(
       (candidate) =>
-        candidate.kind === source.kind
+        !matchedIds.has(candidate.id)
+        && candidate.kind === source.kind
         && candidate.classId === source.classId
         && candidate.url === source.url
         && candidate.name === source.name
@@ -399,25 +405,26 @@ async function replaySource(
     const present = getChoiceAnswers(target, choice);
 
     const values = [
-      ...present.filter(
-        (value) => made.includes(value) || !before.includes(value),
-      ),
-      ...made.filter(
-        (value) => !before.includes(value) && !present.includes(value),
+      ...withoutValues(present, withoutValues(before, made)),
+      ...withoutValues(made, before).filter(
+        (value) => !present.includes(value) || isRepeatableValue(choice, value),
       ),
     ].slice(0, choice.count);
 
     result = await answerSourceChoice(result, targetId, choice, values, {});
   }
 
+  const matchedIds = new Set<string>();
+
   for (const child of previous.after.sources) {
     if (child.parentId !== source.id) {
       continue;
     }
 
-    const counterpart = findCounterpart(result, child, targetId);
+    const counterpart = findCounterpart(result, child, targetId, matchedIds);
 
     if (counterpart) {
+      matchedIds.add(counterpart.id);
       result = await replaySource(previous, result, child, counterpart.id);
     }
   }
